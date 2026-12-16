@@ -97,11 +97,11 @@
 
     <string name="about_title">ACERCA DE</string>
     <string name="version_label">Versión %1$s</string>
-    <string name="about_text">MultiKeyboard es un teclado inspirado en Gboard con interfaz dibujada a medida, composición Hangul, japonés basado en OpenWnn (12 teclas y QWERTY con conversión kana/kanji), diseños cirílicos y latinos, diccionarios de frecuencia, diccionario japonés JMdict y emoji Unicode. Compatible con Android 4.4 (API 19).
+    <string name="about_text">MultiKeyboard es un teclado inspirado en Gboard con interfaz dibujada a medida, composición Hangul, japonés basado en OpenWnn (12 teclas y QWERTY con conversión kana/kanji), diseños cirílicos y latinos, diccionarios de frecuencia, diccionario japonés JMdict, emoji Unicode y un modelo estadístico de siguiente palabra. Compatible con Android 4.4 (API 19).
 
 Derivado e inspirado en OpenWnn (© OMRON SOFTWARE Co., Ltd. y colaboradores de AOSP), con licencia Apache 2.0. El código original de OpenWnn se conserva en el directorio legacy/.
 
-El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Electronic Dictionary Research and Development Group (EDRDG), usado bajo licencia Creative Commons Attribution-ShareAlike 4.0. También usa datos de frecuencia de FrequencyWords (MIT). Consulta NOTICE para más detalles.</string>
+El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Electronic Dictionary Research and Development Group (EDRDG), usado bajo licencia Creative Commons Attribution-ShareAlike 4.0. También usa datos de frecuencia de FrequencyWords (MIT). Las estadísticas de siguiente palabra se generan a partir del corpus Tatoeba (CC BY 2.0 FR). Consulta NOTICE para más detalles.</string>
     <string name="view_license">Ver licencia</string>
     <string name="license_title">Licencias de código abierto</string>
     <string name="close">Cerrar</string>
@@ -118,4 +118,39 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="clipboard_paste">Pegar</string>
     <string name="clipboard_close">ABC</string>
     <string name="emoji_space">espacio</string>
+
+    <string name="panel_emoji">Emoji</string>
+    <string name="panel_clipboard">Portapapeles</string>
+    <string name="panel_edit_text">Editar texto</string>
+    <string name="panel_resize">Tamaño</string>
+    <string name="panel_languages">Idiomas</string>
+    <string name="panel_undo">Deshacer</string>
+    <string name="panel_settings">Ajustes</string>
+    <string name="panel_hide">Ocultar</string>
+    <string name="resize_done">Listo</string>
+    <string name="resize_small">Pequeño</string>
+    <string name="resize_normal">Normal</string>
+    <string name="resize_large">Grande</string>
+    <string name="edit_home">Inicio</string>
+    <string name="edit_end">Fin</string>
+    <string name="edit_select_all">Seleccionar todo</string>
+    <string name="edit_delete">Borrar</string>
+    <string name="edit_copy">Copiar</string>
+    <string name="edit_cut">Cortar</string>
+    <string name="edit_paste">Pegar</string>
+    <string name="edit_copied">Copiado</string>
+    <string name="edit_cut_done">Cortado</string>
+    <string name="edit_nothing_selected">Selecciona texto primero</string>
+    <string name="clipboard_cleared">Portapapeles vaciado</string>
+    <string name="clipboard_removed">Recorte eliminado</string>
+    <string name="clipboard_hint">Toca un recorte para pegarlo. Mantén pulsada una tarjeta para eliminarla. Los recortes se guardan solo en este dispositivo.</string>
+    <string name="clipboard_section_title">PORTAPAPELES</string>
+    <string name="clipboard_history_enabled">Guardar historial del portapapeles</string>
+    <string name="clipboard_history_clear">Borrar historial del portapapeles</string>
+    <string name="clipboard_history_cleared">Historial del portapapeles borrado</string>
+    <string name="emoji_section_title">EMOJI</string>
+    <string name="emoji_recents_enabled">Mostrar y guardar emojis recientes</string>
+    <string name="emoji_recents_clear">Borrar emojis recientes</string>
+    <string name="emoji_recents_cleared">Emojis recientes borrados</string>
+    <string name="next_word">Predicciones de siguiente palabra</string>
 </resources>

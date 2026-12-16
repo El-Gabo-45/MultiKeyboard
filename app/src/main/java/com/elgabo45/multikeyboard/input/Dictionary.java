@@ -32,6 +32,7 @@ public class Dictionary {
 
     private final List<Entry> byWord = new ArrayList<Entry>();
     private final List<Entry> byNormalized = new ArrayList<Entry>();
+    private final List<Entry> byFrequency = new ArrayList<Entry>();
     private final String languageCode;
 
     private Dictionary(String languageCode) {
@@ -82,6 +83,16 @@ public class Dictionary {
                     result = b.frequency - a.frequency;
                 }
                 return result;
+            }
+        });
+        dictionary.byFrequency.addAll(dictionary.byWord);
+        Collections.sort(dictionary.byFrequency, new Comparator<Entry>() {
+            @Override
+            public int compare(Entry a, Entry b) {
+                if (a.frequency != b.frequency) {
+                    return b.frequency - a.frequency;
+                }
+                return a.word.length() - b.word.length();
             }
         });
         return dictionary;
@@ -166,6 +177,21 @@ public class Dictionary {
             }
         }
         return out.toString();
+    }
+
+    public List<String> getTopWords(int max) {
+        List<String> result = new ArrayList<String>();
+        if (max <= 0) {
+            return result;
+        }
+        Set<String> seen = new HashSet<String>();
+        for (int i = 0; i < byFrequency.size() && result.size() < max; i++) {
+            String word = byFrequency.get(i).word;
+            if (seen.add(word)) {
+                result.add(word);
+            }
+        }
+        return result;
     }
 
     public List<String> lookup(String prefix, int max) {

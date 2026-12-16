@@ -1,5 +1,8 @@
 package com.elgabo45.multikeyboard;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;
@@ -20,13 +23,17 @@ import com.elgabo45.multikeyboard.input.JapaneseRomaji;
 import com.elgabo45.multikeyboard.input.KeyboardLayout;
 import com.elgabo45.multikeyboard.input.Language;
 import com.elgabo45.multikeyboard.input.SuggestionEngine;
+import com.elgabo45.multikeyboard.ui.CandidatePanel;
 import com.elgabo45.multikeyboard.ui.ClipboardPanel;
+import com.elgabo45.multikeyboard.ui.EditTextPanel;
 import com.elgabo45.multikeyboard.ui.EmojiPanel;
 import com.elgabo45.multikeyboard.ui.KeyboardView;
 import com.elgabo45.multikeyboard.ui.LanguagePanel;
 import com.elgabo45.multikeyboard.ui.OverlayView;
+import com.elgabo45.multikeyboard.ui.ResizePanel;
 import com.elgabo45.multikeyboard.ui.SuggestionBar;
 import com.elgabo45.multikeyboard.ui.Theme;
+import com.elgabo45.multikeyboard.ui.ToolbarMenuPanel;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
 
@@ -38,13 +45,17 @@ import java.util.Locale;
 /** Multilingual, Gboard-inspired input method. */
 public class MultiKeyboardService extends InputMethodService
         implements KeyboardView.Listener, SuggestionBar.Listener,
-        EmojiPanel.Listener, ClipboardPanel.Listener, LanguagePanel.Listener {
+        EmojiPanel.Listener, ClipboardPanel.Listener, LanguagePanel.Listener,
+        CandidatePanel.Listener, ToolbarMenuPanel.Listener, EditTextPanel.Listener,
+        ResizePanel.Listener, SuggestionEngine.Listener {
 
     private static final long DOUBLE_TAP_MS = 360;
     private static final long DOUBLE_SPACE_MS = 750;
     private static final long CYCLE_WAIT_MS = 800;
     private static final int UNDO_LIMIT = 30;
     private static final int UNDO_TEXT_WINDOW = 600;
+    private static final int CANDIDATE_MAX = 48;
+    private static final int SUGGESTION_MAX = 5;
 
     private SuggestionEngine engine;
     private Theme theme;
@@ -55,6 +66,10 @@ public class MultiKeyboardService extends InputMethodService
     private KeyboardView keyboardView;
     private EmojiPanel emojiPanel;
     private ClipboardPanel clipboardPanel;
+    private CandidatePanel candidatePanel;
+    private ToolbarMenuPanel toolbarMenuPanel;
+    private EditTextPanel editTextPanel;
+    private ResizePanel resizePanel;
     private LanguagePanel languagePanel;
     private OverlayView overlay;
 
@@ -71,6 +86,11 @@ public class MultiKeyboardService extends InputMethodService
     private String koreanWord = "";
     private String japaneseKana = "";
     private String romajiRaw = "";
+    private String previousWord = "";
+    private String previousPreviousWord = "";
+    private final List<String> japaneseCandidates = new ArrayList<String>();
+    private boolean candidateExpanded;
+    private boolean suggestionsAreNextWord;
     private String[] lastCycleRow;
     private int lastCycleIndex = -1;
     private long lastCycleTime;
@@ -88,6 +108,7 @@ public class MultiKeyboardService extends InputMethodService
     public void onCreate() {
         super.onCreate();
         engine = new SuggestionEngine(this);
+        engine.setListener(this);
         engine.setLearningEnabled(Prefs.getLearning(this));
         String last = Prefs.getLastLanguage(this);
         if (!Prefs.isLanguageEnabled(this, last)) {
@@ -145,6 +166,34 @@ public class MultiKeyboardService extends InputMethodService
         keyboardContainer.addView(clipboardPanel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        toolbarMenuPanel = new ToolbarMenuPanel(this);
+        toolbarMenuPanel.setTheme(theme);
+        toolbarMenuPanel.setListener(this);
+        toolbarMenuPanel.setVisibility(View.GONE);
+        keyboardContainer.addView(toolbarMenuPanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        editTextPanel = new EditTextPanel(this);
+        editTextPanel.setTheme(theme);
+        editTextPanel.setListener(this);
+        editTextPanel.setVisibility(View.GONE);
+        keyboardContainer.addView(editTextPanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        resizePanel = new ResizePanel(this);
+        resizePanel.setTheme(theme);
+        resizePanel.setListener(this);
+        resizePanel.setVisibility(View.GONE);
+        keyboardContainer.addView(resizePanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        candidatePanel = new CandidatePanel(this);
+        candidatePanel.setTheme(theme);
+        candidatePanel.setListener(this);
+        candidatePanel.setVisibility(View.GONE);
+        keyboardContainer.addView(candidatePanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         root.addView(column, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -179,11 +228,21 @@ public class MultiKeyboardService extends InputMethodService
         koreanWord = "";
         japaneseKana = "";
         romajiRaw = "";
+        previousWord = "";
+        previousPreviousWord = "";
+        suggestionsAreNextWord = false;
+        candidateExpanded = false;
         resetCycle();
         undoStack.clear();
         if (viewsReady && keyboardView != null) {
             keyboardView.setJapaneseComposing(false);
             keyboardView.setUndoAvailable(false);
+        }
+        if (viewsReady) {
+            collapseCandidates();
+            if (suggestionBar != null) {
+                suggestionBar.setSuggestions(null);
+            }
         }
         composer.reset();
         lastWasSpace = false;
@@ -281,6 +340,10 @@ public class MultiKeyboardService extends InputMethodService
         overlay.setTheme(theme);
         emojiPanel.setTheme(theme);
         clipboardPanel.setTheme(theme);
+        toolbarMenuPanel.setTheme(theme);
+        editTextPanel.setTheme(theme);
+        resizePanel.setTheme(theme);
+        candidatePanel.setTheme(theme);
         languagePanel.setTheme(theme);
     }
 
@@ -397,6 +460,9 @@ public class MultiKeyboardService extends InputMethodService
         if (viewsReady && keyboardView != null) {
             keyboardView.setJapaneseComposing(false);
         }
+        if (viewsReady && candidateExpanded) {
+            collapseCandidates();
+        }
     }
 
     private void updateUndoUi() {
@@ -478,6 +544,10 @@ public class MultiKeyboardService extends InputMethodService
             undoApplying = false;
         }
         updateUndoUi();
+        if (viewsReady && toolbarMenuPanel != null
+                && toolbarMenuPanel.getVisibility() == View.VISIBLE) {
+            showKeyboardPanel();
+        }
         updateSuggestions();
     }
 
@@ -693,6 +763,10 @@ public class MultiKeyboardService extends InputMethodService
         if (isKorean()) {
             commitCurrentWord(false);
             ic.commitText(text, 1);
+            if (isSentenceEnd(text)) {
+                previousWord = "";
+                previousPreviousWord = "";
+            }
             updateSuggestions();
             afterPunctuationOrSymbol(text);
             return;
@@ -708,9 +782,18 @@ public class MultiKeyboardService extends InputMethodService
         } else {
             commitCurrentWord(false);
             ic.commitText(text, 1);
+            if (isSentenceEnd(text)) {
+                previousWord = "";
+                previousPreviousWord = "";
+            }
             updateSuggestions();
             afterPunctuationOrSymbol(text);
         }
+    }
+
+    private boolean isSentenceEnd(String text) {
+        return ".".equals(text) || "!".equals(text) || "?".equals(text)
+                || "\u3002".equals(text) || "\uFF01".equals(text) || "\uFF1F".equals(text);
     }
 
     private void afterPunctuationOrSymbol(String text) {
@@ -1066,6 +1149,47 @@ public class MultiKeyboardService extends InputMethodService
         }
     }
 
+    @Override
+    public void onMenu() {
+        if (!viewsReady) {
+            return;
+        }
+        if (toolbarMenuPanel.getVisibility() == View.VISIBLE) {
+            showKeyboardPanel();
+        } else {
+            showToolbarMenuPanel();
+        }
+    }
+
+    @Override
+    public void onEditText() {
+        if (!viewsReady) {
+            return;
+        }
+        if (editTextPanel.getVisibility() == View.VISIBLE) {
+            showKeyboardPanel();
+        } else {
+            showEditTextPanel();
+        }
+    }
+
+    @Override
+    public void onResize() {
+        if (!viewsReady) {
+            return;
+        }
+        if (resizePanel.getVisibility() == View.VISIBLE) {
+            showKeyboardPanel();
+        } else {
+            showResizePanel();
+        }
+    }
+
+    @Override
+    public void onLanguages() {
+        showLanguagePanel();
+    }
+
     // ---------------------------------------------------------------------
     // SuggestionBar.Listener
     // ---------------------------------------------------------------------
@@ -1089,9 +1213,13 @@ public class MultiKeyboardService extends InputMethodService
             updateSuggestions();
             return;
         }
+        // Both a completion of the current word and a next-word prediction are
+        // committed as a finished word followed by a space.
         ic.commitText(suggestion + " ", 1);
         engine.learn(language, suggestion);
+        recordCommittedWord(suggestion);
         resetComposing();
+        suggestionsAreNextWord = false;
         suggestionBar.setSuggestions(null);
         lastWasSpace = true;
         lastSpaceTap = SystemClock.uptimeMillis();
@@ -1099,6 +1227,222 @@ public class MultiKeyboardService extends InputMethodService
             shift = shouldAutoShift();
             applyKeyboardState(false);
         }
+        updateSuggestions();
+    }
+
+    @Override
+    public void onExpandCandidates() {
+        if (!viewsReady || !isJapanese()) {
+            return;
+        }
+        if (candidateExpanded) {
+            collapseCandidates();
+            return;
+        }
+        String reading = japaneseReadingForSuggestions();
+        if (reading.length() == 0 || !JapaneseInput.containsKana(reading)) {
+            return;
+        }
+        List<String> all = engine.getJapaneseSuggestions(language, reading, CANDIDATE_MAX);
+        if (all.isEmpty()) {
+            return;
+        }
+        emojiPanel.setVisibility(View.GONE);
+        clipboardPanel.setVisibility(View.GONE);
+        toolbarMenuPanel.setVisibility(View.GONE);
+        editTextPanel.setVisibility(View.GONE);
+        resizePanel.setVisibility(View.GONE);
+        languagePanel.setVisibility(View.GONE);
+        overlay.hide();
+        keyboardView.setVisibility(View.VISIBLE);
+        candidateExpanded = true;
+        candidatePanel.setData(reading, all);
+        candidatePanel.setVisibility(View.VISIBLE);
+        suggestionBar.setExpanded(true);
+    }
+
+    // ---------------------------------------------------------------------
+    // CandidatePanel.Listener
+    // ---------------------------------------------------------------------
+
+    @Override
+    public void onCandidateSelected(String candidate) {
+        if (candidate == null || candidate.length() == 0) {
+            return;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return;
+        }
+        pushUndoSnapshot();
+        ic.commitText(candidate, 1);
+        resetJapaneseState();
+        collapseCandidates();
+        suggestionBar.setSuggestions(null);
+        lastWasSpace = false;
+        lastSpaceTap = 0;
+        updateSuggestions();
+    }
+
+    @Override
+    public void onCollapse() {
+        collapseCandidates();
+    }
+
+    // ---------------------------------------------------------------------
+    // EditTextPanel.Listener
+    // ---------------------------------------------------------------------
+
+    private void moveCursorWithKey(int keyCode) {
+        commitCurrentWord(false);
+        sendDownUpKeyEvents(keyCode);
+        updateSuggestions();
+    }
+
+    @Override
+    public void onLeft() {
+        moveCursorWithKey(KeyEvent.KEYCODE_DPAD_LEFT);
+    }
+
+    @Override
+    public void onRight() {
+        moveCursorWithKey(KeyEvent.KEYCODE_DPAD_RIGHT);
+    }
+
+    @Override
+    public void onUp() {
+        moveCursorWithKey(KeyEvent.KEYCODE_DPAD_UP);
+    }
+
+    @Override
+    public void onDown() {
+        moveCursorWithKey(KeyEvent.KEYCODE_DPAD_DOWN);
+    }
+
+    @Override
+    public void onHome() {
+        moveCursorWithKey(KeyEvent.KEYCODE_MOVE_HOME);
+    }
+
+    @Override
+    public void onEnd() {
+        moveCursorWithKey(KeyEvent.KEYCODE_MOVE_END);
+    }
+
+    @Override
+    public void onSelectAll() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) {
+            commitCurrentWord(false);
+            ic.performContextMenuAction(android.R.id.selectAll);
+        }
+    }
+
+    @Override
+    public void onCopy() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return;
+        }
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected == null || selected.length() == 0) {
+            Toast.makeText(this, R.string.edit_nothing_selected, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        copyTextToClipboard(selected.toString());
+        Toast.makeText(this, R.string.edit_copied, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void onCut() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return;
+        }
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected == null || selected.length() == 0) {
+            Toast.makeText(this, R.string.edit_nothing_selected, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        pushUndoSnapshot();
+        copyTextToClipboard(selected.toString());
+        ic.commitText("", 1);
+        Toast.makeText(this, R.string.edit_cut_done, Toast.LENGTH_SHORT).show();
+        updateSuggestions();
+    }
+
+    @Override
+    public void onPaste() {
+        String text = readSystemClipboard();
+        if (text.length() == 0) {
+            return;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return;
+        }
+        pushUndoSnapshot();
+        commitCurrentWord(false);
+        ic.commitText(text, 1);
+        updateSuggestions();
+    }
+
+    @Override
+    public void onDelete() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return;
+        }
+        pushUndoSnapshot();
+        commitCurrentWord(false);
+        deleteOne(ic);
+        updateSuggestions();
+    }
+
+    private void copyTextToClipboard(String text) {
+        if (text == null || text.length() == 0) {
+            return;
+        }
+        try {
+            ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (manager != null) {
+                manager.setPrimaryClip(ClipData.newPlainText("", text));
+            }
+        } catch (Exception ignored) {
+        }
+        Prefs.addClipboardItem(this, text);
+    }
+
+    private String readSystemClipboard() {
+        try {
+            ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (manager != null && manager.hasPrimaryClip()) {
+                ClipData clip = manager.getPrimaryClip();
+                if (clip != null && clip.getItemCount() > 0) {
+                    CharSequence value = clip.getItemAt(0).coerceToText(this);
+                    if (value != null) {
+                        return value.toString();
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    // ---------------------------------------------------------------------
+    // ResizePanel.Listener
+    // ---------------------------------------------------------------------
+
+    @Override
+    public void onHeightChanged(int heightDp) {
+        Prefs.setKeyboardHeight(this, heightDp);
+        updateHeight();
+    }
+
+    @Override
+    public void onClose() {
+        showKeyboardPanel();
     }
 
     // ---------------------------------------------------------------------
@@ -1146,6 +1490,21 @@ public class MultiKeyboardService extends InputMethodService
     // Shared actions
     // ---------------------------------------------------------------------
 
+    private void recordCommittedWord(String word) {
+        if (word == null) {
+            return;
+        }
+        String clean = word.trim();
+        if (clean.length() == 0) {
+            return;
+        }
+        if (!isJapanese() && previousWord.length() > 0) {
+            engine.learnTransition(language, previousWord, clean);
+        }
+        previousPreviousWord = previousWord;
+        previousWord = clean;
+    }
+
     private void commitCurrentWord(boolean trailingSpace) {
         InputConnection ic = getCurrentInputConnection();
         if (isJapanese()) {
@@ -1178,12 +1537,14 @@ public class MultiKeyboardService extends InputMethodService
             if (word.length() > 0) {
                 ic.commitText(trailingSpace ? word + " " : word, 1);
                 engine.learn(language, word);
+                recordCommittedWord(word);
             } else if (trailingSpace) {
                 ic.commitText(" ", 1);
             } else {
                 ic.finishComposingText();
             }
         }
+        suggestionsAreNextWord = false;
         if (viewsReady && suggestionBar != null) {
             suggestionBar.setSuggestions(null);
         }
@@ -1202,26 +1563,91 @@ public class MultiKeyboardService extends InputMethodService
         }
         if (!Prefs.getSuggestions(this) || noSuggestions
                 || mode != KeyboardLayout.MODE_LETTERS) {
+            suggestionsAreNextWord = false;
+            suggestionBar.setExpandable(false);
             suggestionBar.setSuggestions(null);
+            if (candidateExpanded) {
+                collapseCandidates();
+            }
             return;
         }
         if (isJapanese()) {
             String reading = japaneseReadingForSuggestions();
             if (reading.length() == 0 || !JapaneseInput.containsKana(reading)) {
+                japaneseCandidates.clear();
+                suggestionBar.setExpandable(false);
                 suggestionBar.setSuggestions(null);
+                if (candidateExpanded) {
+                    collapseCandidates();
+                }
                 return;
             }
-            List<String> jpSuggestions = engine.getJapaneseSuggestions(language, reading, 4);
-            suggestionBar.setSuggestions(jpSuggestions);
+            List<String> all = engine.getJapaneseSuggestions(language, reading, CANDIDATE_MAX);
+            if (all.isEmpty()) {
+                japaneseCandidates.clear();
+                suggestionBar.setExpandable(false);
+                suggestionBar.setSuggestions(null);
+                if (candidateExpanded) {
+                    collapseCandidates();
+                }
+                return;
+            }
+            japaneseCandidates.clear();
+            japaneseCandidates.addAll(all);
+            List<String> strip = new ArrayList<String>(
+                    all.subList(0, Math.min(SUGGESTION_MAX, all.size())));
+            suggestionBar.setSuggestions(strip);
+            suggestionBar.setExpandable(true);
+            suggestionBar.setExpanded(candidateExpanded);
+            if (candidateExpanded) {
+                candidatePanel.setData(reading, all);
+                candidatePanel.setVisibility(View.VISIBLE);
+            }
             return;
         }
+        if (candidateExpanded) {
+            collapseCandidates();
+        }
+        suggestionBar.setExpandable(false);
         String prefix = isKorean() ? (koreanWord + composer.currentText()) : currentWord;
-        if (prefix.length() == 0) {
-            suggestionBar.setSuggestions(null);
+        if (prefix.length() > 0) {
+            List<String> suggestions = engine.getSuggestions(language, prefix, SUGGESTION_MAX);
+            suggestionsAreNextWord = false;
+            suggestionBar.setExpanded(false);
+            suggestionBar.setSuggestions(suggestions);
             return;
         }
-        List<String> suggestions = engine.getSuggestions(language, prefix, 3);
-        suggestionBar.setSuggestions(suggestions);
+        if (Prefs.isNextWordEnabled(this) && previousWord.length() > 0) {
+            List<String> next = engine.getNextWords(language, previousPreviousWord, previousWord,
+                    SUGGESTION_MAX);
+            suggestionsAreNextWord = true;
+            suggestionBar.setExpanded(false);
+            suggestionBar.setSuggestions(next);
+            return;
+        }
+        suggestionsAreNextWord = false;
+        suggestionBar.setExpanded(false);
+        suggestionBar.setSuggestions(null);
+    }
+
+    private void collapseCandidates() {
+        candidateExpanded = false;
+        if (!viewsReady) {
+            return;
+        }
+        if (candidatePanel != null) {
+            candidatePanel.setVisibility(View.GONE);
+        }
+        if (suggestionBar != null) {
+            suggestionBar.setExpanded(false);
+        }
+    }
+
+    @Override
+    public void onDictionaryReady(Language ready) {
+        if (viewsReady && ready != null && ready.code.equals(language.code)) {
+            updateSuggestions();
+        }
     }
 
     private void switchToNextLanguage() {
@@ -1276,6 +1702,10 @@ public class MultiKeyboardService extends InputMethodService
         overlay.hide();
         emojiPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
+        toolbarMenuPanel.setVisibility(View.GONE);
+        editTextPanel.setVisibility(View.GONE);
+        resizePanel.setVisibility(View.GONE);
+        collapseCandidates();
         keyboardView.setVisibility(View.VISIBLE);
         languagePanel.show(languages, language);
     }
@@ -1300,19 +1730,32 @@ public class MultiKeyboardService extends InputMethodService
         keyboardView.setVisibility(View.VISIBLE);
         emojiPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
+        toolbarMenuPanel.setVisibility(View.GONE);
+        editTextPanel.setVisibility(View.GONE);
+        resizePanel.setVisibility(View.GONE);
         languagePanel.setVisibility(View.GONE);
+        collapseCandidates();
         overlay.hide();
+    }
+
+    private void hideAuxPanels() {
+        overlay.hide();
+        languagePanel.setVisibility(View.GONE);
+        emojiPanel.setVisibility(View.GONE);
+        clipboardPanel.setVisibility(View.GONE);
+        toolbarMenuPanel.setVisibility(View.GONE);
+        editTextPanel.setVisibility(View.GONE);
+        resizePanel.setVisibility(View.GONE);
+        collapseCandidates();
     }
 
     private void showEmojiPanel() {
         if (!viewsReady) {
             return;
         }
-        overlay.hide();
-        languagePanel.setVisibility(View.GONE);
+        hideAuxPanels();
         emojiPanel.refreshRecents();
         emojiPanel.setVisibility(View.VISIBLE);
-        clipboardPanel.setVisibility(View.GONE);
         keyboardView.setVisibility(View.GONE);
     }
 
@@ -1320,11 +1763,36 @@ public class MultiKeyboardService extends InputMethodService
         if (!viewsReady) {
             return;
         }
-        overlay.hide();
-        languagePanel.setVisibility(View.GONE);
+        hideAuxPanels();
         clipboardPanel.refresh();
         clipboardPanel.setVisibility(View.VISIBLE);
-        emojiPanel.setVisibility(View.GONE);
+        keyboardView.setVisibility(View.GONE);
+    }
+
+    private void showToolbarMenuPanel() {
+        if (!viewsReady) {
+            return;
+        }
+        hideAuxPanels();
+        toolbarMenuPanel.setVisibility(View.VISIBLE);
+        keyboardView.setVisibility(View.GONE);
+    }
+
+    private void showEditTextPanel() {
+        if (!viewsReady) {
+            return;
+        }
+        hideAuxPanels();
+        editTextPanel.setVisibility(View.VISIBLE);
+        keyboardView.setVisibility(View.GONE);
+    }
+
+    private void showResizePanel() {
+        if (!viewsReady) {
+            return;
+        }
+        hideAuxPanels();
+        resizePanel.setVisibility(View.VISIBLE);
         keyboardView.setVisibility(View.GONE);
     }
 

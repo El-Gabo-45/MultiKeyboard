@@ -13,8 +13,9 @@ import java.util.List;
 public class UserDictionary extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "multikeyboard.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
     private static final String TABLE = "words";
+    private static final String BIGRAM_TABLE = "bigrams";
 
     public UserDictionary(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -22,18 +23,28 @@ public class UserDictionary extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE " + TABLE + " ("
+        createTables(db);
+    }
+
+    private void createTables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE + " ("
                 + "word TEXT NOT NULL, "
                 + "lang TEXT NOT NULL, "
                 + "freq INTEGER NOT NULL DEFAULT 1, "
                 + "updated INTEGER NOT NULL DEFAULT 0, "
                 + "PRIMARY KEY (word, lang))");
+        db.execSQL("CREATE TABLE IF NOT EXISTS " + BIGRAM_TABLE + " ("
+                + "prev TEXT NOT NULL, "
+                + "next TEXT NOT NULL, "
+                + "lang TEXT NOT NULL, "
+                + "freq INTEGER NOT NULL DEFAULT 1, "
+                + "updated INTEGER NOT NULL DEFAULT 0, "
+                + "PRIMARY KEY (prev, next, lang))");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE);
-        onCreate(db);
+        createTables(db);
     }
 
     public void learn(String lang, String word) {
@@ -120,7 +131,55 @@ public class UserDictionary extends SQLiteOpenHelper {
         return 0;
     }
 
+    public void learnBigram(String lang, String previous, String next) {
+        if (previous == null || next == null) {
+            return;
+        }
+        String prev = previous.trim().toLowerCase();
+        String word = next.trim().toLowerCase();
+        if (prev.length() < 1 || prev.length() > 40 || word.length() < 1 || word.length() > 40) {
+            return;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.execSQL("INSERT OR IGNORE INTO " + BIGRAM_TABLE
+                            + " (prev, next, lang, freq, updated) VALUES (?, ?, ?, 1, ?)",
+                    new Object[]{prev, word, lang, System.currentTimeMillis()});
+            db.execSQL("UPDATE " + BIGRAM_TABLE + " SET freq = freq + 1, updated = ?"
+                            + " WHERE prev = ? AND next = ? AND lang = ?",
+                    new Object[]{System.currentTimeMillis(), prev, word, lang});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public List<String> getBigrams(String lang, String previous, int limit) {
+        List<String> result = new ArrayList<String>();
+        if (previous == null || previous.length() == 0) {
+            return result;
+        }
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = null;
+        try {
+            cursor = db.query(BIGRAM_TABLE, new String[]{"next"},
+                    "lang = ? AND prev = ?", new String[]{lang, previous.toLowerCase()},
+                    null, null, "freq DESC, updated DESC", String.valueOf(Math.max(1, limit)));
+            while (cursor.moveToNext()) {
+                result.add(cursor.getString(0));
+            }
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return result;
+    }
+
     public void clear() {
-        getWritableDatabase().delete(TABLE, null, null);
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete(TABLE, null, null);
+        db.delete(BIGRAM_TABLE, null, null);
     }
 }

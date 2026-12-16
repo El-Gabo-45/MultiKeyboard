@@ -97,11 +97,11 @@
 
     <string name="about_title">ABOUT</string>
     <string name="version_label">Version %1$s</string>
-    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, OpenWnn-based Japanese (12-key and QWERTY with kana/kanji conversion), Cyrillic/Latin layouts, frequency dictionaries, a JMdict Japanese dictionary and Unicode emoji. Android 4.4 (API 19) is fully supported.
+    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, OpenWnn-based Japanese (12-key and QWERTY with kana/kanji conversion), Cyrillic/Latin layouts, frequency dictionaries, a JMdict Japanese dictionary, Unicode emoji and a statistical next-word model. Android 4.4 (API 19) is fully supported.
 
 Derived from and inspired by OpenWnn (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), licensed under the Apache License 2.0. Upstream OpenWnn sources are preserved in the legacy/ directory.
 
-The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © Electronic Dictionary Research and Development Group (EDRDG), used under the Creative Commons Attribution-ShareAlike 4.0 licence. Frequency data also comes from FrequencyWords (MIT). See NOTICE for details.</string>
+The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © Electronic Dictionary Research and Development Group (EDRDG), used under the Creative Commons Attribution-ShareAlike 4.0 licence. Frequency data also comes from FrequencyWords (MIT). Next-word statistics are generated from the Tatoeba corpus (CC BY 2.0 FR). See NOTICE for details.</string>
     <string name="view_license">View license</string>
     <string name="license_title">Open source licenses</string>
     <string name="close">Close</string>
@@ -118,4 +118,39 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="clipboard_paste">Paste</string>
     <string name="clipboard_close">ABC</string>
     <string name="emoji_space">space</string>
+
+    <string name="panel_emoji">Emoji</string>
+    <string name="panel_clipboard">Clipboard</string>
+    <string name="panel_edit_text">Edit text</string>
+    <string name="panel_resize">Size</string>
+    <string name="panel_languages">Languages</string>
+    <string name="panel_undo">Undo</string>
+    <string name="panel_settings">Settings</string>
+    <string name="panel_hide">Hide</string>
+    <string name="resize_done">Done</string>
+    <string name="resize_small">Small</string>
+    <string name="resize_normal">Normal</string>
+    <string name="resize_large">Large</string>
+    <string name="edit_home">Home</string>
+    <string name="edit_end">End</string>
+    <string name="edit_select_all">Select all</string>
+    <string name="edit_delete">Delete</string>
+    <string name="edit_copy">Copy</string>
+    <string name="edit_cut">Cut</string>
+    <string name="edit_paste">Paste</string>
+    <string name="edit_copied">Copied</string>
+    <string name="edit_cut_done">Cut</string>
+    <string name="edit_nothing_selected">Select some text first</string>
+    <string name="clipboard_cleared">Clipboard cleared</string>
+    <string name="clipboard_removed">Clip removed</string>
+    <string name="clipboard_hint">Tap a clip to paste it. Long-press a card to remove it. Clips are kept locally on this device.</string>
+    <string name="clipboard_section_title">CLIPBOARD</string>
+    <string name="clipboard_history_enabled">Save clipboard history</string>
+    <string name="clipboard_history_clear">Clear clipboard history</string>
+    <string name="clipboard_history_cleared">Clipboard history cleared</string>
+    <string name="emoji_section_title">EMOJI</string>
+    <string name="emoji_recents_enabled">Show and save recent emoji</string>
+    <string name="emoji_recents_clear">Clear recent emoji</string>
+    <string name="emoji_recents_cleared">Recent emoji cleared</string>
+    <string name="next_word">Next-word predictions</string>
 </resources>

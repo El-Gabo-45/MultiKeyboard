@@ -112,6 +112,8 @@ public class SettingsActivity extends Activity {
         buildLanguagesCard(content);
         buildAppearanceCard(content);
         buildTypingCard(content);
+        buildEmojiCard(content);
+        buildClipboardCard(content);
         buildJapaneseCard(content);
         buildDictionaryCard(content);
         buildAboutCard(content);
@@ -418,6 +420,13 @@ public class SettingsActivity extends Activity {
                         Prefs.setSuggestions(SettingsActivity.this, isChecked);
                     }
                 });
+        addCheckBox(card, R.string.next_word, Prefs.isNextWordEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setNextWordEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
         addCheckBox(card, R.string.auto_correct, Prefs.isAutoCorrectEnabled(this),
                 new BoolSetter() {
                     @Override
@@ -439,6 +448,49 @@ public class SettingsActivity extends Activity {
                         Prefs.setSpaceCursorEnabled(SettingsActivity.this, isChecked);
                     }
                 });
+    }
+
+    private void buildEmojiCard(LinearLayout parent) {
+        LinearLayout card = addCardSection(parent, getString(R.string.emoji_section_title));
+        addCheckBox(card, R.string.emoji_recents_enabled,
+                Prefs.areEmojiRecentsEnabled(this), new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setEmojiRecentsEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        card.addView(button(R.string.emoji_recents_clear, theme.specialKeyBg,
+                theme.specialKeyText, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Prefs.clearEmojiRecents(SettingsActivity.this);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.emoji_recents_cleared, Toast.LENGTH_SHORT).show();
+                    }
+                }));
+    }
+
+    private void buildClipboardCard(LinearLayout parent) {
+        LinearLayout card = addCardSection(parent, getString(R.string.clipboard_section_title));
+        TextView hint = bodyText(getString(R.string.clipboard_hint));
+        hint.setPadding(0, 0, 0, dp(6));
+        card.addView(hint);
+        addCheckBox(card, R.string.clipboard_history_enabled,
+                Prefs.isClipboardHistoryEnabled(this), new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setClipboardHistoryEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        card.addView(button(R.string.clipboard_history_clear, theme.specialKeyBg,
+                theme.specialKeyText, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Prefs.clearClipboardHistory(SettingsActivity.this);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.clipboard_history_cleared, Toast.LENGTH_SHORT).show();
+                    }
+                }));
     }
 
     private void buildJapaneseCard(LinearLayout parent) {

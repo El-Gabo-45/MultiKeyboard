@@ -50,6 +50,24 @@ public final class IconDrawer {
             case Key.TYPE_UNDO:
                 drawUndo(canvas, cx, cy, s, paint);
                 break;
+            case Key.TYPE_MENU:
+                drawMenu(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_EDIT:
+                drawEdit(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_RESIZE:
+                drawResize(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_CHEVRON_UP:
+                drawChevronUp(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_BACK:
+                drawBack(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_TRASH:
+                drawTrash(canvas, cx, cy, s, paint);
+                break;
             default:
                 break;
         }
@@ -155,6 +173,76 @@ public final class IconDrawer {
         curve.moveTo(cx + s * 0.68f, cy + s * 0.52f);
         curve.quadTo(cx + s * 0.68f, cy - s * 0.06f, cx - s * 0.50f, cy - s * 0.05f);
         c.drawPath(curve, p);
+    }
+
+    private static void drawMenu(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.FILL);
+        float box = s * 0.34f;
+        float gap = s * 0.16f;
+        float[] xs = {cx - gap - box, cx + gap};
+        float[] ys = {cy - gap - box, cy + gap};
+        for (float x : xs) {
+            for (float y : ys) {
+                c.drawRoundRect(new RectF(x, y, x + box, y + box),
+                        s * 0.10f, s * 0.10f, p);
+            }
+        }
+    }
+
+    private static void drawEdit(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        c.drawLine(cx, cy - s * 0.62f, cx, cy + s * 0.62f, p);
+        c.drawLine(cx - s * 0.28f, cy - s * 0.62f, cx + s * 0.28f, cy - s * 0.62f, p);
+        c.drawLine(cx - s * 0.28f, cy + s * 0.62f, cx + s * 0.28f, cy + s * 0.62f, p);
+        c.drawLine(cx - s * 0.14f, cy, cx + s * 0.14f, cy, p);
+    }
+
+    private static void drawResize(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        c.drawLine(cx - s * 0.52f, cy + s * 0.52f, cx + s * 0.52f, cy - s * 0.52f, p);
+        Path arrow = new Path();
+        arrow.moveTo(cx + s * 0.14f, cy - s * 0.52f);
+        arrow.lineTo(cx + s * 0.52f, cy - s * 0.52f);
+        arrow.lineTo(cx + s * 0.52f, cy - s * 0.14f);
+        c.drawPath(arrow, p);
+        Path arrow2 = new Path();
+        arrow2.moveTo(cx - s * 0.14f, cy + s * 0.52f);
+        arrow2.lineTo(cx - s * 0.52f, cy + s * 0.52f);
+        arrow2.lineTo(cx - s * 0.52f, cy + s * 0.14f);
+        c.drawPath(arrow2, p);
+    }
+
+    private static void drawChevronUp(Canvas c, float cx, float cy, float s, Paint p) {
+        Path path = new Path();
+        path.moveTo(cx - s * 0.60f, cy + s * 0.16f);
+        path.lineTo(cx, cy - s * 0.42f);
+        path.lineTo(cx + s * 0.60f, cy + s * 0.16f);
+        p.setStyle(Paint.Style.STROKE);
+        c.drawPath(path, p);
+    }
+
+    private static void drawBack(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        c.drawLine(cx + s * 0.45f, cy, cx - s * 0.45f, cy, p);
+        Path path = new Path();
+        path.moveTo(cx - s * 0.08f, cy - s * 0.38f);
+        path.lineTo(cx - s * 0.48f, cy);
+        path.lineTo(cx - s * 0.08f, cy + s * 0.38f);
+        c.drawPath(path, p);
+    }
+
+    private static void drawTrash(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        c.drawLine(cx - s * 0.55f, cy - s * 0.42f, cx + s * 0.55f, cy - s * 0.42f, p);
+        c.drawLine(cx - s * 0.22f, cy - s * 0.60f, cx + s * 0.22f, cy - s * 0.60f, p);
+        Path body = new Path();
+        body.moveTo(cx - s * 0.42f, cy - s * 0.34f);
+        body.lineTo(cx - s * 0.32f, cy + s * 0.58f);
+        body.lineTo(cx + s * 0.32f, cy + s * 0.58f);
+        body.lineTo(cx + s * 0.42f, cy - s * 0.34f);
+        c.drawPath(body, p);
+        c.drawLine(cx - s * 0.12f, cy - s * 0.12f, cx - s * 0.08f, cy + s * 0.34f, p);
+        c.drawLine(cx + s * 0.12f, cy - s * 0.12f, cx + s * 0.08f, cy + s * 0.34f, p);
     }
 
     private static void drawClipboard(Canvas c, float cx, float cy, float s, Paint p) {

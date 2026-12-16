@@ -25,6 +25,12 @@ public class Key {
     public static final int TYPE_CURSOR_RIGHT = 19;
     public static final int TYPE_JP_PUNCT = 20;
     public static final int TYPE_UNDO = 21;
+    public static final int TYPE_MENU = 22;
+    public static final int TYPE_EDIT = 23;
+    public static final int TYPE_RESIZE = 24;
+    public static final int TYPE_CHEVRON_UP = 25;
+    public static final int TYPE_BACK = 26;
+    public static final int TYPE_TRASH = 27;
 
     public final int type;
     public String label;

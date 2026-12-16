@@ -1,6 +1,8 @@
 package com.elgabo45.multikeyboard.input;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 
 import com.elgabo45.multikeyboard.util.Util;
 
@@ -15,8 +17,13 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Combines bundled frequency dictionaries with the user's learned words. */
+/** Combines frequency dictionaries, a statistical next-word model and personal data. */
 public class SuggestionEngine {
+
+    /** Called on the main thread once a language's resources have loaded. */
+    public interface Listener {
+        void onDictionaryReady(Language language);
+    }
 
     private final Context context;
     private final UserDictionary userDictionary;
@@ -28,12 +35,21 @@ public class SuggestionEngine {
                     return size() > 6;
                 }
             };
+    private final Map<String, NextWordModel> nextWordModels =
+            new LinkedHashMap<String, NextWordModel>(8, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, NextWordModel> eldest) {
+                    return size() > 6;
+                }
+            };
     private final Set<String> loading = new HashSet<String>();
     private final Object userLock = new Object();
     private final Map<String, List<String>> userCache = new HashMap<String, List<String>>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile boolean closed;
     private boolean learningEnabled = true;
+    private Listener listener;
 
     public SuggestionEngine(Context context) {
         this.context = context.getApplicationContext();
@@ -44,17 +60,26 @@ public class SuggestionEngine {
         this.learningEnabled = enabled;
     }
 
-    /** Starts loading a dictionary in the background if it is not cached yet. */
+    public void setListener(Listener listener) {
+        this.listener = listener;
+    }
+
+    /** Starts loading a language's dictionary in the background if it is not cached yet. */
     public void preload(Language language) {
         if (language == null) {
             return;
         }
-        ensureDictionary(language);
+        ensureResources(language);
     }
 
-    private void ensureDictionary(final Language language) {
+    private boolean isLoadedLocked(String code) {
+        return dictionaries.containsKey(code)
+                && (Language.JA.equals(code) || nextWordModels.containsKey(code));
+    }
+
+    private void ensureResources(final Language language) {
         synchronized (dictionaryLock) {
-            if (closed || dictionaries.containsKey(language.code) || loading.contains(language.code)) {
+            if (closed || isLoadedLocked(language.code) || loading.contains(language.code)) {
                 return;
             }
             loading.add(language.code);
@@ -63,10 +88,27 @@ public class SuggestionEngine {
             @Override
             public void run() {
                 Dictionary loaded = Dictionary.load(context, language);
+                NextWordModel model = NextWordModel.load(context, language);
+                boolean notify;
                 synchronized (dictionaryLock) {
                     loading.remove(language.code);
+                    notify = !closed;
                     if (!closed) {
                         dictionaries.put(language.code, loaded);
+                        nextWordModels.put(language.code, model);
+                    }
+                }
+                if (notify) {
+                    final Listener currentListener = listener;
+                    if (currentListener != null) {
+                        mainHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (!closed && listener != null) {
+                                    listener.onDictionaryReady(language);
+                                }
+                            }
+                        });
                     }
                 }
             }
@@ -76,6 +118,12 @@ public class SuggestionEngine {
     private Dictionary peekDictionary(Language language) {
         synchronized (dictionaryLock) {
             return dictionaries.get(language.code);
+        }
+    }
+
+    private NextWordModel peekNextWordModel(Language language) {
+        synchronized (dictionaryLock) {
+            return nextWordModels.get(language.code);
         }
     }
 
@@ -90,22 +138,23 @@ public class SuggestionEngine {
         }
     }
 
+    /** Prefix completions for the word currently being typed. */
     public List<String> getSuggestions(Language language, String prefix, int max) {
         List<String> result = new ArrayList<String>();
-        if (prefix == null || prefix.length() == 0) {
+        if (prefix == null || prefix.length() == 0 || max <= 0) {
             return result;
         }
         String lower = prefix.toLowerCase(Locale.ROOT);
         List<String> userWords = getUserWords(language.code);
         for (String word : userWords) {
-            if (word.startsWith(lower)) {
+            if (word.startsWith(lower) || Util.normalize(word).startsWith(Util.normalize(prefix))) {
                 add(result, word, prefix, max);
                 if (result.size() >= max) {
                     return result;
                 }
             }
         }
-        ensureDictionary(language);
+        ensureResources(language);
         Dictionary dictionary = peekDictionary(language);
         if (dictionary != null) {
             List<String> found = dictionary.lookup(prefix, max * 4);
@@ -119,13 +168,69 @@ public class SuggestionEngine {
         return result;
     }
 
+    /**
+     * Next-word predictions after a completed word. Personal learned bigrams
+     * come first, followed by the statistical corpus model (trigram then
+     * bigram) and finally the most frequent words of the language so even a
+     * never-seen word produces useful suggestions from the first day.
+     */
+    public List<String> getNextWords(Language language, String previousPreviousWord,
+                                     String previousWord, int max) {
+        List<String> result = new ArrayList<String>();
+        if (previousWord == null || previousWord.length() == 0 || max <= 0) {
+            return result;
+        }
+        String previous = previousWord.toLowerCase(Locale.ROOT);
+        String previous2 = previousPreviousWord == null
+                ? "" : previousPreviousWord.toLowerCase(Locale.ROOT);
+
+        List<String> learned = userDictionary.getBigrams(language.code, previous, max);
+        for (String word : learned) {
+            addUnique(result, word, max);
+        }
+
+        ensureResources(language);
+        NextWordModel model = peekNextWordModel(language);
+        if (model != null) {
+            if (previous2.length() > 0) {
+                appendWords(result, model.lookupTrigram(previous2, previous), max);
+            }
+            appendWords(result, model.lookupBigram(previous), max);
+        }
+        if (result.size() < max) {
+            Dictionary dictionary = peekDictionary(language);
+            if (dictionary != null) {
+                List<String> top = dictionary.getTopWords(max * 3);
+                for (String word : top) {
+                    addUnique(result, word, max);
+                    if (result.size() >= max) {
+                        break;
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private void appendWords(List<String> result, String[] words, int max) {
+        if (words == null) {
+            return;
+        }
+        for (String word : words) {
+            if (result.size() >= max) {
+                break;
+            }
+            addUnique(result, word, max);
+        }
+    }
+
     /** Candidates for Japanese kana/kanji conversion. */
     public List<String> getJapaneseSuggestions(Language language, String reading, int max) {
         List<String> result = new ArrayList<String>();
         if (reading == null || reading.length() == 0 || max <= 0) {
             return result;
         }
-        ensureDictionary(language);
+        ensureResources(language);
         Dictionary dictionary = peekDictionary(language);
         String hiragana = reading;
         String katakana = JapaneseRomaji.toKatakana(reading);
@@ -133,27 +238,33 @@ public class SuggestionEngine {
 
         List<String> exact = dictionary == null
                 ? new ArrayList<String>() : dictionary.lookupJapaneseExact(reading, max);
-        // Exact kanji conversions come first, followed by the raw kana forms,
-        // and only then predictive conversions of longer readings.
-        int kanjiSlots = exact.isEmpty() ? 0 : Math.max(1, max - 1);
-        for (int i = 0; i < exact.size() && i < kanjiSlots; i++) {
+        List<String> predictive = dictionary == null
+                ? new ArrayList<String>() : dictionary.lookupJapanesePredictive(reading, max * 2);
+
+        // Short strips prioritise kanji/predictive candidates; the expanded
+        // panel also keeps raw kana forms near the end for quick selection.
+        int rawReserve = max >= 10 ? 3 : 0;
+        int kanjiLimit = Math.max(0, max - rawReserve);
+        for (int i = 0; i < exact.size() && result.size() < kanjiLimit; i++) {
             addUnique(result, exact.get(i), max);
         }
-        addUnique(result, hiragana, max);
-        addUnique(result, katakana, max);
-        if (result.size() < max) {
+        for (int i = 0; i < predictive.size() && result.size() < kanjiLimit; i++) {
+            addUnique(result, predictive.get(i), max);
+        }
+        if (max >= 10) {
+            addUnique(result, hiragana, max);
+            addUnique(result, katakana, max);
             addUnique(result, halfWidth, max);
         }
-        if (result.size() < max && dictionary != null) {
-            List<String> predictive = dictionary.lookupJapanesePredictive(reading, max + 2);
-            for (String word : predictive) {
-                if (result.size() >= max) {
-                    break;
-                }
-                if (!exact.contains(word)) {
-                    addUnique(result, word, max);
-                }
+        if (result.size() < max) {
+            for (int i = 0; i < predictive.size() && result.size() < max; i++) {
+                addUnique(result, predictive.get(i), max);
             }
+        }
+        if (result.size() < max) {
+            addUnique(result, hiragana, max);
+            addUnique(result, katakana, max);
+            addUnique(result, halfWidth, max);
         }
         return result;
     }
@@ -163,7 +274,7 @@ public class SuggestionEngine {
             return;
         }
         for (String existing : result) {
-            if (existing.equals(value)) {
+            if (existing.equalsIgnoreCase(value)) {
                 return;
             }
         }
@@ -218,6 +329,31 @@ public class SuggestionEngine {
             public void run() {
                 if (!closed) {
                     userDictionary.learn(code, lower);
+                }
+            }
+        });
+    }
+
+    public void learnTransition(final Language language, final String previous, final String next) {
+        if (!learningEnabled || language == null || Language.JA.equals(language.code)
+                || previous == null || next == null) {
+            return;
+        }
+        final String prev = previous.trim().toLowerCase(Locale.ROOT);
+        final String word = next.trim().toLowerCase(Locale.ROOT);
+        if (prev.length() == 0 || word.length() == 0 || !Util.isLetter(prev)
+                || !Util.isLetter(word)) {
+            return;
+        }
+        if (closed) {
+            return;
+        }
+        final String code = language.code;
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                if (!closed) {
+                    userDictionary.learnBigram(code, prev, word);
                 }
             }
         });

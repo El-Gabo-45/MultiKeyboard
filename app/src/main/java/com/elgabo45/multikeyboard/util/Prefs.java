@@ -42,6 +42,13 @@ public final class Prefs {
     public static final String KEY_JP_TRI_STATE = "jp_tri_state";
     public static final String KEY_JP_HALF_SPACE = "jp_half_width_space";
     public static final String KEY_JP_FLICK_SENSITIVITY = "jp_flick_sensitivity";
+    public static final String KEY_NEXT_WORD = "next_word_prediction";
+    public static final String KEY_EMOJI_RECENTS_ENABLED = "emoji_recents_enabled";
+    public static final String KEY_CLIPBOARD_HISTORY = "clipboard_history";
+    public static final String KEY_CLIPBOARD_ITEMS = "clipboard_items";
+
+    private static final int CLIPBOARD_LIMIT = 24;
+    private static final int CLIPBOARD_TEXT_LIMIT = 4000;
 
     public static final String THEME_LIGHT = "light";
     public static final String THEME_DARK = "dark";
@@ -338,6 +345,30 @@ public final class Prefs {
         sp(context).edit().putString(KEY_JP_KANA, mode).apply();
     }
 
+    public static boolean isNextWordEnabled(Context context) {
+        return sp(context).getBoolean(KEY_NEXT_WORD, true);
+    }
+
+    public static void setNextWordEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_NEXT_WORD, value).apply();
+    }
+
+    public static boolean areEmojiRecentsEnabled(Context context) {
+        return sp(context).getBoolean(KEY_EMOJI_RECENTS_ENABLED, true);
+    }
+
+    public static void setEmojiRecentsEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_EMOJI_RECENTS_ENABLED, value).apply();
+    }
+
+    public static boolean isClipboardHistoryEnabled(Context context) {
+        return sp(context).getBoolean(KEY_CLIPBOARD_HISTORY, true);
+    }
+
+    public static void setClipboardHistoryEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_CLIPBOARD_HISTORY, value).apply();
+    }
+
     public static boolean getJapaneseKanaHints(Context context) {
         return sp(context).getBoolean(KEY_JP_KANA_HINTS, false);
     }
@@ -377,6 +408,9 @@ public final class Prefs {
     }
 
     public static void addEmojiRecent(Context context, String emoji) {
+        if (emoji == null || emoji.length() == 0 || !areEmojiRecentsEnabled(context)) {
+            return;
+        }
         List<String> recents = getEmojiRecents(context);
         recents.remove(emoji);
         recents.add(0, emoji);
@@ -391,5 +425,61 @@ public final class Prefs {
             sb.append(item);
         }
         sp(context).edit().putString(KEY_EMOJI_RECENTS, sb.toString()).apply();
+    }
+
+    public static void clearEmojiRecents(Context context) {
+        sp(context).edit().remove(KEY_EMOJI_RECENTS).apply();
+    }
+
+    public static List<String> getClipboardHistory(Context context) {
+        List<String> result = new ArrayList<String>();
+        String raw = sp(context).getString(KEY_CLIPBOARD_ITEMS, "");
+        if (raw == null || raw.length() == 0) {
+            return result;
+        }
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                String item = array.optString(i, "");
+                if (item.length() > 0) {
+                    result.add(item);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return result;
+    }
+
+    private static void saveClipboardHistory(Context context, List<String> items) {
+        org.json.JSONArray array = new org.json.JSONArray();
+        for (String item : items) {
+            array.put(item);
+        }
+        sp(context).edit().putString(KEY_CLIPBOARD_ITEMS, array.toString()).apply();
+    }
+
+    public static void addClipboardItem(Context context, String text) {
+        if (!isClipboardHistoryEnabled(context) || text == null || text.length() == 0) {
+            return;
+        }
+        String item = text.length() > CLIPBOARD_TEXT_LIMIT
+                ? text.substring(0, CLIPBOARD_TEXT_LIMIT) : text;
+        List<String> items = getClipboardHistory(context);
+        items.remove(item);
+        items.add(0, item);
+        while (items.size() > CLIPBOARD_LIMIT) {
+            items.remove(items.size() - 1);
+        }
+        saveClipboardHistory(context, items);
+    }
+
+    public static void removeClipboardItem(Context context, String text) {
+        List<String> items = getClipboardHistory(context);
+        items.remove(text);
+        saveClipboardHistory(context, items);
+    }
+
+    public static void clearClipboardHistory(Context context) {
+        sp(context).edit().remove(KEY_CLIPBOARD_ITEMS).apply();
     }
 }
