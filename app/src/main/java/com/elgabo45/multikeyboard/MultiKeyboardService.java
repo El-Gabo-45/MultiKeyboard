@@ -1,7 +1,5 @@
 package com.elgabo45.multikeyboard;
 
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;
@@ -23,18 +21,20 @@ import com.elgabo45.multikeyboard.input.SuggestionEngine;
 import com.elgabo45.multikeyboard.ui.ClipboardPanel;
 import com.elgabo45.multikeyboard.ui.EmojiPanel;
 import com.elgabo45.multikeyboard.ui.KeyboardView;
+import com.elgabo45.multikeyboard.ui.LanguagePanel;
 import com.elgabo45.multikeyboard.ui.OverlayView;
 import com.elgabo45.multikeyboard.ui.SuggestionBar;
 import com.elgabo45.multikeyboard.ui.Theme;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Multilingual, Gboard-inspired input method. */
 public class MultiKeyboardService extends InputMethodService
         implements KeyboardView.Listener, SuggestionBar.Listener,
-        EmojiPanel.Listener, ClipboardPanel.Listener {
+        EmojiPanel.Listener, ClipboardPanel.Listener, LanguagePanel.Listener {
 
     private static final long DOUBLE_TAP_MS = 360;
     private static final long DOUBLE_SPACE_MS = 750;
@@ -48,6 +48,7 @@ public class MultiKeyboardService extends InputMethodService
     private KeyboardView keyboardView;
     private EmojiPanel emojiPanel;
     private ClipboardPanel clipboardPanel;
+    private LanguagePanel languagePanel;
     private OverlayView overlay;
 
     private Language language = Language.ENGLISH;
@@ -137,6 +138,14 @@ public class MultiKeyboardService extends InputMethodService
         root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         keyboardView.setOverlay(overlay);
+
+        languagePanel = new LanguagePanel(this);
+        languagePanel.setTheme(theme);
+        languagePanel.setListener(this);
+        root.addView(languagePanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        languagePanel.setVisibility(View.GONE);
+
         root.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -248,6 +257,7 @@ public class MultiKeyboardService extends InputMethodService
         overlay.setTheme(theme);
         emojiPanel.setTheme(theme);
         clipboardPanel.setTheme(theme);
+        languagePanel.setTheme(theme);
     }
 
     private void updateHeight() {
@@ -556,7 +566,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onLanguageLongPress() {
-        showLanguageDialog();
+        showLanguagePanel();
     }
 
     @Override
@@ -675,7 +685,9 @@ public class MultiKeyboardService extends InputMethodService
                 ic.finishComposingText();
             }
         }
-        suggestionBar.setSuggestions(null);
+        if (viewsReady && suggestionBar != null) {
+            suggestionBar.setSuggestions(null);
+        }
     }
 
     private void resetComposing() {
@@ -718,6 +730,7 @@ public class MultiKeyboardService extends InputMethodService
 
     private void setLanguage(Language newLanguage) {
         if (newLanguage == null || newLanguage.code.equals(language.code)) {
+            showKeyboardPanel();
             return;
         }
         commitCurrentWord(false);
@@ -732,31 +745,34 @@ public class MultiKeyboardService extends InputMethodService
         Toast.makeText(this, language.nativeName, Toast.LENGTH_SHORT).show();
     }
 
-    private void showLanguageDialog() {
-        final List<String> enabled = Prefs.getEnabledLanguages(this);
-        final String[] labels = new String[enabled.size()];
-        int checked = 0;
+    private void showLanguagePanel() {
+        if (!viewsReady || languagePanel == null) {
+            return;
+        }
+        List<String> enabled = Prefs.getEnabledLanguages(this);
+        List<Language> languages = new ArrayList<Language>();
         for (int i = 0; i < enabled.size(); i++) {
             Language item = Language.get(enabled.get(i));
-            labels[i] = item == null ? enabled.get(i) : item.nativeName + "  (" + item.name + ")";
-            if (item != null && item.code.equals(language.code)) {
-                checked = i;
+            if (item != null) {
+                languages.add(item);
             }
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.choose_language)
-                .setSingleChoiceItems(labels, checked, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        Language selected = Language.get(enabled.get(which));
-                        dialog.dismiss();
-                        if (selected != null) {
-                            setLanguage(selected);
-                        }
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        if (languages.size() <= 1) {
+            Toast.makeText(this, R.string.enable_more_languages, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        overlay.hide();
+        emojiPanel.setVisibility(View.GONE);
+        clipboardPanel.setVisibility(View.GONE);
+        keyboardView.setVisibility(View.VISIBLE);
+        languagePanel.show(languages, language);
+    }
+
+    @Override
+    public void onLanguageSelected(Language selected) {
+        if (selected != null) {
+            setLanguage(selected);
+        }
     }
 
     private void openSettings() {
@@ -772,6 +788,7 @@ public class MultiKeyboardService extends InputMethodService
         keyboardView.setVisibility(View.VISIBLE);
         emojiPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
+        languagePanel.setVisibility(View.GONE);
         overlay.hide();
     }
 
@@ -780,6 +797,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         overlay.hide();
+        languagePanel.setVisibility(View.GONE);
         emojiPanel.refreshRecents();
         emojiPanel.setVisibility(View.VISIBLE);
         clipboardPanel.setVisibility(View.GONE);
@@ -791,6 +809,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         overlay.hide();
+        languagePanel.setVisibility(View.GONE);
         clipboardPanel.refresh();
         clipboardPanel.setVisibility(View.VISIBLE);
         emojiPanel.setVisibility(View.GONE);
@@ -825,6 +844,7 @@ public class MultiKeyboardService extends InputMethodService
     public void onWindowHidden() {
         if (viewsReady) {
             overlay.hide();
+            languagePanel.setVisibility(View.GONE);
         }
         super.onWindowHidden();
     }

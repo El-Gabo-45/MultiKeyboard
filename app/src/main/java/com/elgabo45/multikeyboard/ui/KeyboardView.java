@@ -442,7 +442,7 @@ public class KeyboardView extends View {
             handler.postDelayed(repeatRunnable, 55);
             return;
         }
-        if (key.type == Key.TYPE_SPACE) {
+        if (key.type == Key.TYPE_SPACE || key.type == Key.TYPE_LANG) {
             longPressTriggered = true;
             if (listener != null) {
                 listener.onLanguageLongPress();
