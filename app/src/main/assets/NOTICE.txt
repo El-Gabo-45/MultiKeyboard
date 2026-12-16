@@ -9,7 +9,7 @@ This product is derived from and inspired by OpenWnn:
 The upstream OpenWnn source tree is preserved verbatim under legacy/openwnn/
 together with its original NOTICE and MODULE_LICENSE_APACHE2 files.
 
-Bundled frequency word lists (app/src/main/assets/dict/*.txt.gz) are derived from
+Bundled frequency word lists (app/src/main/assets/dict/*.txt) are derived from
 FrequencyWords by Hermit Dave (https://github.com/hermitdave/FrequencyWords),
 licensed under the MIT License:
 
@@ -33,6 +33,24 @@ licensed under the MIT License:
   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
+
+Japanese dictionary data
+------------------------
+The bundled Japanese conversion dictionary (app/src/main/assets/dict/ja.txt) is
+derived from JMdict, the Japanese-Multilingual Dictionary file coordinated by
+the Electronic Dictionary Research and Development Group (EDRDG).
+
+  JMdict: https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project
+  EDRDG licence: https://www.edrdg.org/edrdg/licence.html
+  Copyright: James William BREYN and the Electronic Dictionary Research and
+  Development Group (EDRDG).
+  Licence: Creative Commons Attribution-ShareAlike 4.0 International
+  (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+
+The derived Japanese asset in app/src/main/assets/dict/ja.txt is distributed
+under the same CC BY-SA 4.0 licence, as required by its ShareAlike condition.
+Reading frequency weights are additionally informed by the Japanese list from
+FrequencyWords (MIT, credited above).
 
 The remainder of this project is licensed under the GNU General Public
 License, version 3.0 (GPLv3); see LICENSE. Third-party components remain

@@ -14,10 +14,12 @@ public final class Language {
     public static final String PT = "pt";
     public static final String RU = "ru";
     public static final String KO = "ko";
+    public static final String JA = "ja";
 
     public static final int LAYOUT_LATIN = 0;
     public static final int LAYOUT_CYRILLIC = 1;
     public static final int LAYOUT_HANGUL = 2;
+    public static final int LAYOUT_JAPANESE = 3;
 
     public final String code;
     public final String name;
@@ -46,6 +48,8 @@ public final class Language {
             LAYOUT_CYRILLIC, "ru_RU");
     public static final Language KOREAN = new Language(KO, "Korean", "한국어", "ko.txt",
             LAYOUT_HANGUL, "ko_KR");
+    public static final Language JAPANESE = new Language(JA, "Japanese", "日本語", "ja.txt",
+            LAYOUT_JAPANESE, "ja_JP");
 
     public static final List<Language> ALL;
 
@@ -56,6 +60,7 @@ public final class Language {
         all.add(PORTUGUESE);
         all.add(RUSSIAN);
         all.add(KOREAN);
+        all.add(JAPANESE);
         ALL = Collections.unmodifiableList(all);
     }
 
@@ -91,6 +96,9 @@ public final class Language {
         }
         if (lower.startsWith("ko")) {
             return KOREAN;
+        }
+        if (lower.startsWith("ja")) {
+            return JAPANESE;
         }
         if (lower.startsWith("en")) {
             return ENGLISH;

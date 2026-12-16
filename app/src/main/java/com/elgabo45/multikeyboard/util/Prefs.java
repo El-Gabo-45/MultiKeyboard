@@ -28,6 +28,17 @@ public final class Prefs {
     public static final String KEY_LAST_LANGUAGE = "last_language";
     public static final String KEY_EMOJI_RECENTS = "emoji_recents";
     public static final String KEY_LEARNING = "learning";
+    public static final String KEY_LONG_PRESS_MS = "long_press_ms";
+    public static final String KEY_KEY_RADIUS = "key_radius";
+    public static final String KEY_KEY_SHADOW = "key_shadow";
+    public static final String KEY_KEY_TEXT_SIZE = "key_text_size";
+    public static final String KEY_SPACE_LABEL = "space_label";
+    public static final String KEY_SUGGESTION_BAR = "suggestion_bar";
+    public static final String KEY_AUTO_CORRECT = "auto_correct";
+    public static final String KEY_SPACE_CURSOR = "space_cursor";
+    public static final String KEY_JP_LAYOUT = "jp_layout";
+    public static final String KEY_JP_KANA = "jp_kana";
+    public static final String KEY_JP_KANA_HINTS = "jp_kana_hints";
 
     public static final String THEME_LIGHT = "light";
     public static final String THEME_DARK = "dark";
@@ -35,6 +46,18 @@ public final class Prefs {
     public static final String THEME_MINT = "mint";
     public static final String THEME_LAVENDER = "lavender";
     public static final String THEME_SUNSET = "sunset";
+    public static final String THEME_OCEAN = "ocean";
+    public static final String THEME_ROSE = "rose";
+
+    public static final String SPACE_LABEL_LANGUAGE = "language";
+    public static final String SPACE_LABEL_SPACE = "space";
+
+    public static final String JP_LAYOUT_12KEY = "12key";
+    public static final String JP_LAYOUT_QWERTY = "qwerty";
+
+    public static final String JP_KANA_HIRAGANA = "hiragana";
+    public static final String JP_KANA_KATAKANA = "katakana";
+    public static final String JP_KANA_HALFWIDTH = "halfwidth";
 
     private Prefs() {
     }
@@ -44,7 +67,7 @@ public final class Prefs {
     }
 
     public static List<String> getEnabledLanguages(Context context) {
-        String raw = sp(context).getString(KEY_LANGUAGES, "en,es,pt,ru,ko");
+        String raw = sp(context).getString(KEY_LANGUAGES, "en,es,pt,ru,ko,ja");
         List<String> result = new ArrayList<String>();
         if (raw != null) {
             String[] parts = raw.split(",");
@@ -181,6 +204,108 @@ public final class Prefs {
 
     public static void setLearning(Context context, boolean value) {
         sp(context).edit().putBoolean(KEY_LEARNING, value).apply();
+    }
+
+
+    public static int getLongPressMs(Context context) {
+        return Util.clamp(sp(context).getInt(KEY_LONG_PRESS_MS, 360), 200, 900);
+    }
+
+    public static void setLongPressMs(Context context, int ms) {
+        sp(context).edit().putInt(KEY_LONG_PRESS_MS, Util.clamp(ms, 200, 900)).apply();
+    }
+
+    public static int getKeyRadius(Context context) {
+        return Util.clamp(sp(context).getInt(KEY_KEY_RADIUS, 9), 0, 18);
+    }
+
+    public static void setKeyRadius(Context context, int radius) {
+        sp(context).edit().putInt(KEY_KEY_RADIUS, Util.clamp(radius, 0, 18)).apply();
+    }
+
+    public static boolean getKeyShadow(Context context) {
+        return sp(context).getBoolean(KEY_KEY_SHADOW, true);
+    }
+
+    public static void setKeyShadow(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_KEY_SHADOW, value).apply();
+    }
+
+    public static int getKeyTextSize(Context context) {
+        return Util.clamp(sp(context).getInt(KEY_KEY_TEXT_SIZE, 21), 16, 30);
+    }
+
+    public static void setKeyTextSize(Context context, int size) {
+        sp(context).edit().putInt(KEY_KEY_TEXT_SIZE, Util.clamp(size, 16, 30)).apply();
+    }
+
+    public static String getSpaceLabelMode(Context context) {
+        return sp(context).getString(KEY_SPACE_LABEL, SPACE_LABEL_LANGUAGE);
+    }
+
+    public static void setSpaceLabelMode(Context context, String mode) {
+        sp(context).edit().putString(KEY_SPACE_LABEL, mode).apply();
+    }
+
+    public static boolean isSuggestionBarVisible(Context context) {
+        return sp(context).getBoolean(KEY_SUGGESTION_BAR, true);
+    }
+
+    public static void setSuggestionBarVisible(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_SUGGESTION_BAR, value).apply();
+    }
+
+    public static boolean isAutoCorrectEnabled(Context context) {
+        return sp(context).getBoolean(KEY_AUTO_CORRECT, false);
+    }
+
+    public static void setAutoCorrectEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_AUTO_CORRECT, value).apply();
+    }
+
+    public static boolean isSpaceCursorEnabled(Context context) {
+        return sp(context).getBoolean(KEY_SPACE_CURSOR, true);
+    }
+
+    public static void setSpaceCursorEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_SPACE_CURSOR, value).apply();
+    }
+
+    public static boolean isJapaneseQwerty(Context context) {
+        return JP_LAYOUT_QWERTY.equals(sp(context).getString(KEY_JP_LAYOUT, JP_LAYOUT_12KEY));
+    }
+
+    public static void setJapaneseQwerty(Context context, boolean qwerty) {
+        sp(context).edit().putString(KEY_JP_LAYOUT,
+                qwerty ? JP_LAYOUT_QWERTY : JP_LAYOUT_12KEY).apply();
+    }
+
+    public static String getJapaneseLayout(Context context) {
+        return sp(context).getString(KEY_JP_LAYOUT, JP_LAYOUT_12KEY);
+    }
+
+    public static String getJapaneseKanaMode(Context context) {
+        String mode = sp(context).getString(KEY_JP_KANA, JP_KANA_HIRAGANA);
+        if (JP_KANA_KATAKANA.equals(mode) || JP_KANA_HALFWIDTH.equals(mode)) {
+            return mode;
+        }
+        return JP_KANA_HIRAGANA;
+    }
+
+    public static void setJapaneseKanaMode(Context context, String mode) {
+        sp(context).edit().putString(KEY_JP_KANA, mode).apply();
+    }
+
+    public static boolean getJapaneseKanaHints(Context context) {
+        return sp(context).getBoolean(KEY_JP_KANA_HINTS, false);
+    }
+
+    public static void setJapaneseKanaHints(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_JP_KANA_HINTS, value).apply();
+    }
+
+    public static void resetAll(Context context) {
+        sp(context).edit().clear().apply();
     }
 
     public static String getLastLanguage(Context context) {

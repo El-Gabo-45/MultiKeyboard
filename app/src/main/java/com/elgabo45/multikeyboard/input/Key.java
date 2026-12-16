@@ -18,6 +18,12 @@ public class Key {
     public static final int TYPE_HIDE = 12;
     public static final int TYPE_CLIPBOARD = 13;
     public static final int TYPE_MORE_SYMBOLS = 14;
+    public static final int TYPE_LAYOUT_TOGGLE = 15;
+    public static final int TYPE_DAKUTEN = 16;
+    public static final int TYPE_SMALL_KANA = 17;
+    public static final int TYPE_CURSOR_LEFT = 18;
+    public static final int TYPE_CURSOR_RIGHT = 19;
+    public static final int TYPE_JP_PUNCT = 20;
 
     public final int type;
     public String label;
@@ -26,6 +32,7 @@ public class Key {
     public float weight;
     public String[] longPress;
     public boolean shifted;
+    public boolean flick;
 
     private Key(int type, String label, float weight) {
         this.type = type;
@@ -50,6 +57,11 @@ public class Key {
 
     public Key withLongPress(String... alternatives) {
         this.longPress = alternatives == null ? new String[0] : alternatives;
+        return this;
+    }
+
+    public Key withFlick(boolean flick) {
+        this.flick = flick;
         return this;
     }
 

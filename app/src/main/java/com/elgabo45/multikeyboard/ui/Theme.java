@@ -123,6 +123,36 @@ public final class Theme {
             t.shadow = 0x16000000;
             t.popupBg = 0xFFFFFFFF;
             t.popupText = 0xFF3D211A;
+        } else if (Prefs.THEME_OCEAN.equals(name)) {
+            t.keyboardBg = 0xFFE1F0FB;
+            t.keyBg = 0xFFFFFFFF;
+            t.keyPressedBg = 0xFFCFE5F5;
+            t.keyText = 0xFF0C2C44;
+            t.specialKeyBg = 0xFFBEDDF1;
+            t.specialKeyPressedBg = 0xFFAED1E8;
+            t.specialKeyText = 0xFF17425E;
+            t.barBg = 0xFFF0F8FD;
+            t.barText = 0xFF456A82;
+            t.divider = 0xFFD0E4F2;
+            t.keyBorder = 0x14000000;
+            t.shadow = 0x16000000;
+            t.popupBg = 0xFFFFFFFF;
+            t.popupText = 0xFF0C2C44;
+        } else if (Prefs.THEME_ROSE.equals(name)) {
+            t.keyboardBg = 0xFFFBE4EC;
+            t.keyBg = 0xFFFFFFFF;
+            t.keyPressedBg = 0xFFF5D2DF;
+            t.keyText = 0xFF3E1C2A;
+            t.specialKeyBg = 0xFFF2C7D8;
+            t.specialKeyPressedBg = 0xFFEBB8CD;
+            t.specialKeyText = 0xFF5B3042;
+            t.barBg = 0xFFFEF2F6;
+            t.barText = 0xFF7B4B5F;
+            t.divider = 0xFFF0D4DF;
+            t.keyBorder = 0x14000000;
+            t.shadow = 0x16000000;
+            t.popupBg = 0xFFFFFFFF;
+            t.popupText = 0xFF3E1C2A;
         } else {
             t.keyboardBg = 0xFFEEF1F6;
             t.keyBg = 0xFFFFFFFF;

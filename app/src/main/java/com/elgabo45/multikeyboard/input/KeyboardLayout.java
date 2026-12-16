@@ -26,29 +26,38 @@ public final class KeyboardLayout {
     }
 
     public static List<Row> build(Language language, int mode, boolean shift,
-                                  boolean numberRow) {
+                                  boolean numberRow, boolean japaneseQwerty,
+                                  String spaceLabel) {
         List<Row> rows = new ArrayList<Row>();
         if (mode == MODE_LETTERS) {
             if (numberRow) {
                 rows.add(numberRow());
             }
-            if (language.layout == Language.LAYOUT_HANGUL) {
+            if (language.layout == Language.LAYOUT_JAPANESE) {
+                if (japaneseQwerty) {
+                    buildJapaneseQwerty(rows, language, spaceLabel);
+                } else {
+                    buildJapanese12Key(rows, language, spaceLabel);
+                }
+            } else if (language.layout == Language.LAYOUT_HANGUL) {
                 buildHangul(rows, language, shift);
+                rows.add(bottomRow(false, language, spaceLabel));
             } else if (language.layout == Language.LAYOUT_CYRILLIC) {
                 buildCyrillic(rows, language, shift);
+                rows.add(bottomRow(false, language, spaceLabel));
             } else {
                 buildLatin(rows, language, shift);
+                rows.add(bottomRow(false, language, spaceLabel));
             }
-            rows.add(bottomRow(false, language));
         } else if (mode == MODE_SYMBOLS) {
             buildSymbols(rows, false);
-            rows.add(bottomRow(true, language));
+            rows.add(bottomRow(true, language, spaceLabel));
         } else if (mode == MODE_SYMBOLS2) {
             buildSymbols(rows, true);
-            rows.add(bottomRow(true, language));
+            rows.add(bottomRow(true, language, spaceLabel));
         } else {
             buildNumbers(rows);
-            rows.add(bottomRow(true, language));
+            rows.add(bottomRow(true, language, spaceLabel));
         }
         return rows;
     }
@@ -148,7 +157,7 @@ public final class KeyboardLayout {
     private static void buildHangul(List<Row> rows, Language language, boolean shift) {
         addStringRow(rows, language, "\u3142\u3148\u3137\u3131\u3145\u315b\u3155\u3151\u3140\u3144",
                 shift, 0f, 0f);
-        addStringRow(rows, language, "\u3141\u3134\u3147\u3139\u314e\u3157\u3153\u314f\u3163",
+        addStringRow(rows, language, "\u3141\u3134\u3137\u3139\u314e\u3157\u3153\u314f\u3163",
                 shift, 0.5f, 0.5f);
         Row third = new Row();
         third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
@@ -158,6 +167,89 @@ public final class KeyboardLayout {
         }
         third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
         rows.add(third);
+    }
+
+    private static void buildJapanese12Key(List<Row> rows, Language language, String spaceLabel) {
+        // Gboard-style 12-key layout: 3 kana columns plus function columns.
+        // Row 1: globe  あ か さ  backspace
+        // Row 2: left   た な は  right
+        // Row 3: 記号   ま や ら  space/変換
+        // Row 4: あa1  ゛゜ わ  。  enter
+        String[][] flick = JapaneseInput.FLICK_KEYS;
+
+        Row first = new Row();
+        first.add(Key.special(Key.TYPE_LANG, "", 1f));
+        first.add(japaneseFlickKey(flick[0]));
+        first.add(japaneseFlickKey(flick[1]));
+        first.add(japaneseFlickKey(flick[2]));
+        first.add(Key.special(Key.TYPE_BACKSPACE, "", 1f));
+        rows.add(first);
+
+        Row second = new Row();
+        second.add(Key.special(Key.TYPE_CURSOR_LEFT, "", 1f));
+        second.add(japaneseFlickKey(flick[3]));
+        second.add(japaneseFlickKey(flick[4]));
+        second.add(japaneseFlickKey(flick[5]));
+        second.add(Key.special(Key.TYPE_CURSOR_RIGHT, "", 1f));
+        rows.add(second);
+
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SYMBOLS, "\u8a18", 1f));
+        third.add(japaneseFlickKey(flick[6]));
+        third.add(japaneseFlickKey(flick[7]));
+        third.add(japaneseFlickKey(flick[8]));
+        third.add(spaceKey(language, spaceLabel, 1f));
+        rows.add(third);
+
+        Row fourth = new Row();
+        fourth.add(Key.special(Key.TYPE_LAYOUT_TOGGLE, "\u3042a1", 1f));
+        fourth.add(Key.special(Key.TYPE_DAKUTEN, "\u309b\u309c", 1f));
+        fourth.add(japaneseFlickKey(flick[9]));
+        fourth.add(Key.special(Key.TYPE_JP_PUNCT, "\u3002", 1f)
+                .withLongPress("\u3001", "\uff1f", "\uff01", "\u2026", "\u30fb", "\uff5e"));
+        fourth.add(Key.special(Key.TYPE_ENTER, "", 1f));
+        rows.add(fourth);
+    }
+
+    private static Key japaneseFlickKey(String[] kana) {
+        String base = kana[0];
+        Key key = Key.character(base, base, base, kana, false, 1f);
+        key.flick = true;
+        return key;
+    }
+
+    private static Key japaneseCycleKey(String base, int cycleIndex) {
+        String[] cycle = JapaneseInput.HIRAGANA_CYCLE[cycleIndex];
+        Key key = Key.character(base, base, base, cycle, false, 1f);
+        key.flick = true;
+        return key;
+    }
+
+    private static void buildJapaneseQwerty(List<Row> rows, Language language, String spaceLabel) {
+        addRomajiRow(rows, "qwertyuiop", 0f, 0f);
+        addRomajiRow(rows, "asdfghjkl", 0.5f, 0.5f);
+
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_LAYOUT_TOGGLE, "12", 1.5f));
+        String bottom = "zxcvbnm";
+        for (int i = 0; i < bottom.length(); i++) {
+            String value = String.valueOf(bottom.charAt(i));
+            third.add(Key.character(value, value, value, new String[0], false, 1f));
+        }
+        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+        rows.add(third);
+        rows.add(bottomRow(false, language, spaceLabel));
+    }
+
+    private static void addRomajiRow(List<Row> rows, String chars, float leftPad, float rightPad) {
+        Row row = new Row();
+        row.leftPad = leftPad;
+        row.rightPad = rightPad;
+        for (int i = 0; i < chars.length(); i++) {
+            String value = String.valueOf(chars.charAt(i));
+            row.add(Key.character(value, value, value, new String[0], false, 1f));
+        }
+        rows.add(row);
     }
 
     private static Row numberRow() {
@@ -222,7 +314,7 @@ public final class KeyboardLayout {
         rows.add(row);
     }
 
-    private static Row bottomRow(boolean symbols, Language language) {
+    private static Row bottomRow(boolean symbols, Language language, String spaceLabel) {
         Row row = new Row();
         if (symbols) {
             row.add(Key.special(Key.TYPE_ABC, "ABC", 1.3f));
@@ -230,11 +322,28 @@ public final class KeyboardLayout {
             row.add(Key.special(Key.TYPE_SYMBOLS, "?123", 1.3f));
         }
         row.add(Key.special(Key.TYPE_LANG, "", 1.0f));
-        row.add(Key.special(Key.TYPE_COMMA, ",", 1.0f).withLongPress(";", ":", "!"));
-        Key space = Key.special(Key.TYPE_SPACE, language.nativeName, 4.4f);
-        row.add(space);
-        row.add(Key.special(Key.TYPE_PERIOD, ".", 1.0f).withLongPress("!", "?", "\u2026"));
+        if (language.layout == Language.LAYOUT_JAPANESE) {
+            row.add(Key.special(Key.TYPE_COMMA, "、", 1.0f).withLongPress("。", "？", "！", "・"));
+            row.add(spaceKey(language, spaceLabel));
+            row.add(Key.special(Key.TYPE_PERIOD, "。", 1.0f).withLongPress("、", "？", "！", "…"));
+        } else {
+            row.add(Key.special(Key.TYPE_COMMA, ",", 1.0f).withLongPress(";", ":", "!"));
+            row.add(spaceKey(language, spaceLabel));
+            row.add(Key.special(Key.TYPE_PERIOD, ".", 1.0f).withLongPress("!", "?", "\u2026"));
+        }
         row.add(Key.special(Key.TYPE_ENTER, "", 1.6f));
         return row;
+    }
+
+    private static Key spaceKey(Language language, String spaceLabel) {
+        return spaceKey(language, spaceLabel, 4.4f);
+    }
+
+    private static Key spaceKey(Language language, String spaceLabel, float weight) {
+        String label = spaceLabel;
+        if (label == null || label.length() == 0) {
+            label = language.layout == Language.LAYOUT_JAPANESE ? "\u5909\u63db" : language.nativeName;
+        }
+        return Key.special(Key.TYPE_SPACE, label, weight);
     }
 }

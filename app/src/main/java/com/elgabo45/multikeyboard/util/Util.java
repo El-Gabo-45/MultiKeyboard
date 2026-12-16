@@ -131,6 +131,9 @@ public final class Util {
         if ("ko".equals(code)) {
             return new Locale("ko", "KR");
         }
+        if ("ja".equals(code)) {
+            return new Locale("ja", "JP");
+        }
         return Locale.US;
     }
 }

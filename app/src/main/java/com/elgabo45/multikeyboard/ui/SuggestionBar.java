@@ -42,7 +42,7 @@ public class SuggestionBar extends View {
     private Theme theme;
     private Listener listener;
     private final List<String> suggestions = new ArrayList<String>();
-    private final RectF[] suggestionRects = new RectF[3];
+    private final RectF[] suggestionRects = new RectF[4];
     private final RectF emojiRect = new RectF();
     private final RectF clipboardRect = new RectF();
     private final RectF settingsRect = new RectF();
@@ -70,7 +70,7 @@ public class SuggestionBar extends View {
     public void setSuggestions(List<String> values) {
         suggestions.clear();
         if (values != null) {
-            for (int i = 0; i < values.size() && i < 3; i++) {
+            for (int i = 0; i < values.size() && i < 4; i++) {
                 String value = values.get(i);
                 if (value != null && value.length() > 0) {
                     suggestions.add(value);

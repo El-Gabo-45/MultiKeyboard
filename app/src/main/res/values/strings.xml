@@ -9,6 +9,36 @@
     <string name="subtype_pt">Português</string>
     <string name="subtype_ru">Русский</string>
     <string name="subtype_ko">한국어</string>
+    <string name="subtype_ja">日本語</string>
+    <string name="jp_kana_hints">Show kana hints on 12-key</string>
+    <string name="reset_done">Settings reset</string>
+    <string name="reset_confirm_no">Cancel</string>
+    <string name="reset_confirm_yes">Reset</string>
+    <string name="reset_confirm_message">Reset all settings, themes and languages to their defaults? Learned words will be kept.</string>
+    <string name="reset_confirm_title">Reset settings</string>
+    <string name="reset_settings">Reset settings</string>
+    <string name="jp_kana_halfwidth">Half-width katakana</string>
+    <string name="jp_kana_katakana">Katakana</string>
+    <string name="jp_kana_hiragana">Hiragana</string>
+    <string name="jp_kana_label">Kana output</string>
+    <string name="jp_layout_qwerty">QWERTY</string>
+    <string name="jp_layout_12key">12-key</string>
+    <string name="jp_layout_label">Japanese layout</string>
+    <string name="japanese_hint">Japanese input based on the original OpenWnn tables and layouts: 12-key with kana cycling and dakuten, or QWERTY romaji-to-kana. Space converts kana to kanji using the bundled JMdict dictionary.</string>
+    <string name="japanese_title">JAPANESE (OPENWNN)</string>
+    <string name="space_cursor">Move cursor by sliding space bar</string>
+    <string name="auto_correct">Auto-correct on space</string>
+    <string name="long_press_delay_label">Long-press delay</string>
+    <string name="vibrate_duration_label">Vibration duration</string>
+    <string name="space_label_space">Space</string>
+    <string name="space_label_language">Language</string>
+    <string name="space_label_label">Space bar label</string>
+    <string name="suggestion_bar_visible">Show suggestion bar</string>
+    <string name="key_shadow">Key shadows</string>
+    <string name="key_text_size_label">Key text size</string>
+    <string name="key_radius_label">Key corner radius</string>
+    <string name="theme_rose">Rose</string>
+    <string name="theme_ocean">Ocean</string>
 
     <string name="key_search">Search</string>
     <string name="key_go">Go</string>
@@ -63,7 +93,11 @@
 
     <string name="about_title">ABOUT</string>
     <string name="version_label">Version %1$s</string>
-    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, Cyrillic/Latin layouts, frequency dictionaries and Unicode emoji. Android 4.4 (API 19) is fully supported.\n\nDerived from and inspired by OpenWnn (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), licensed under the Apache License 2.0. Upstream OpenWnn sources are preserved in the legacy/ directory.</string>
+    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, OpenWnn-based Japanese (12-key and QWERTY with kana/kanji conversion), Cyrillic/Latin layouts, frequency dictionaries, a JMdict Japanese dictionary and Unicode emoji. Android 4.4 (API 19) is fully supported.
+
+Derived from and inspired by OpenWnn (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), licensed under the Apache License 2.0. Upstream OpenWnn sources are preserved in the legacy/ directory.
+
+The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © Electronic Dictionary Research and Development Group (EDRDG), used under the Creative Commons Attribution-ShareAlike 4.0 licence. Frequency data also comes from FrequencyWords (MIT). See NOTICE for details.</string>
     <string name="view_license">View license</string>
     <string name="license_title">Open source licenses</string>
     <string name="close">Close</string>

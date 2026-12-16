@@ -25,4 +25,9 @@
         android:imeSubtypeLocale="ko_KR"
         android:imeSubtypeMode="keyboard"
         android:imeSubtypeExtraValue="language=ko" />
+    <subtype
+        android:label="@string/subtype_ja"
+        android:imeSubtypeLocale="ja_JP"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=ja" />
 </input-method>

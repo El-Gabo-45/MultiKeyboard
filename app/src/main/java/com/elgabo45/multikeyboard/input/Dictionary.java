@@ -53,38 +53,10 @@ public class Dictionary {
         try {
             InputStream stream = assets.open("dict/" + language.dictionaryAsset);
             reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"), 8192);
-            String line;
-            while ((line = reader.readLine()) != null) {
-                int split = line.lastIndexOf(' ');
-                if (split <= 0) {
-                    continue;
-                }
-                String word = line.substring(0, split).trim();
-                String countText = line.substring(split + 1).trim();
-                if (word.length() == 0 || word.length() > 40) {
-                    continue;
-                }
-                int count;
-                try {
-                    count = Integer.parseInt(countText);
-                } catch (NumberFormatException e) {
-                    continue;
-                }
-                boolean valid = true;
-                for (int i = 0; i < word.length(); ) {
-                    int cp = word.codePointAt(i);
-                    if (!Character.isLetter(cp) && cp != '\'' && cp != '\u2019' && cp != '-') {
-                        valid = false;
-                        break;
-                    }
-                    i += Character.charCount(cp);
-                }
-                if (!valid) {
-                    continue;
-                }
-                Entry entry = new Entry(word, Util.normalize(word), count);
-                dictionary.byWord.add(entry);
-                dictionary.byNormalized.add(entry);
+            if (Language.JA.equals(language.code)) {
+                loadJapanese(reader, dictionary);
+            } else {
+                loadLatin(reader, dictionary);
             }
         } catch (Exception ignored) {
             // A missing dictionary simply means no predictions; typing still works.
@@ -115,11 +87,92 @@ public class Dictionary {
         return dictionary;
     }
 
+    private static void loadLatin(BufferedReader reader, Dictionary dictionary) throws Exception {
+        String line;
+        while ((line = reader.readLine()) != null) {
+            int split = line.lastIndexOf(' ');
+            if (split <= 0) {
+                continue;
+            }
+            String word = line.substring(0, split).trim();
+            String countText = line.substring(split + 1).trim();
+            if (word.length() == 0 || word.length() > 40) {
+                continue;
+            }
+            int count;
+            try {
+                count = Integer.parseInt(countText);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            boolean valid = true;
+            for (int i = 0; i < word.length(); ) {
+                int cp = word.codePointAt(i);
+                if (!Character.isLetter(cp) && cp != '\'' && cp != '\u2019' && cp != '-') {
+                    valid = false;
+                    break;
+                }
+                i += Character.charCount(cp);
+            }
+            if (!valid) {
+                continue;
+            }
+            Entry entry = new Entry(word, Util.normalize(word), count);
+            dictionary.byWord.add(entry);
+            dictionary.byNormalized.add(entry);
+        }
+    }
+
+    /** Loads the Japanese reading<TAB>surface<TAB>score asset (JMdict + FrequencyWords). */
+    private static void loadJapanese(BufferedReader reader, Dictionary dictionary) throws Exception {
+        String line;
+        while ((line = reader.readLine()) != null) {
+            int tab1 = line.indexOf('\t');
+            if (tab1 <= 0) {
+                continue;
+            }
+            int tab2 = line.indexOf('\t', tab1 + 1);
+            if (tab2 <= tab1 + 1) {
+                continue;
+            }
+            String reading = line.substring(0, tab1).trim();
+            String surface = line.substring(tab1 + 1, tab2).trim();
+            String scoreText = line.substring(tab2 + 1).trim();
+            if (reading.length() == 0 || reading.length() > 24
+                    || surface.length() == 0 || surface.length() > 24) {
+                continue;
+            }
+            int score;
+            try {
+                score = Integer.parseInt(scoreText);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            // word = written surface, normalized = hiragana reading.
+            Entry entry = new Entry(surface, toHiragana(reading), score);
+            dictionary.byWord.add(entry);
+            dictionary.byNormalized.add(entry);
+        }
+    }
+
+    private static String toHiragana(String value) {
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c >= '\u30A1' && c <= '\u30F6') {
+                out.append((char) (c - 0x60));
+            } else {
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
     public List<String> lookup(String prefix, int max) {
         if (prefix == null || prefix.length() == 0) {
             return Collections.emptyList();
         }
-        String lower = prefix.toLowerCase();
+        String lower = prefix.toLowerCase(java.util.Locale.ROOT);
         String normalizedPrefix = Util.normalize(prefix);
         Set<String> seen = new HashSet<String>();
         List<Entry> matches = new ArrayList<Entry>();
@@ -142,6 +195,94 @@ public class Dictionary {
                 break;
             }
             result.add(entry.word);
+        }
+        return result;
+    }
+
+    private int lowerBoundNormalized(String key) {
+        int low = 0;
+        int high = byNormalized.size();
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (byNormalized.get(mid).normalized.compareTo(key) < 0) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        return low;
+    }
+
+    /** Exact kanji conversion lookup by hiragana reading, best ranked first. */
+    public List<String> lookupJapaneseExact(String reading, int max) {
+        if (reading == null || reading.length() == 0 || max <= 0) {
+            return Collections.emptyList();
+        }
+        String key = toHiragana(reading);
+        List<String> result = new ArrayList<String>();
+        Set<String> seen = new HashSet<String>();
+        int low = lowerBoundNormalized(key);
+        // Entries with the same reading are already sorted by score descending.
+        for (int i = low; i < byNormalized.size() && result.size() < max; i++) {
+            Entry entry = byNormalized.get(i);
+            if (!entry.normalized.equals(key)) {
+                break;
+            }
+            if (seen.add(entry.word)) {
+                result.add(entry.word);
+            }
+        }
+        return result;
+    }
+
+    /** Predictive kanji conversion: words whose reading starts with the input. */
+    public List<String> lookupJapanesePredictive(String reading, int max) {
+        if (reading == null || reading.length() == 0 || max <= 0) {
+            return Collections.emptyList();
+        }
+        String key = toHiragana(reading);
+        List<String> result = new ArrayList<String>();
+        Set<String> seen = new HashSet<String>();
+        int low = lowerBoundNormalized(key);
+        List<Entry> prefixes = new ArrayList<Entry>();
+        for (int i = low; i < byNormalized.size() && prefixes.size() < 160; i++) {
+            Entry entry = byNormalized.get(i);
+            if (!entry.normalized.startsWith(key)) {
+                break;
+            }
+            if (entry.normalized.length() > key.length()) {
+                prefixes.add(entry);
+            }
+        }
+        Collections.sort(prefixes, new Comparator<Entry>() {
+            @Override
+            public int compare(Entry a, Entry b) {
+                if (a.frequency != b.frequency) {
+                    return b.frequency - a.frequency;
+                }
+                return a.word.length() - b.word.length();
+            }
+        });
+        for (Entry entry : prefixes) {
+            if (result.size() >= max) {
+                break;
+            }
+            if (seen.add(entry.word)) {
+                result.add(entry.word);
+            }
+        }
+        return result;
+    }
+
+    /** Exact kanji candidates first, then predictive candidates if still needed. */
+    public List<String> lookupJapanese(String reading, int max) {
+        List<String> result = new ArrayList<String>(lookupJapaneseExact(reading, max));
+        if (result.size() < max) {
+            for (String word : lookupJapanesePredictive(reading, max - result.size())) {
+                if (!result.contains(word)) {
+                    result.add(word);
+                }
+            }
         }
         return result;
     }
