@@ -9,6 +9,7 @@ import com.elgabo45.multikeyboard.util.Util;
 public final class Theme {
 
     public static final int[] ACCENTS = new int[]{
+            0xFF5E97F6, // Gboard blue
             0xFF1A73E8, // Google blue
             0xFF1E8E3E, // green
             0xFF7B1FA2, // purple

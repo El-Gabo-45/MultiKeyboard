@@ -329,6 +329,9 @@ public class MultiKeyboardService extends InputMethodService
         if (!Prefs.getAutoCaps(this) || editorInfo == null || password) {
             return false;
         }
+        if (isJapanese() || isKorean()) {
+            return false;
+        }
         int type = editorInfo.inputType;
         int variation = type & InputType.TYPE_MASK_VARIATION;
         if (variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS

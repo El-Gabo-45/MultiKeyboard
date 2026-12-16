@@ -437,7 +437,8 @@ public class KeyboardView extends View {
             return;
         }
         if (key.type == Key.TYPE_CHAR && key.flick && key.longPress != null
-                && key.longPress.length >= 5) {
+                && key.longPress.length >= 5
+                && (key.subLabel == null || key.subLabel.length() == 0)) {
             if (kanaHints) {
                 drawFlickKanaContent(canvas, key, rect, textColor);
             } else {
@@ -480,14 +481,14 @@ public class KeyboardView extends View {
 
     private void drawSpaceIcon(Canvas canvas, RectF rect, int textColor) {
         float cx = rect.centerX();
-        float cy = rect.centerY() + dp(2);
-        float half = Math.min(dp(9), rect.width() * 0.18f);
-        float tick = Math.min(dp(4.5f), rect.height() * 0.085f);
+        float cy = rect.centerY() + dp(1);
+        float half = Math.min(dp(11), rect.width() * 0.22f);
+        float tick = Math.min(dp(5.5f), rect.height() * 0.10f);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(Math.max(dp(1.5f), dp(1.7f)));
+        paint.setStrokeWidth(Math.max(dp(1.5f), dp(1.9f)));
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setColor(Util.withAlpha(textColor, 190));
+        paint.setColor(Util.withAlpha(textColor, 200));
         android.graphics.Path path = new android.graphics.Path();
         path.moveTo(cx - half, cy - tick);
         path.lineTo(cx - half, cy);
@@ -574,7 +575,7 @@ public class KeyboardView extends View {
                 cx - w * 0.02f + box, midY + box / 2f);
         canvas.drawRoundRect(b1, dp(1.5f), dp(1.5f), paint);
         canvas.drawRoundRect(b2, dp(1.5f), dp(1.5f), paint);
-        float smallSize = Math.max(dp(11), h * 0.27f);
+        float smallSize = Math.max(dp(11), h * 0.29f);
         drawCenteredText(canvas, "\u3002", b1.left + box * 0.18f, b1.bottom - box * 0.05f,
                 smallSize, primary);
         drawCenteredText(canvas, "\u3001", b2.left + box * 0.18f, b2.bottom - box * 0.05f,
@@ -628,10 +629,11 @@ public class KeyboardView extends View {
         textPaint.setTextSize(s1);
         Paint.FontMetrics fm = textPaint.getFontMetrics();
         float baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f;
-        textPaint.setColor(Util.withAlpha(textColor, hiraganaMode ? 230 : 130));
+        int primaryA = theme != null && theme.dark ? 0xFFECEDEE : textColor;
+        textPaint.setColor(Util.withAlpha(primaryA, 255));
         canvas.drawText(a, x, baseline, textPaint);
         textPaint.setTextSize(s2);
-        textPaint.setColor(Util.withAlpha(textColor, hiraganaMode ? 115 : 95));
+        textPaint.setColor(Util.withAlpha(primaryA, 150));
         canvas.drawText(b, x + w1 + gap, baseline, textPaint);
     }
 

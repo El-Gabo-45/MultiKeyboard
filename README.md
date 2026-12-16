@@ -10,9 +10,14 @@ A fast, customizable, multilingual keyboard for **Android 4.4+ (API 19)** with a
 
 ## Features
 
-- **Languages**: English, Spanish, Portuguese, Russian (Cyrillic) and Korean (Hangul 2-beolsik composition, including double consonants and compound vowels via Shift/long-press).
-- **Unicode emoji**: categorized emoji grid with recents, search-free quick categories, and a space/backspace row. Emoji are inserted as standard Unicode characters.
-- **Word suggestions**: frequency-ranked dictionaries bundled for all five languages (top 20,000 words each from [FrequencyWords](https://github.com/hermitdave/FrequencyWords)), plus a personal learned-word dictionary and `.txt` dictionary import.
+- **Languages**: English, Spanish, Portuguese, Russian (Cyrillic), Korean (Hangul 2-beolsik composition, including double consonants and compound vowels via Shift/long-press) and Japanese.
+- **Japanese (Gboard-style, built on OpenWnn kana tables)**:
+  - 12-key flick keyboard with undo, cursor keys, dynamic globe/dakuten key while composing (tap cycles dakuten, hold toggles small kana), smiley+記 symbols key, 変換/space key and punctuation flick key (`。` center, `、` left, `？` up, `！` right, `…` down).
+  - Tri-state `あa1` pill (enabled by default): 12-key → Japanese QWERTY with number row and romaji-to-kana input → full Japanese number pad with sub-hint flick keys, and back.
+  - Kanji conversion powered by the bundled JMdict dictionary (Space/変換 converts composing kana; candidates appear in the suggestion strip).
+  - Japanese settings: layout (12-key / QWERTY / number pad), kana output (Hiragana / Katakana / half-width), kana hints, tri-state toggle, half-width space and flick sensitivity.
+- **Unicode emoji**: categorized emoji grid with recents, quick categories, and a space/backspace row. Emoji are inserted as standard Unicode characters.
+- **Word suggestions**: frequency-ranked dictionaries bundled for all supported languages (top 20,000 words each from [FrequencyWords](https://github.com/hermitdave/FrequencyWords)), plus the Japanese JMdict conversion dictionary, a personal learned-word dictionary and `.txt` dictionary import.
 - **Gboard-style interaction**:
   - Long-press accent/symbol picker with slide-to-select.
   - Key preview popups, Shift double-tap for Caps Lock.
@@ -21,12 +26,14 @@ A fast, customizable, multilingual keyboard for **Android 4.4+ (API 19)** with a
   - Number row and symbols pages (`?123` → `=\<`).
   - Globe key cycles languages; long-press the space bar for a language chooser.
   - Selection-aware deletion through the standard `InputConnection` API.
-  - Clipboard panel with paste action.
+  - Clipboard panel with paste action and an undo history in the Japanese 12-key layout.
+  - Gboard-inspired dark and light palettes with rounded keys, pill-shaped Enter/あa1 keys and adaptive Japanese typography.
 - **Personalization**:
-  - Six themes: Light, Dark, AMOLED, Mint, Lavender, Sunset.
-  - Seven accent colors.
-  - Adjustable keyboard height (170–360 dp).
-  - Toggle key sounds, vibration, key previews, number row, key borders, word suggestions, auto-caps, double-space period, and learning.
+  - Eight themes: Light, Dark, AMOLED, Mint, Lavender, Sunset, Ocean, Rose.
+  - Eight accent colors (Gboard blue default).
+  - Adjustable keyboard height (170–400 dp), key radius and key text size.
+  - Toggle key sounds, vibration and duration, key previews, number row, key borders, word suggestions, auto-caps, double-space period, space cursor, learning and more.
+  - Japanese card with 12-key/QWERTY/number layout, kana output, tri-state keyboard, half-width space and flick sensitivity.
 - **Bundled and offline**: No network access is required; all dictionaries and emoji data ship inside the APK.
 
 ## Project layout
@@ -88,7 +95,7 @@ Bundled dictionaries are already included for all five languages. To import a cu
 ## Android 4.4 / API 19 notes
 
 - The app deliberately avoids AndroidX, Material components, `java.util.stream`, and API 21+ window APIs so it runs on API 19.
-- Korean composition, Russian/Spanish/Portuguese layout variants, emoji insertion, suggestions and settings were verified on an Android 4.4.2 tablet (Huawei T1 7.0, API 19, 600×1024 mdpi).
+- Korean composition, Japanese 12-key/QWERTY/number-pad layouts, flick input, dakuten/small kana, conversion, undo, emoji insertion, suggestions and settings were verified on an Android 4.4.2 tablet (Huawei T1 7.0, API 19, 600×1024 mdpi).
 - Emoji are inserted as standard Unicode strings. Older system fonts may render newer emoji as missing glyphs or monochrome/classic glyphs; this is a font limitation of the device, not of the keyboard input logic.
 - Resulting APK is small (~0.8 MB).
 

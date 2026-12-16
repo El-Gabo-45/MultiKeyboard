@@ -114,7 +114,7 @@ public final class Prefs {
     }
 
     public static int getAccent(Context context) {
-        return sp(context).getInt(KEY_ACCENT, 0xFF1A73E8);
+        return sp(context).getInt(KEY_ACCENT, 0xFF5E97F6);
     }
 
     public static void setAccent(Context context, int color) {

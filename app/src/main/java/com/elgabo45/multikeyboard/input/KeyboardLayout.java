@@ -257,7 +257,13 @@ public final class KeyboardLayout {
     }
 
     private static Key jpNumberKey(String label, String... alternatives) {
-        Key key = Key.character(label, label, label, alternatives, false, 1f);
+        String[] longPress = new String[5];
+        longPress[0] = label;
+        for (int i = 1; i < longPress.length; i++) {
+            longPress[i] = i - 1 < alternatives.length ? alternatives[i - 1] : label;
+        }
+        Key key = Key.character(label, label, label, longPress, false, 1f);
+        key.flick = true;
         StringBuilder hints = new StringBuilder();
         for (int i = 0; i < Math.min(3, alternatives.length); i++) {
             if (i > 0) {
