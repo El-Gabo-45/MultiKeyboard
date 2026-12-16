@@ -395,7 +395,7 @@ public class KeyboardView extends View {
         if (key.type == Key.TYPE_SPACE) {
             if (language != null && language.layout == Language.LAYOUT_JAPANESE) {
                 if (japaneseComposing) {
-                    float size = Math.max(dp(12), Math.min(dp(20), rect.height() * 0.22f));
+                    float size = Math.max(dp(13), Math.min(dp(22), rect.height() * 0.25f));
                     drawCenteredText(canvas, "\u5909\u63db", cx, cy, size,
                             Util.withAlpha(textColor, 235));
                 } else if (japanese12Key() || japaneseNumber) {
@@ -518,9 +518,9 @@ public class KeyboardView extends View {
         float w = rect.width();
         float h = rect.height();
         float cx = rect.centerX();
-        float box = Math.min(h * 0.26f, w * 0.24f);
-        float boxCy = rect.top + h * 0.40f;
-        float offset = w * 0.145f;
+        float box = Math.min(h * 0.27f, w * 0.24f);
+        float boxCy = rect.top + h * 0.42f;
+        float offset = w * 0.155f;
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(dp(1), h * 0.018f));
         paint.setColor(Util.withAlpha(textColor, 85));
@@ -530,14 +530,28 @@ public class KeyboardView extends View {
                 cx + offset + box / 2f, boxCy + box / 2f);
         canvas.drawRoundRect(leftBox, dp(2), dp(2), paint);
         canvas.drawRoundRect(rightBox, dp(2), dp(2), paint);
-        float markSize = Math.min(h * 0.32f, box * 1.35f);
+
+        // Draw the dakuten strokes and handakuten ring by hand so they stay crisp.
         int markColor = Util.withAlpha(textColor, 245);
-        drawCenteredText(canvas, "\u309b", leftBox.right - box * 0.16f,
-                leftBox.top - box * 0.02f, markSize, markColor);
-        drawCenteredText(canvas, "\u309c", rightBox.right - box * 0.16f,
-                rightBox.top - box * 0.02f, markSize, markColor);
-        float labelSize = Math.max(dp(9), h * 0.17f);
-        drawCenteredText(canvas, "\u5927\u21c4\u5c0f", cx, rect.top + h * 0.77f,
+        paint.setColor(markColor);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(Math.max(dp(1.8f), box * 0.13f));
+        float len = box * 0.55f;
+        float slant = len * 0.42f;
+        float topY = leftBox.top - box * 0.06f;
+        float bottomY = topY + len;
+        float x1 = leftBox.right - box * 0.02f;
+        float x2 = x1 + box * 0.30f;
+        canvas.drawLine(x1 - slant / 2f, bottomY, x1 + slant / 2f, topY, paint);
+        canvas.drawLine(x2 - slant / 2f, bottomY, x2 + slant / 2f, topY, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(dp(1.6f), box * 0.12f));
+        canvas.drawCircle(rightBox.right - box * 0.05f, rightBox.top - box * 0.14f,
+                box * 0.24f, paint);
+        paint.setStrokeCap(Paint.Cap.BUTT);
+
+        float labelSize = Math.max(dp(9), h * 0.185f);
+        drawCenteredText(canvas, "\u5927\u21c4\u5c0f", cx, rect.top + h * 0.78f,
                 labelSize, Util.withAlpha(textColor, 200));
     }
 
@@ -547,7 +561,7 @@ public class KeyboardView extends View {
         float cx = rect.centerX();
         int primary = Util.withAlpha(textColor, 235);
         int boxColor = Util.withAlpha(textColor, 85);
-        float bigSize = Math.max(dp(13), h * 0.34f);
+        float bigSize = Math.max(dp(14), h * 0.40f);
         drawCenteredText(canvas, "?", cx + w * 0.01f, rect.top + h * 0.25f, bigSize, primary);
         float midY = rect.top + h * 0.56f;
         float box = Math.min(h * 0.20f, w * 0.19f);
@@ -560,13 +574,13 @@ public class KeyboardView extends View {
                 cx - w * 0.02f + box, midY + box / 2f);
         canvas.drawRoundRect(b1, dp(1.5f), dp(1.5f), paint);
         canvas.drawRoundRect(b2, dp(1.5f), dp(1.5f), paint);
-        float smallSize = Math.max(dp(11), h * 0.24f);
+        float smallSize = Math.max(dp(11), h * 0.27f);
         drawCenteredText(canvas, "\u3002", b1.left + box * 0.18f, b1.bottom - box * 0.05f,
                 smallSize, primary);
         drawCenteredText(canvas, "\u3001", b2.left + box * 0.18f, b2.bottom - box * 0.05f,
                 smallSize, primary);
         drawCenteredText(canvas, "!", cx + w * 0.28f, midY, bigSize * 0.95f, primary);
-        float dotsSize = Math.max(dp(10), h * 0.20f);
+        float dotsSize = Math.max(dp(10), h * 0.22f);
         drawCenteredText(canvas, "\u2026", cx + w * 0.01f, rect.top + h * 0.82f, dotsSize,
                 primary);
     }

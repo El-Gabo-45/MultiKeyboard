@@ -122,7 +122,7 @@ public final class Prefs {
     }
 
     public static int getKeyboardHeight(Context context) {
-        int height = sp(context).getInt(KEY_HEIGHT, 320);
+        int height = sp(context).getInt(KEY_HEIGHT, 340);
         return Util.clamp(height, 170, 400);
     }
 
