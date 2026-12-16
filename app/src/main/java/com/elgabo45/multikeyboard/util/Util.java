@@ -1,0 +1,136 @@
+package com.elgabo45.multikeyboard.util;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.util.DisplayMetrics;
+
+import java.text.Normalizer;
+import java.util.Locale;
+
+/** Small, dependency-free helpers shared by the keyboard and settings UI. */
+public final class Util {
+
+    private Util() {
+    }
+
+    public static float dp(Context context, float value) {
+        return value * context.getResources().getDisplayMetrics().density;
+    }
+
+    public static int dpi(Context context, float value) {
+        return Math.round(dp(context, value));
+    }
+
+    public static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    public static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    /** Lowercase + remove diacritics, so "cancion" can find "canción". */
+    public static String normalize(String text) {
+        if (text == null) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
+        StringBuilder out = new StringBuilder(decomposed.length());
+        for (int i = 0; i < decomposed.length(); i++) {
+            char c = decomposed.charAt(i);
+            if (Character.getType(c) != Character.NON_SPACING_MARK) {
+                out.append(Character.toLowerCase(c));
+            }
+        }
+        return out.toString();
+    }
+
+    public static String capitalize(String text) {
+        if (text == null || text.length() == 0) {
+            return text;
+        }
+        return Character.toUpperCase(text.charAt(0)) + text.substring(1);
+    }
+
+    public static boolean isLetter(String text) {
+        if (text == null || text.length() == 0) {
+            return false;
+        }
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            if (!Character.isLetter(cp) && cp != '\'' && cp != '\u2019' && cp != '-') {
+                return false;
+            }
+            i += Character.charCount(cp);
+        }
+        return true;
+    }
+
+    public static String lastCodePoint(String text) {
+        if (text == null || text.length() == 0) {
+            return "";
+        }
+        int end = text.length();
+        int start = end - Character.charCount(text.codePointBefore(end));
+        return text.substring(start, end);
+    }
+
+    public static String removeLastCodePoint(String text) {
+        if (text == null || text.length() == 0) {
+            return "";
+        }
+        int end = text.length();
+        int start = end - Character.charCount(text.codePointBefore(end));
+        return text.substring(0, start);
+    }
+
+    public static boolean isDarkColor(int color) {
+        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color)
+                + 0.114 * Color.blue(color)) / 255.0;
+        return luminance < 0.55;
+    }
+
+    public static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
+    }
+
+    public static int mix(int a, int b, float ratio) {
+        ratio = clamp(ratio, 0f, 1f);
+        int r = (int) (Color.red(a) * (1 - ratio) + Color.red(b) * ratio);
+        int g = (int) (Color.green(a) * (1 - ratio) + Color.green(b) * ratio);
+        int bl = (int) (Color.blue(a) * (1 - ratio) + Color.blue(b) * ratio);
+        return Color.rgb(r, g, bl);
+    }
+
+    public static boolean isLandscape(Context context) {
+        return context.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    public static int screenHeightDp(Context context) {
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        return Math.round(metrics.heightPixels / metrics.density);
+    }
+
+    public static int screenWidthDp(Context context) {
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        return Math.round(metrics.widthPixels / metrics.density);
+    }
+
+    public static Locale localeFor(String code) {
+        if ("es".equals(code)) {
+            return new Locale("es", "ES");
+        }
+        if ("pt".equals(code)) {
+            return new Locale("pt", "PT");
+        }
+        if ("ru".equals(code)) {
+            return new Locale("ru", "RU");
+        }
+        if ("ko".equals(code)) {
+            return new Locale("ko", "KR");
+        }
+        return Locale.US;
+    }
+}

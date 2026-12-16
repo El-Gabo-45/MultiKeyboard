@@ -1,0 +1,153 @@
+package com.elgabo45.multikeyboard.ui;
+
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+
+import com.elgabo45.multikeyboard.input.Key;
+
+/** Hand-drawn icons keep the APK tiny and consistent on API 19. */
+public final class IconDrawer {
+
+    private IconDrawer() {
+    }
+
+    public static void draw(Canvas canvas, int type, float cx, float cy, float size,
+                            Paint paint, int color, boolean active) {
+        paint.setAntiAlias(true);
+        paint.setColor(color);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(1.6f, size * 0.075f));
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        float s = size * 0.5f;
+        switch (type) {
+            case Key.TYPE_SHIFT:
+                drawShift(canvas, cx, cy, s, paint, active);
+                break;
+            case Key.TYPE_BACKSPACE:
+                drawBackspace(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_ENTER:
+                drawEnter(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_LANG:
+                drawGlobe(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_EMOJI:
+                drawSmiley(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_SETTINGS:
+                drawGear(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_HIDE:
+                drawHide(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_CLIPBOARD:
+                drawClipboard(canvas, cx, cy, s, paint);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void drawShift(Canvas c, float cx, float cy, float s, Paint p, boolean active) {
+        Path path = new Path();
+        path.moveTo(cx, cy - s * 0.62f);
+        path.lineTo(cx - s * 0.62f, cy + s * 0.08f);
+        path.lineTo(cx - s * 0.24f, cy + s * 0.08f);
+        path.lineTo(cx - s * 0.24f, cy + s * 0.58f);
+        path.lineTo(cx + s * 0.24f, cy + s * 0.58f);
+        path.lineTo(cx + s * 0.24f, cy + s * 0.08f);
+        path.lineTo(cx + s * 0.62f, cy + s * 0.08f);
+        path.close();
+        if (active) {
+            p.setStyle(Paint.Style.FILL);
+            c.drawPath(path, p);
+        } else {
+            p.setStyle(Paint.Style.STROKE);
+            c.drawPath(path, p);
+        }
+    }
+
+    private static void drawBackspace(Canvas c, float cx, float cy, float s, Paint p) {
+        Path path = new Path();
+        path.moveTo(cx - s * 0.78f, cy);
+        path.lineTo(cx - s * 0.18f, cy - s * 0.62f);
+        path.lineTo(cx + s * 0.78f, cy - s * 0.62f);
+        path.lineTo(cx + s * 0.78f, cy + s * 0.62f);
+        path.lineTo(cx - s * 0.18f, cy + s * 0.62f);
+        path.close();
+        p.setStyle(Paint.Style.STROKE);
+        c.drawPath(path, p);
+        c.drawLine(cx - s * 0.05f, cy - s * 0.26f, cx + s * 0.42f, cy + s * 0.26f, p);
+        c.drawLine(cx + s * 0.42f, cy - s * 0.26f, cx - s * 0.05f, cy + s * 0.26f, p);
+    }
+
+    private static void drawEnter(Canvas c, float cx, float cy, float s, Paint p) {
+        Path path = new Path();
+        path.moveTo(cx + s * 0.55f, cy - s * 0.55f);
+        path.lineTo(cx + s * 0.55f, cy + s * 0.22f);
+        path.lineTo(cx - s * 0.62f, cy + s * 0.22f);
+        p.setStyle(Paint.Style.STROKE);
+        c.drawPath(path, p);
+        Path arrow = new Path();
+        arrow.moveTo(cx - s * 0.28f, cy - s * 0.08f);
+        arrow.lineTo(cx - s * 0.68f, cy + s * 0.22f);
+        arrow.lineTo(cx - s * 0.28f, cy + s * 0.52f);
+        c.drawPath(arrow, p);
+    }
+
+    private static void drawGlobe(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        RectF oval = new RectF(cx - s * 0.72f, cy - s * 0.72f, cx + s * 0.72f, cy + s * 0.72f);
+        c.drawOval(oval, p);
+        c.drawLine(cx - s * 0.72f, cy, cx + s * 0.72f, cy, p);
+        RectF inner = new RectF(cx - s * 0.30f, cy - s * 0.72f, cx + s * 0.30f, cy + s * 0.72f);
+        c.drawOval(inner, p);
+    }
+
+    private static void drawSmiley(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        c.drawCircle(cx, cy, s * 0.72f, p);
+        p.setStyle(Paint.Style.FILL);
+        c.drawCircle(cx - s * 0.25f, cy - s * 0.18f, s * 0.08f, p);
+        c.drawCircle(cx + s * 0.25f, cy - s * 0.18f, s * 0.08f, p);
+        p.setStyle(Paint.Style.STROKE);
+        RectF mouth = new RectF(cx - s * 0.34f, cy - s * 0.05f, cx + s * 0.34f, cy + s * 0.42f);
+        c.drawArc(mouth, 20f, 140f, false, p);
+    }
+
+    private static void drawGear(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        c.drawCircle(cx, cy, s * 0.40f, p);
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * 2 * i / 8;
+            float x1 = cx + (float) Math.cos(angle) * s * 0.55f;
+            float y1 = cy + (float) Math.sin(angle) * s * 0.55f;
+            float x2 = cx + (float) Math.cos(angle) * s * 0.76f;
+            float y2 = cy + (float) Math.sin(angle) * s * 0.76f;
+            c.drawLine(x1, y1, x2, y2, p);
+        }
+    }
+
+    private static void drawHide(Canvas c, float cx, float cy, float s, Paint p) {
+        Path path = new Path();
+        path.moveTo(cx - s * 0.60f, cy - s * 0.12f);
+        path.lineTo(cx, cy + s * 0.46f);
+        path.lineTo(cx + s * 0.60f, cy - s * 0.12f);
+        p.setStyle(Paint.Style.STROKE);
+        c.drawPath(path, p);
+    }
+
+    private static void drawClipboard(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        RectF body = new RectF(cx - s * 0.52f, cy - s * 0.58f, cx + s * 0.52f, cy + s * 0.66f);
+        c.drawRoundRect(body, s * 0.12f, s * 0.12f, p);
+        RectF clip = new RectF(cx - s * 0.24f, cy - s * 0.78f, cx + s * 0.24f, cy - s * 0.48f);
+        c.drawRoundRect(clip, s * 0.08f, s * 0.08f, p);
+        c.drawLine(cx - s * 0.28f, cy - s * 0.06f, cx + s * 0.28f, cy - s * 0.06f, p);
+        c.drawLine(cx - s * 0.28f, cy + s * 0.22f, cx + s * 0.28f, cy + s * 0.22f, p);
+    }
+}

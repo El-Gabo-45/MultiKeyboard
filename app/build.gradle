@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.elgabo45.multikeyboard'
+    compileSdk 34
+    buildToolsVersion '34.0.0'
+
+    defaultConfig {
+        applicationId 'com.elgabo45.multikeyboard'
+        minSdk 19
+        targetSdk 28
+        versionCode 1
+        versionName '1.0.0'
+        resConfigs 'en', 'es', 'pt', 'ru', 'ko'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            applicationIdSuffix ''
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // Deliberately no AndroidX / Material dependencies: the keyboard must stay
+    // small and run on Android 4.4 (API 19) without support-library overhead.
+}

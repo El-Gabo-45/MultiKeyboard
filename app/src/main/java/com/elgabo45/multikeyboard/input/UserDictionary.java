@@ -1,0 +1,126 @@
+package com.elgabo45.multikeyboard.input;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Small SQLite-backed personal dictionary. */
+public class UserDictionary extends SQLiteOpenHelper {
+
+    private static final String DB_NAME = "multikeyboard.db";
+    private static final int DB_VERSION = 1;
+    private static final String TABLE = "words";
+
+    public UserDictionary(Context context) {
+        super(context, DB_NAME, null, DB_VERSION);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE " + TABLE + " ("
+                + "word TEXT NOT NULL, "
+                + "lang TEXT NOT NULL, "
+                + "freq INTEGER NOT NULL DEFAULT 1, "
+                + "updated INTEGER NOT NULL DEFAULT 0, "
+                + "PRIMARY KEY (word, lang))");
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE);
+        onCreate(db);
+    }
+
+    public void learn(String lang, String word) {
+        if (word == null || word.length() < 2 || word.length() > 40) {
+            return;
+        }
+        String clean = word.toLowerCase();
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.execSQL("INSERT OR IGNORE INTO " + TABLE
+                            + " (word, lang, freq, updated) VALUES (?, ?, 1, ?)",
+                    new Object[]{clean, lang, System.currentTimeMillis()});
+            db.execSQL("UPDATE " + TABLE + " SET freq = freq + 1, updated = ?"
+                            + " WHERE word = ? AND lang = ?",
+                    new Object[]{System.currentTimeMillis(), clean, lang});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public void addWords(String lang, List<String> words) {
+        if (words == null || words.isEmpty()) {
+            return;
+        }
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            for (String word : words) {
+                if (word == null) {
+                    continue;
+                }
+                String clean = word.trim().toLowerCase();
+                if (clean.length() < 1 || clean.length() > 40) {
+                    continue;
+                }
+                values.clear();
+                values.put("word", clean);
+                values.put("lang", lang);
+                values.put("freq", 1);
+                values.put("updated", System.currentTimeMillis());
+                db.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public List<String> getWords(String lang) {
+        List<String> result = new ArrayList<String>();
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = null;
+        try {
+            cursor = db.query(TABLE, new String[]{"word"}, "lang = ?", new String[]{lang},
+                    null, null, "freq DESC, updated DESC", "5000");
+            while (cursor.moveToNext()) {
+                result.add(cursor.getString(0));
+            }
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return result;
+    }
+
+    public int count(String lang) {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = null;
+        try {
+            cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE + " WHERE lang = ?",
+                    new String[]{lang});
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(0);
+            }
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        return 0;
+    }
+
+    public void clear() {
+        getWritableDatabase().delete(TABLE, null, null);
+    }
+}

@@ -1,0 +1,240 @@
+package com.elgabo45.multikeyboard.input;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Builds the rows of keys for every supported language and keyboard mode. */
+public final class KeyboardLayout {
+
+    public static final int MODE_LETTERS = 0;
+    public static final int MODE_SYMBOLS = 1;
+    public static final int MODE_SYMBOLS2 = 2;
+    public static final int MODE_NUMBERS = 3;
+
+    public static class Row {
+        public float leftPad;
+        public float rightPad;
+        public final List<Key> keys = new ArrayList<Key>();
+
+        public Row add(Key key) {
+            keys.add(key);
+            return this;
+        }
+    }
+
+    private KeyboardLayout() {
+    }
+
+    public static List<Row> build(Language language, int mode, boolean shift,
+                                  boolean numberRow) {
+        List<Row> rows = new ArrayList<Row>();
+        if (mode == MODE_LETTERS) {
+            if (numberRow) {
+                rows.add(numberRow());
+            }
+            if (language.layout == Language.LAYOUT_HANGUL) {
+                buildHangul(rows, language, shift);
+            } else if (language.layout == Language.LAYOUT_CYRILLIC) {
+                buildCyrillic(rows, language, shift);
+            } else {
+                buildLatin(rows, language, shift);
+            }
+            rows.add(bottomRow(false, language));
+        } else if (mode == MODE_SYMBOLS) {
+            buildSymbols(rows, false);
+            rows.add(bottomRow(true, language));
+        } else if (mode == MODE_SYMBOLS2) {
+            buildSymbols(rows, true);
+            rows.add(bottomRow(true, language));
+        } else {
+            buildNumbers(rows);
+            rows.add(bottomRow(true, language));
+        }
+        return rows;
+    }
+
+    private static Key letterKey(Language language, char base, boolean shift) {
+        String lower = String.valueOf(base);
+        char upperChar = shiftHangul(base, shift);
+        String output;
+        String label;
+        if (language.layout == Language.LAYOUT_HANGUL) {
+            output = String.valueOf(upperChar);
+            label = output;
+        } else {
+            String lowerBase = String.valueOf(base);
+            String value = shift ? upper(lowerBase) : lowerBase;
+            output = value;
+            label = value;
+        }
+        String[] alternatives = language.alternativesFor(
+                shift ? String.valueOf(base).toUpperCase() : String.valueOf(base), shift);
+        if (language.layout == Language.LAYOUT_HANGUL) {
+            // Shift already exposes the double consonants; still keep them on long press.
+            alternatives = language.alternativesFor(String.valueOf(base), false);
+        }
+        return Key.character(output, label, String.valueOf(base), alternatives, shift, 1f);
+    }
+
+    private static char shiftHangul(char c, boolean shift) {
+        if (!shift) {
+            return c;
+        }
+        switch (c) {
+            case 'ㅂ': return 'ㅃ';
+            case 'ㅈ': return 'ㅉ';
+            case 'ㄷ': return 'ㄸ';
+            case 'ㄱ': return 'ㄲ';
+            case 'ㅅ': return 'ㅆ';
+            case 'ㅐ': return 'ㅒ';
+            case 'ㅔ': return 'ㅖ';
+            default: return c;
+        }
+    }
+
+    private static String upper(String value) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            sb.append(Character.toUpperCase(value.charAt(i)));
+        }
+        return sb.toString();
+    }
+
+    private static void addStringRow(List<Row> rows, Language language, String chars,
+                                     boolean shift, float leftPad, float rightPad) {
+        Row row = new Row();
+        row.leftPad = leftPad;
+        row.rightPad = rightPad;
+        for (int i = 0; i < chars.length(); i++) {
+            row.add(letterKey(language, chars.charAt(i), shift));
+        }
+        rows.add(row);
+    }
+
+    private static void buildLatin(List<Row> rows, Language language, boolean shift) {
+        addStringRow(rows, language, "qwertyuiop", shift, 0f, 0f);
+        if (Language.ES.equals(language.code)) {
+            addStringRow(rows, language, "asdfghjkl\u00f1", shift, 0f, 0f);
+        } else if (Language.PT.equals(language.code)) {
+            addStringRow(rows, language, "asdfghjkl\u00e7", shift, 0f, 0f);
+        } else {
+            addStringRow(rows, language, "asdfghjkl", shift, 0.5f, 0.5f);
+        }
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
+        String bottom = "zxcvbnm";
+        for (int i = 0; i < bottom.length(); i++) {
+            third.add(letterKey(language, bottom.charAt(i), shift));
+        }
+        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+        rows.add(third);
+    }
+
+    private static void buildCyrillic(List<Row> rows, Language language, boolean shift) {
+        addStringRow(rows, language, "\u0439\u0446\u0443\u043a\u0435\u043d\u0433\u0448\u0449\u0437\u0445\u044a",
+                shift, 0f, 0f);
+        addStringRow(rows, language, "\u0444\u044b\u0432\u0430\u043f\u0440\u043e\u043b\u0434\u0436\u044d",
+                shift, 0.5f, 0.5f);
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
+        String bottom = "\u044f\u0447\u0441\u043c\u0438\u0442\u044c\u0431\u044e";
+        for (int i = 0; i < bottom.length(); i++) {
+            third.add(letterKey(language, bottom.charAt(i), shift));
+        }
+        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+        rows.add(third);
+    }
+
+    private static void buildHangul(List<Row> rows, Language language, boolean shift) {
+        addStringRow(rows, language, "\u3142\u3148\u3137\u3131\u3145\u315b\u3155\u3151\u3140\u3144",
+                shift, 0f, 0f);
+        addStringRow(rows, language, "\u3141\u3134\u3147\u3139\u314e\u3157\u3153\u314f\u3163",
+                shift, 0.5f, 0.5f);
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
+        String bottom = "\u314b\u314c\u314a\u314d\u3160\u315c\u3161";
+        for (int i = 0; i < bottom.length(); i++) {
+            third.add(letterKey(language, bottom.charAt(i), shift));
+        }
+        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+        rows.add(third);
+    }
+
+    private static Row numberRow() {
+        Row row = new Row();
+        String[] digits = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
+        String[][] alts = {
+                {"!"}, {"@"}, {"#"}, {"$"}, {"%"}, {"&"}, {"*"}, {"("}, {")"}, {"-"}
+        };
+        for (int i = 0; i < digits.length; i++) {
+            row.add(Key.character(digits[i], digits[i], digits[i], alts[i], false, 1f));
+        }
+        return row;
+    }
+
+    private static void buildSymbols(List<Row> rows, boolean secondPage) {
+        if (!secondPage) {
+            addFixedRow(rows, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"});
+            addFixedRow(rows, new String[]{"@", "#", "$", "_", "&", "-", "+", "(", ")", "/"});
+            Row third = new Row();
+            third.add(Key.special(Key.TYPE_MORE_SYMBOLS, "=\\<", 1.5f));
+            String[] chars = {"*", "\"", "'", ":", ";", "!", "?"};
+            for (String c : chars) {
+                third.add(Key.character(c, c, c, new String[0], false, 1f));
+            }
+            third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+            rows.add(third);
+        } else {
+            addFixedRow(rows, new String[]{"~", "`", "|", "\u2022", "\u221a", "\u03c0", "\u00f7", "\u00d7", "\u00b6", "\u2206"});
+            addFixedRow(rows, new String[]{"\u00a3", "\u00a2", "\u20ac", "\u00a5", "^", "\u00b0", "=", "{", "}"});
+            Row third = new Row();
+            third.add(Key.special(Key.TYPE_SYMBOLS, "123", 1.5f));
+            String[] chars = {"%", "\u00a9", "\u00ae", "\u2122", "\u2713", "[", "]", "<", ">"};
+            for (String c : chars) {
+                third.add(Key.character(c, c, c, new String[0], false, 1f));
+            }
+            third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+            rows.add(third);
+        }
+    }
+
+    private static void buildNumbers(List<Row> rows) {
+        addFixedRow(rows, new String[]{"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"});
+        addFixedRow(rows, new String[]{"+", "-", "*", "/", "%", ".", ",", "(", ")", ":"});
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SYMBOLS, "=\\<", 1.5f));
+        String[] chars = {"@", "#", "$", "&", "\"", "'", "?", "!", ";"};
+        for (String c : chars) {
+            third.add(Key.character(c, c, c, new String[0], false, 1f));
+        }
+        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+        rows.add(third);
+    }
+
+    private static void addFixedRow(List<Row> rows, String[] chars) {
+        Row row = new Row();
+        for (String c : chars) {
+            if (c.length() == 0) {
+                continue;
+            }
+            row.add(Key.character(c, c, c, new String[0], false, 1f));
+        }
+        rows.add(row);
+    }
+
+    private static Row bottomRow(boolean symbols, Language language) {
+        Row row = new Row();
+        if (symbols) {
+            row.add(Key.special(Key.TYPE_ABC, "ABC", 1.3f));
+        } else {
+            row.add(Key.special(Key.TYPE_SYMBOLS, "?123", 1.3f));
+        }
+        row.add(Key.special(Key.TYPE_LANG, "", 1.0f));
+        row.add(Key.special(Key.TYPE_COMMA, ",", 1.0f).withLongPress(";", ":", "!"));
+        Key space = Key.special(Key.TYPE_SPACE, language.nativeName, 4.4f);
+        row.add(space);
+        row.add(Key.special(Key.TYPE_PERIOD, ".", 1.0f).withLongPress("!", "?", "\u2026"));
+        row.add(Key.special(Key.TYPE_ENTER, "", 1.6f));
+        return row;
+    }
+}
