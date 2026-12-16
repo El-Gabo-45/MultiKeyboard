@@ -553,7 +553,9 @@ public class SettingsActivity extends Activity {
         }
         boolean enabled = isImeEnabled();
         imeStatus.setText(enabled ? R.string.ime_enabled : R.string.ime_disabled);
-        imeStatus.setTextColor(enabled ? 0xFF1E8E3E : 0xFFD93025);
+        int okColor = theme.dark ? 0xFF81C995 : 0xFF1E8E3E;
+        int errorColor = theme.dark ? 0xFFF28B82 : 0xFFD93025;
+        imeStatus.setTextColor(enabled ? okColor : errorColor);
     }
 
     private boolean isImeEnabled() {

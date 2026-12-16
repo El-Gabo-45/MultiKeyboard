@@ -95,7 +95,7 @@ public class TestActivity extends Activity {
             TextView warning = new TextView(this);
             warning.setText(R.string.test_not_enabled);
             warning.setTextSize(14);
-            warning.setTextColor(0xFFD93025);
+            warning.setTextColor(theme.dark ? 0xFFF28B82 : 0xFFD93025);
             warning.setPadding(0, 0, 0, dp(10));
             content.addView(warning);
         }
