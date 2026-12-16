@@ -12,7 +12,6 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.SoundEffectConstants;
 import android.view.View;
-import android.util.Log;
 
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Key;
@@ -234,7 +233,6 @@ public class KeyboardView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        Log.d("KBTOUCH", "size " + w + "x" + h);
         computeKeyRects(w, h);
     }
 
@@ -706,9 +704,6 @@ public class KeyboardView extends View {
         downX = event.getX();
         downY = event.getY();
         pressedKey = findKey(downX, downY);
-        Log.d("KBTOUCH", "down x=" + downX + " y=" + downY + " h=" + getHeight()
-                + " keyRects=" + keyRects.size() + " hit="
-                + (pressedKey == null ? "null" : pressedKey.key.displayLabel()));
         if (pressedKey == null) {
             return;
         }

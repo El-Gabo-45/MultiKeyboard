@@ -8,6 +8,7 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.InputType;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -1345,8 +1346,17 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         CharSequence selected = ic.getSelectedText(0);
+        Log.d("KBTEST", "onCopy selected=" + selected);
         if (selected == null || selected.length() == 0) {
-            Toast.makeText(this, R.string.edit_nothing_selected, Toast.LENGTH_SHORT).show();
+            ic.performContextMenuAction(android.R.id.copy);
+            String fallback = readSystemClipboard();
+            Log.d("KBTEST", "onCopy fallback clipboard=" + fallback);
+            if (fallback.length() == 0) {
+                Toast.makeText(this, R.string.edit_nothing_selected, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Prefs.addClipboardItem(this, fallback);
+            Toast.makeText(this, R.string.edit_copied, Toast.LENGTH_SHORT).show();
             return;
         }
         copyTextToClipboard(selected.toString());
