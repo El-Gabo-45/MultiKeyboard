@@ -149,7 +149,7 @@ public class SuggestionBar extends View {
             return;
         }
         textPaint.setTextSize(dp(15));
-        textPaint.setColor(theme.barText);
+        textPaint.setColor(theme.dark ? 0xFFFFFFFF : theme.barText);
         textPaint.setTextAlign(Paint.Align.CENTER);
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
         for (int i = 0; i < suggestions.size(); i++) {
@@ -180,7 +180,8 @@ public class SuggestionBar extends View {
             canvas.drawRoundRect(new RectF(rect.left + dp(2), rect.top + dp(2),
                     rect.right - dp(2), rect.bottom - dp(2)), dp(8), dp(8), paint);
         }
-        int color = pressedTarget == target ? theme.accent : theme.barText;
+        int iconColor = theme.dark ? 0xFF9EA1A4 : theme.barText;
+        int color = pressedTarget == target ? theme.accent : iconColor;
         IconDrawer.draw(canvas, type, rect.centerX(), rect.centerY(), size, paint, color, false);
     }
 

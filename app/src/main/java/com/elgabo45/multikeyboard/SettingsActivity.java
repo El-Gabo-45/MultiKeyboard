@@ -298,7 +298,7 @@ public class SettingsActivity extends Activity {
         }
         card.addView(accents);
 
-        addSlider(card, getString(R.string.height_label), " dp", 170, 360,
+        addSlider(card, getString(R.string.height_label), " dp", 170, 400,
                 Prefs.getKeyboardHeight(this), dp(14), new IntSetter() {
                     @Override
                     public void set(int value) {
@@ -448,13 +448,14 @@ public class SettingsActivity extends Activity {
         card.addView(hint);
 
         addOptionChips(card, getString(R.string.jp_layout_label),
-                new int[]{R.string.jp_layout_12key, R.string.jp_layout_qwerty},
-                new String[]{Prefs.JP_LAYOUT_12KEY, Prefs.JP_LAYOUT_QWERTY},
+                new int[]{R.string.jp_layout_12key, R.string.jp_layout_qwerty,
+                        R.string.jp_layout_number},
+                new String[]{Prefs.JP_LAYOUT_12KEY, Prefs.JP_LAYOUT_QWERTY,
+                        Prefs.JP_LAYOUT_NUMBER},
                 Prefs.getJapaneseLayout(this), new StringSetter() {
                     @Override
                     public void set(String value) {
-                        Prefs.setJapaneseQwerty(SettingsActivity.this,
-                                Prefs.JP_LAYOUT_QWERTY.equals(value));
+                        Prefs.setJapaneseLayout(SettingsActivity.this, value);
                     }
                 });
         addOptionChips(card, getString(R.string.jp_kana_label),
@@ -473,6 +474,27 @@ public class SettingsActivity extends Activity {
                     @Override
                     public void set(boolean isChecked) {
                         Prefs.setJapaneseKanaHints(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.jp_tri_state, Prefs.getJapaneseTriState(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setJapaneseTriState(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.jp_half_width_space, Prefs.getJapaneseHalfWidthSpace(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setJapaneseHalfWidthSpace(SettingsActivity.this, isChecked);
+                    }
+                });
+        addSlider(card, getString(R.string.jp_flick_sensitivity_label), " dp", 8, 32,
+                Prefs.getJapaneseFlickSensitivity(this), dp(8), new IntSetter() {
+                    @Override
+                    public void set(int value) {
+                        Prefs.setJapaneseFlickSensitivity(SettingsActivity.this, value);
                     }
                 });
     }

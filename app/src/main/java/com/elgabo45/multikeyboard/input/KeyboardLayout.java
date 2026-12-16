@@ -27,18 +27,23 @@ public final class KeyboardLayout {
 
     public static List<Row> build(Language language, int mode, boolean shift,
                                   boolean numberRow, boolean japaneseQwerty,
-                                  String spaceLabel) {
+                                  boolean japaneseNumber, String spaceLabel) {
         List<Row> rows = new ArrayList<Row>();
         if (mode == MODE_LETTERS) {
-            if (numberRow) {
-                rows.add(numberRow());
-            }
             if (language.layout == Language.LAYOUT_JAPANESE) {
-                if (japaneseQwerty) {
-                    buildJapaneseQwerty(rows, language, spaceLabel);
+                if (japaneseNumber) {
+                    buildJapaneseNumberKeypad(rows, language, spaceLabel);
+                } else if (japaneseQwerty) {
+                    rows.add(numberRow());
+                    buildJapaneseQwerty(rows, language, spaceLabel, shift);
                 } else {
                     buildJapanese12Key(rows, language, spaceLabel);
                 }
+            } else if (numberRow) {
+                rows.add(numberRow());
+            }
+            if (language.layout == Language.LAYOUT_JAPANESE) {
+                // handled above
             } else if (language.layout == Language.LAYOUT_HANGUL) {
                 buildHangul(rows, language, shift);
                 rows.add(bottomRow(false, language, spaceLabel));
@@ -171,14 +176,14 @@ public final class KeyboardLayout {
 
     private static void buildJapanese12Key(List<Row> rows, Language language, String spaceLabel) {
         // Gboard-style 12-key layout: 3 kana columns plus function columns.
-        // Row 1: globe  あ か さ  backspace
+        // Row 1: undo   あ か さ  backspace
         // Row 2: left   た な は  right
-        // Row 3: 記号   ま や ら  space/変換
-        // Row 4: あa1  ゛゜ わ  。  enter
+        // Row 3: ☺記    ま や ら  space/変換
+        // Row 4: あa1   globe/゛゜ わ 。、?! enter
         String[][] flick = JapaneseInput.FLICK_KEYS;
 
         Row first = new Row();
-        first.add(Key.special(Key.TYPE_LANG, "", 1f));
+        first.add(Key.special(Key.TYPE_UNDO, "", 1f));
         first.add(japaneseFlickKey(flick[0]));
         first.add(japaneseFlickKey(flick[1]));
         first.add(japaneseFlickKey(flick[2]));
@@ -203,12 +208,65 @@ public final class KeyboardLayout {
 
         Row fourth = new Row();
         fourth.add(Key.special(Key.TYPE_LAYOUT_TOGGLE, "\u3042a1", 1f));
-        fourth.add(Key.special(Key.TYPE_DAKUTEN, "\u309b\u309c", 1f));
+        fourth.add(Key.special(Key.TYPE_LANG, "", 1f));
         fourth.add(japaneseFlickKey(flick[9]));
-        fourth.add(Key.special(Key.TYPE_JP_PUNCT, "\u3002", 1f)
-                .withLongPress("\u3001", "\uff1f", "\uff01", "\u2026", "\u30fb", "\uff5e"));
+        Key punct = Key.special(Key.TYPE_JP_PUNCT, "\u3002", 1f)
+                .withLongPress("\u3002", "\u3001", "\uff1f", "\uff01", "\u2026");
+        punct.flick = true;
+        fourth.add(punct);
         fourth.add(Key.special(Key.TYPE_ENTER, "", 1f));
         rows.add(fourth);
+    }
+
+    private static void buildJapaneseNumberKeypad(List<Row> rows, Language language,
+                                                  String spaceLabel) {
+        // Gboard-style Japanese number keypad (tri-state keyboard).
+        Row first = new Row();
+        first.add(Key.special(Key.TYPE_UNDO, "", 1f));
+        first.add(jpNumberKey("1", "\u2606", "\u2192"));
+        first.add(jpNumberKey("2", "\u00a5", "$", "\u20ac"));
+        first.add(jpNumberKey("3", "%", "\u00b0", "#"));
+        first.add(Key.special(Key.TYPE_BACKSPACE, "", 1f));
+        rows.add(first);
+
+        Row second = new Row();
+        second.add(Key.special(Key.TYPE_CURSOR_LEFT, "", 1f));
+        second.add(jpNumberKey("4", "\u25cb", "*", "\u30fb"));
+        second.add(jpNumberKey("5", "+", "\u00d7", "\u00f7"));
+        second.add(jpNumberKey("6", "<", "=", ">"));
+        second.add(Key.special(Key.TYPE_CURSOR_RIGHT, "", 1f));
+        rows.add(second);
+
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SYMBOLS, "!?#", 1f));
+        third.add(jpNumberKey("7", "\u300c", "\u300d", ":"));
+        third.add(jpNumberKey("8", "\u3012", "\u3005", "\u3006"));
+        third.add(jpNumberKey("9", "^", "|", "\\"));
+        third.add(spaceKey(language, spaceLabel, 1f));
+        rows.add(third);
+
+        Row fourth = new Row();
+        fourth.add(Key.special(Key.TYPE_LAYOUT_TOGGLE, "\u3042a1", 1f));
+        fourth.add(Key.special(Key.TYPE_MORE_SYMBOLS, "()[]", 1f));
+        fourth.add(jpNumberKey("0", "~", "\u2026", "@"));
+        Key punct = Key.character(".", ".,-/", ".", new String[]{",", "-", "/", "\u2026"},
+                false, 1f);
+        fourth.add(punct);
+        fourth.add(Key.special(Key.TYPE_ENTER, "", 1f));
+        rows.add(fourth);
+    }
+
+    private static Key jpNumberKey(String label, String... alternatives) {
+        Key key = Key.character(label, label, label, alternatives, false, 1f);
+        StringBuilder hints = new StringBuilder();
+        for (int i = 0; i < Math.min(3, alternatives.length); i++) {
+            if (i > 0) {
+                hints.append(' ');
+            }
+            hints.append(alternatives[i]);
+        }
+        key.subLabel = hints.toString();
+        return key;
     }
 
     private static Key japaneseFlickKey(String[] kana) {
@@ -225,29 +283,43 @@ public final class KeyboardLayout {
         return key;
     }
 
-    private static void buildJapaneseQwerty(List<Row> rows, Language language, String spaceLabel) {
-        addRomajiRow(rows, "qwertyuiop", 0f, 0f);
-        addRomajiRow(rows, "asdfghjkl", 0.5f, 0.5f);
+    private static void buildJapaneseQwerty(List<Row> rows, Language language, String spaceLabel,
+                                             boolean shift) {
+        addRomajiRow(rows, "qwertyuiop", 0f, 0f, shift);
+        addRomajiRow(rows, "asdfghjkl", 0.5f, 0.5f, shift);
 
         Row third = new Row();
-        third.add(Key.special(Key.TYPE_LAYOUT_TOGGLE, "12", 1.5f));
+        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
         String bottom = "zxcvbnm";
         for (int i = 0; i < bottom.length(); i++) {
             String value = String.valueOf(bottom.charAt(i));
-            third.add(Key.character(value, value, value, new String[0], false, 1f));
+            String label = shift ? value.toUpperCase(java.util.Locale.ROOT) : value;
+            third.add(Key.character(label, label, value, new String[0], shift, 1f));
         }
         third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
         rows.add(third);
-        rows.add(bottomRow(false, language, spaceLabel));
+
+        Row fourth = new Row();
+        fourth.add(Key.special(Key.TYPE_LAYOUT_TOGGLE, "\u3042a1", 1.15f));
+        fourth.add(Key.special(Key.TYPE_SYMBOLS, "?123", 0.95f));
+        fourth.add(Key.special(Key.TYPE_COMMA, ",", 0.8f));
+        fourth.add(spaceKey(language, spaceLabel, 2.0f));
+        fourth.add(Key.special(Key.TYPE_PERIOD, ".", 0.8f));
+        fourth.add(Key.special(Key.TYPE_CURSOR_LEFT, "", 0.95f));
+        fourth.add(Key.special(Key.TYPE_CURSOR_RIGHT, "", 0.95f));
+        fourth.add(Key.special(Key.TYPE_ENTER, "", 1.4f));
+        rows.add(fourth);
     }
 
-    private static void addRomajiRow(List<Row> rows, String chars, float leftPad, float rightPad) {
+    private static void addRomajiRow(List<Row> rows, String chars, float leftPad,
+                                     float rightPad, boolean shift) {
         Row row = new Row();
         row.leftPad = leftPad;
         row.rightPad = rightPad;
         for (int i = 0; i < chars.length(); i++) {
             String value = String.valueOf(chars.charAt(i));
-            row.add(Key.character(value, value, value, new String[0], false, 1f));
+            String label = shift ? value.toUpperCase(java.util.Locale.ROOT) : value;
+            row.add(Key.character(label, label, value, new String[0], shift, 1f));
         }
         rows.add(row);
     }

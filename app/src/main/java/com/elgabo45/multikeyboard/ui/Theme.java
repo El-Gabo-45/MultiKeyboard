@@ -48,19 +48,19 @@ public final class Theme {
 
         if (Prefs.THEME_DARK.equals(name)) {
             t.dark = true;
-            t.keyboardBg = 0xFF1B1B1F;
-            t.keyBg = 0xFF2C2D31;
-            t.keyPressedBg = 0xFF3A3B40;
-            t.keyText = 0xFFE8EAED;
-            t.specialKeyBg = 0xFF242529;
-            t.specialKeyPressedBg = 0xFF34353A;
-            t.specialKeyText = 0xFFDADCE0;
-            t.barBg = 0xFF202124;
-            t.barText = 0xFF9AA0A6;
-            t.divider = 0xFF3C4043;
+            t.keyboardBg = 0xFF292E33;
+            t.keyBg = 0xFF484C4F;
+            t.keyPressedBg = 0xFF5B6064;
+            t.keyText = 0xFFFFFFFF;
+            t.specialKeyBg = 0xFF373C41;
+            t.specialKeyPressedBg = 0xFF474C51;
+            t.specialKeyText = 0xFFC9CBCC;
+            t.barBg = 0xFF1F1F24;
+            t.barText = 0xFFE8EAED;
+            t.divider = 0xFF3A3F44;
             t.keyBorder = 0x22FFFFFF;
             t.shadow = 0x50000000;
-            t.popupBg = 0xFF3C4043;
+            t.popupBg = 0xFF3C4146;
             t.popupText = 0xFFF1F3F4;
         } else if (Prefs.THEME_AMOLED.equals(name)) {
             t.dark = true;

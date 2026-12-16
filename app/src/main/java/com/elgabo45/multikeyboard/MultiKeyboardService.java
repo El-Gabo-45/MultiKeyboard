@@ -32,6 +32,7 @@ import com.elgabo45.multikeyboard.util.Util;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ArrayDeque;
 import java.util.Locale;
 
 /** Multilingual, Gboard-inspired input method. */
@@ -42,6 +43,8 @@ public class MultiKeyboardService extends InputMethodService
     private static final long DOUBLE_TAP_MS = 360;
     private static final long DOUBLE_SPACE_MS = 750;
     private static final long CYCLE_WAIT_MS = 800;
+    private static final int UNDO_LIMIT = 30;
+    private static final int UNDO_TEXT_WINDOW = 600;
 
     private SuggestionEngine engine;
     private Theme theme;
@@ -78,6 +81,8 @@ public class MultiKeyboardService extends InputMethodService
     private long lastSpaceTap;
     private boolean lastWasSpace;
     private boolean viewsReady;
+    private final ArrayDeque<String> undoStack = new ArrayDeque<String>();
+    private boolean undoApplying;
 
     @Override
     public void onCreate() {
@@ -175,8 +180,10 @@ public class MultiKeyboardService extends InputMethodService
         japaneseKana = "";
         romajiRaw = "";
         resetCycle();
+        undoStack.clear();
         if (viewsReady && keyboardView != null) {
             keyboardView.setJapaneseComposing(false);
+            keyboardView.setUndoAvailable(false);
         }
         composer.reset();
         lastWasSpace = false;
@@ -312,7 +319,8 @@ public class MultiKeyboardService extends InputMethodService
         }
         boolean effectiveShift = shift || capsLock;
         keyboardView.setKeyboard(language, mode, effectiveShift, capsLock,
-                Prefs.getNumberRow(this), isJapanese() && Prefs.isJapaneseQwerty(this));
+                Prefs.getNumberRow(this), isJapanese() && Prefs.isJapaneseQwerty(this),
+                isJapanese() && Prefs.isJapaneseNumber(this));
         keyboardView.setEnterLabel(enterLabel);
         keyboardView.invalidate();
     }
@@ -386,6 +394,88 @@ public class MultiKeyboardService extends InputMethodService
         if (viewsReady && keyboardView != null) {
             keyboardView.setJapaneseComposing(false);
         }
+    }
+
+    private void updateUndoUi() {
+        if (viewsReady && keyboardView != null) {
+            keyboardView.setUndoAvailable(!undoStack.isEmpty());
+        }
+    }
+
+    private void pushUndoSnapshot() {
+        if (undoApplying || !viewsReady) {
+            return;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return;
+        }
+        CharSequence seq = null;
+        try {
+            seq = ic.getTextBeforeCursor(UNDO_TEXT_WINDOW, 0);
+        } catch (Exception ignored) {
+        }
+        String text = seq == null ? "" : seq.toString();
+        if (!undoStack.isEmpty() && undoStack.peek().equals(text)) {
+            return;
+        }
+        undoStack.push(text);
+        while (undoStack.size() > UNDO_LIMIT) {
+            undoStack.removeLast();
+        }
+        updateUndoUi();
+    }
+
+    @Override
+    public void onUndo() {
+        if (undoStack.isEmpty()) {
+            return;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            undoStack.clear();
+            updateUndoUi();
+            return;
+        }
+        String prev = undoStack.pop();
+        undoApplying = true;
+        try {
+            ic.finishComposingText();
+            CharSequence curSeq = null;
+            try {
+                curSeq = ic.getTextBeforeCursor(UNDO_TEXT_WINDOW, 0);
+            } catch (Exception ignored) {
+            }
+            String cur = curSeq == null ? "" : curSeq.toString();
+            int common = 0;
+            int max = Math.min(cur.length(), prev.length());
+            while (common < max && cur.charAt(common) == prev.charAt(common)) {
+                common++;
+            }
+            int deleteCount = cur.length() - common;
+            if (deleteCount > 0) {
+                ic.deleteSurroundingText(deleteCount, 0);
+            }
+            if (prev.length() > common) {
+                ic.commitText(prev.substring(common), 1);
+            }
+            currentWord = "";
+            koreanWord = "";
+            japaneseKana = "";
+            romajiRaw = "";
+            resetCycle();
+            composer.reset();
+            if (viewsReady && keyboardView != null) {
+                keyboardView.setJapaneseComposing(false);
+            }
+            if (viewsReady && suggestionBar != null) {
+                suggestionBar.setSuggestions(null);
+            }
+        } finally {
+            undoApplying = false;
+        }
+        updateUndoUi();
+        updateSuggestions();
     }
 
     private String japaneseDisplay() {
@@ -554,6 +644,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        pushUndoSnapshot();
         if (isJapanese()) {
             if (text.length() == 1 && JapaneseInput.containsKana(text)) {
                 if (jpQwerty() && JapaneseRomaji.isRomajiLetter(text.charAt(0))) {
@@ -655,8 +746,18 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         commitCurrentWord(false);
-        Prefs.setJapaneseQwerty(this, !Prefs.isJapaneseQwerty(this));
         resetJapaneseState();
+        String layout = Prefs.getJapaneseLayout(this);
+        String next;
+        boolean triState = Prefs.getJapaneseTriState(this);
+        if (Prefs.JP_LAYOUT_12KEY.equals(layout)) {
+            next = Prefs.JP_LAYOUT_QWERTY;
+        } else if (Prefs.JP_LAYOUT_QWERTY.equals(layout)) {
+            next = triState ? Prefs.JP_LAYOUT_NUMBER : Prefs.JP_LAYOUT_12KEY;
+        } else {
+            next = Prefs.JP_LAYOUT_12KEY;
+        }
+        Prefs.setJapaneseLayout(this, next);
         applyKeyboardState(false);
         updateSuggestions();
     }
@@ -666,6 +767,7 @@ public class MultiKeyboardService extends InputMethodService
         if (!isJapanese()) {
             return;
         }
+        pushUndoSnapshot();
         moveRomajiToKana();
         String next = JapaneseInput.cycleDakuten(japaneseKana);
         if (!next.equals(japaneseKana)) {
@@ -681,6 +783,7 @@ public class MultiKeyboardService extends InputMethodService
         if (!isJapanese()) {
             return;
         }
+        pushUndoSnapshot();
         moveRomajiToKana();
         String next = JapaneseInput.applySmallKana(japaneseKana);
         if (!next.equals(japaneseKana)) {
@@ -717,6 +820,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        pushUndoSnapshot();
         if (isJapanese()) {
             resetCycle();
             if (jpQwerty() && romajiRaw.length() > 0) {
@@ -785,6 +889,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        pushUndoSnapshot();
         if (isJapanese() && isJapaneseComposing()) {
             commitJapaneseRaw();
             updateSuggestions();
@@ -820,12 +925,14 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        pushUndoSnapshot();
         long now = SystemClock.uptimeMillis();
         if (isJapanese()) {
             if (isJapaneseComposing()) {
                 commitJapaneseConverted();
             } else {
-                ic.commitText(" ", 1);
+                String space = Prefs.getJapaneseHalfWidthSpace(this) ? " " : "\u3000";
+                ic.commitText(space, 1);
                 lastWasSpace = true;
                 lastSpaceTap = now;
             }
@@ -969,6 +1076,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        pushUndoSnapshot();
         if (isJapanese()) {
             ic.commitText(suggestion, 1);
             resetJapaneseState();
@@ -1000,6 +1108,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null || emoji == null) {
             return;
         }
+        pushUndoSnapshot();
         if (isJapaneseComposing()
                 || (isKorean() ? (composer.hasComposing() || koreanWord.length() > 0)
                 : currentWord.length() > 0)) {
@@ -1022,6 +1131,7 @@ public class MultiKeyboardService extends InputMethodService
     public void onPaste(String text) {
         InputConnection ic = getCurrentInputConnection();
         if (ic != null && text != null) {
+            pushUndoSnapshot();
             commitCurrentWord(false);
             ic.commitText(text, 1);
         }
@@ -1243,6 +1353,8 @@ public class MultiKeyboardService extends InputMethodService
     public void onFinishInput() {
         commitCurrentWord(false);
         resetComposing();
+        undoStack.clear();
+        updateUndoUi();
         if (viewsReady) {
             overlay.hide();
             showKeyboardPanel();

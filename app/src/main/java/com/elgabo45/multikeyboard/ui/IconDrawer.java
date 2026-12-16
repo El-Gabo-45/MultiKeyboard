@@ -47,6 +47,9 @@ public final class IconDrawer {
             case Key.TYPE_CLIPBOARD:
                 drawClipboard(canvas, cx, cy, s, paint);
                 break;
+            case Key.TYPE_UNDO:
+                drawUndo(canvas, cx, cy, s, paint);
+                break;
             default:
                 break;
         }
@@ -139,6 +142,19 @@ public final class IconDrawer {
         path.lineTo(cx + s * 0.60f, cy - s * 0.12f);
         p.setStyle(Paint.Style.STROKE);
         c.drawPath(path, p);
+    }
+
+    private static void drawUndo(Canvas c, float cx, float cy, float s, Paint p) {
+        p.setStyle(Paint.Style.STROKE);
+        Path arrow = new Path();
+        arrow.moveTo(cx - s * 0.08f, cy - s * 0.50f);
+        arrow.lineTo(cx - s * 0.62f, cy - s * 0.05f);
+        arrow.lineTo(cx - s * 0.08f, cy + s * 0.40f);
+        c.drawPath(arrow, p);
+        Path curve = new Path();
+        curve.moveTo(cx + s * 0.68f, cy + s * 0.52f);
+        curve.quadTo(cx + s * 0.68f, cy - s * 0.06f, cx - s * 0.50f, cy - s * 0.05f);
+        c.drawPath(curve, p);
     }
 
     private static void drawClipboard(Canvas c, float cx, float cy, float s, Paint p) {

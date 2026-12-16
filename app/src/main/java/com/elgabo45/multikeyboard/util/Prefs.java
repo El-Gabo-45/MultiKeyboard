@@ -39,6 +39,9 @@ public final class Prefs {
     public static final String KEY_JP_LAYOUT = "jp_layout";
     public static final String KEY_JP_KANA = "jp_kana";
     public static final String KEY_JP_KANA_HINTS = "jp_kana_hints";
+    public static final String KEY_JP_TRI_STATE = "jp_tri_state";
+    public static final String KEY_JP_HALF_SPACE = "jp_half_width_space";
+    public static final String KEY_JP_FLICK_SENSITIVITY = "jp_flick_sensitivity";
 
     public static final String THEME_LIGHT = "light";
     public static final String THEME_DARK = "dark";
@@ -54,6 +57,7 @@ public final class Prefs {
 
     public static final String JP_LAYOUT_12KEY = "12key";
     public static final String JP_LAYOUT_QWERTY = "qwerty";
+    public static final String JP_LAYOUT_NUMBER = "number";
 
     public static final String JP_KANA_HIRAGANA = "hiragana";
     public static final String JP_KANA_KATAKANA = "katakana";
@@ -118,12 +122,12 @@ public final class Prefs {
     }
 
     public static int getKeyboardHeight(Context context) {
-        int height = sp(context).getInt(KEY_HEIGHT, 250);
-        return Util.clamp(height, 170, 360);
+        int height = sp(context).getInt(KEY_HEIGHT, 320);
+        return Util.clamp(height, 170, 400);
     }
 
     public static void setKeyboardHeight(Context context, int heightDp) {
-        sp(context).edit().putInt(KEY_HEIGHT, Util.clamp(heightDp, 170, 360)).apply();
+        sp(context).edit().putInt(KEY_HEIGHT, Util.clamp(heightDp, 170, 400)).apply();
     }
 
     public static boolean getSound(Context context) {
@@ -216,7 +220,7 @@ public final class Prefs {
     }
 
     public static int getKeyRadius(Context context) {
-        return Util.clamp(sp(context).getInt(KEY_KEY_RADIUS, 9), 0, 18);
+        return Util.clamp(sp(context).getInt(KEY_KEY_RADIUS, 12), 0, 18);
     }
 
     public static void setKeyRadius(Context context, int radius) {
@@ -224,7 +228,7 @@ public final class Prefs {
     }
 
     public static boolean getKeyShadow(Context context) {
-        return sp(context).getBoolean(KEY_KEY_SHADOW, true);
+        return sp(context).getBoolean(KEY_KEY_SHADOW, false);
     }
 
     public static void setKeyShadow(Context context, boolean value) {
@@ -272,16 +276,54 @@ public final class Prefs {
     }
 
     public static boolean isJapaneseQwerty(Context context) {
-        return JP_LAYOUT_QWERTY.equals(sp(context).getString(KEY_JP_LAYOUT, JP_LAYOUT_12KEY));
+        return JP_LAYOUT_QWERTY.equals(getJapaneseLayout(context));
+    }
+
+    public static boolean isJapaneseNumber(Context context) {
+        return JP_LAYOUT_NUMBER.equals(getJapaneseLayout(context));
     }
 
     public static void setJapaneseQwerty(Context context, boolean qwerty) {
-        sp(context).edit().putString(KEY_JP_LAYOUT,
-                qwerty ? JP_LAYOUT_QWERTY : JP_LAYOUT_12KEY).apply();
+        setJapaneseLayout(context, qwerty ? JP_LAYOUT_QWERTY : JP_LAYOUT_12KEY);
     }
 
     public static String getJapaneseLayout(Context context) {
-        return sp(context).getString(KEY_JP_LAYOUT, JP_LAYOUT_12KEY);
+        String layout = sp(context).getString(KEY_JP_LAYOUT, JP_LAYOUT_12KEY);
+        if (JP_LAYOUT_QWERTY.equals(layout) || JP_LAYOUT_NUMBER.equals(layout)) {
+            return layout;
+        }
+        return JP_LAYOUT_12KEY;
+    }
+
+    public static void setJapaneseLayout(Context context, String layout) {
+        if (!JP_LAYOUT_QWERTY.equals(layout) && !JP_LAYOUT_NUMBER.equals(layout)) {
+            layout = JP_LAYOUT_12KEY;
+        }
+        sp(context).edit().putString(KEY_JP_LAYOUT, layout).apply();
+    }
+
+    public static boolean getJapaneseTriState(Context context) {
+        return sp(context).getBoolean(KEY_JP_TRI_STATE, true);
+    }
+
+    public static void setJapaneseTriState(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_JP_TRI_STATE, value).apply();
+    }
+
+    public static boolean getJapaneseHalfWidthSpace(Context context) {
+        return sp(context).getBoolean(KEY_JP_HALF_SPACE, false);
+    }
+
+    public static void setJapaneseHalfWidthSpace(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_JP_HALF_SPACE, value).apply();
+    }
+
+    public static int getJapaneseFlickSensitivity(Context context) {
+        return Util.clamp(sp(context).getInt(KEY_JP_FLICK_SENSITIVITY, 16), 8, 32);
+    }
+
+    public static void setJapaneseFlickSensitivity(Context context, int dp) {
+        sp(context).edit().putInt(KEY_JP_FLICK_SENSITIVITY, Util.clamp(dp, 8, 32)).apply();
     }
 
     public static String getJapaneseKanaMode(Context context) {

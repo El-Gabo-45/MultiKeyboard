@@ -24,6 +24,10 @@
     <string name="jp_layout_qwerty">QWERTY</string>
     <string name="jp_layout_12key">12 teclas</string>
     <string name="jp_layout_label">Diseño japonés</string>
+    <string name="jp_layout_number">Teclado numérico</string>
+    <string name="jp_tri_state">Teclado de 3 estados</string>
+    <string name="jp_half_width_space">Usar espacio de ancho medio</string>
+    <string name="jp_flick_sensitivity_label">Sensibilidad del flick</string>
     <string name="japanese_hint">Entrada japonesa basada en las tablas y diseños originales de OpenWnn: teclado 12 teclas con ciclos kana y dakuten, o QWERTY con romaji a kana. El espacio convierte kana en kanji usando el diccionario JMdict incluido.</string>
     <string name="japanese_title">JAPONÉS (OPENWNN)</string>
     <string name="space_cursor">Mover cursor deslizando la barra espaciadora</string>

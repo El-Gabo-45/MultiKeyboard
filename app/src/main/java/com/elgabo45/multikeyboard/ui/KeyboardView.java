@@ -60,6 +60,8 @@ public class KeyboardView extends View {
         void onHide();
 
         void onClipboard();
+
+        void onUndo();
     }
 
     private static class KeyRect {
@@ -89,6 +91,8 @@ public class KeyboardView extends View {
     private boolean capsLock;
     private boolean numberRow;
     private boolean japaneseQwerty;
+    private boolean japaneseNumber;
+    private boolean hasUndo;
     private String enterLabel = "";
     private List<KeyboardLayout.Row> rows = new ArrayList<KeyboardLayout.Row>();
     private int keyRadius = 9;
@@ -159,14 +163,22 @@ public class KeyboardView extends View {
         }
     }
 
+    public void setUndoAvailable(boolean available) {
+        if (hasUndo != available) {
+            hasUndo = available;
+            invalidate();
+        }
+    }
+
     public void setKeyboard(Language language, int mode, boolean shift, boolean capsLock,
-                            boolean numberRow, boolean japaneseQwerty) {
+                            boolean numberRow, boolean japaneseQwerty, boolean japaneseNumber) {
         this.language = language;
         this.mode = mode;
         this.shift = shift;
         this.capsLock = capsLock;
         this.numberRow = numberRow;
         this.japaneseQwerty = japaneseQwerty;
+        this.japaneseNumber = japaneseNumber;
         keyRadius = Prefs.getKeyRadius(getContext());
         keyTextSize = Prefs.getKeyTextSize(getContext());
         longPressMs = Prefs.getLongPressMs(getContext());
@@ -181,7 +193,8 @@ public class KeyboardView extends View {
         } else {
             spaceLabel = language.nativeName;
         }
-        rows = KeyboardLayout.build(language, mode, shift, numberRow, japaneseQwerty, spaceLabel);
+        rows = KeyboardLayout.build(language, mode, shift, numberRow, japaneseQwerty,
+                japaneseNumber, spaceLabel);
         computeKeyRects(getWidth(), getHeight());
         invalidate();
     }
@@ -202,6 +215,17 @@ public class KeyboardView extends View {
         return language;
     }
 
+    private boolean japanese12Key() {
+        return language != null && language.layout == Language.LAYOUT_JAPANESE
+                && !japaneseQwerty && !japaneseNumber
+                && mode == KeyboardLayout.MODE_LETTERS;
+    }
+
+    private boolean dynamicDakutenKey(Key key) {
+        return key != null && key.type == Key.TYPE_LANG
+                && japanese12Key() && japaneseComposing;
+    }
+
     private float dp(float value) {
         return value * density;
     }
@@ -217,10 +241,10 @@ public class KeyboardView extends View {
         if (width <= 0 || height <= 0 || rows.isEmpty()) {
             return;
         }
-        float sidePad = dp(3);
-        float topPad = dp(5);
-        float bottomPad = dp(5);
-        float rowGap = dp(6);
+        float sidePad = dp(2);
+        float topPad = dp(3);
+        float bottomPad = dp(3);
+        float rowGap = dp(2);
         float keyGap = dp(4);
         float availableHeight = height - topPad - bottomPad
                 - rowGap * Math.max(0, rows.size() - 1);
@@ -269,7 +293,8 @@ public class KeyboardView extends View {
         Key key = keyRect.key;
         RectF rect = keyRect.rect;
         boolean pressed = pressedKey == keyRect;
-        boolean special = key.type != Key.TYPE_CHAR;
+        boolean special = key.type != Key.TYPE_CHAR && key.type != Key.TYPE_JP_PUNCT
+                && !dynamicDakutenKey(key);
         int background;
         int textColor;
         if (key.type == Key.TYPE_ENTER) {
@@ -287,8 +312,10 @@ public class KeyboardView extends View {
             textColor = theme.keyText;
         }
 
-        float radius = key.type == Key.TYPE_ENTER
-                ? rect.height() / 2f : dp(keyRadius);
+        boolean pill = key.type == Key.TYPE_ENTER
+                || (key.type == Key.TYPE_LAYOUT_TOGGLE && language != null
+                && language.layout == Language.LAYOUT_JAPANESE);
+        float radius = pill ? rect.height() / 2f : dp(keyRadius);
         paint.setStyle(Paint.Style.FILL);
         if (keyShadow) {
             paint.setColor(theme.shadow);
@@ -313,8 +340,15 @@ public class KeyboardView extends View {
                                 boolean special) {
         float cx = rect.centerX();
         float cy = rect.centerY();
+        float iconSize = Math.max(dp(22), Math.min(dp(30), rect.height() * 0.38f));
+        if (key.type == Key.TYPE_UNDO) {
+            int color = hasUndo ? Util.withAlpha(textColor, 225)
+                    : Util.withAlpha(textColor, 70);
+            IconDrawer.draw(canvas, Key.TYPE_UNDO, cx, cy, iconSize, paint, color, false);
+            return;
+        }
         if (key.type == Key.TYPE_SHIFT) {
-            IconDrawer.draw(canvas, Key.TYPE_SHIFT, cx, cy, dp(23), paint, textColor, shift);
+            IconDrawer.draw(canvas, Key.TYPE_SHIFT, cx, cy, iconSize, paint, textColor, shift);
             if (capsLock) {
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(textColor);
@@ -323,40 +357,53 @@ public class KeyboardView extends View {
             return;
         }
         if (key.type == Key.TYPE_BACKSPACE) {
-            IconDrawer.draw(canvas, Key.TYPE_BACKSPACE, cx, cy, dp(23), paint, textColor, false);
+            IconDrawer.draw(canvas, Key.TYPE_BACKSPACE, cx, cy, iconSize, paint, textColor,
+                    false);
             return;
         }
         if (key.type == Key.TYPE_ENTER) {
             if (enterLabel.length() > 0 && rect.width() > dp(54)) {
                 drawCenteredText(canvas, enterLabel, cx, cy, dp(13), textColor);
             } else {
-                IconDrawer.draw(canvas, Key.TYPE_ENTER, cx, cy, dp(23), paint, textColor, false);
+                IconDrawer.draw(canvas, Key.TYPE_ENTER, cx, cy, iconSize, paint, textColor,
+                        false);
             }
             return;
         }
+        if (dynamicDakutenKey(key)) {
+            drawDakutenContent(canvas, rect, textColor);
+            return;
+        }
         if (key.type == Key.TYPE_LANG) {
-            IconDrawer.draw(canvas, Key.TYPE_LANG, cx, cy, dp(22), paint, textColor, false);
+            IconDrawer.draw(canvas, Key.TYPE_LANG, cx, cy, iconSize, paint, textColor, false);
             return;
         }
         if (key.type == Key.TYPE_EMOJI) {
-            IconDrawer.draw(canvas, Key.TYPE_EMOJI, cx, cy, dp(22), paint, textColor, false);
+            IconDrawer.draw(canvas, Key.TYPE_EMOJI, cx, cy, iconSize, paint, textColor, false);
             return;
         }
         if (key.type == Key.TYPE_CLIPBOARD) {
-            IconDrawer.draw(canvas, Key.TYPE_CLIPBOARD, cx, cy, dp(22), paint, textColor, false);
+            IconDrawer.draw(canvas, Key.TYPE_CLIPBOARD, cx, cy, iconSize, paint, textColor,
+                    false);
             return;
         }
         if (key.type == Key.TYPE_SETTINGS) {
-            IconDrawer.draw(canvas, Key.TYPE_SETTINGS, cx, cy, dp(22), paint, textColor, false);
+            IconDrawer.draw(canvas, Key.TYPE_SETTINGS, cx, cy, iconSize, paint, textColor,
+                    false);
             return;
         }
         if (key.type == Key.TYPE_SPACE) {
             if (language != null && language.layout == Language.LAYOUT_JAPANESE) {
                 if (japaneseComposing) {
-                    drawCenteredText(canvas, "\u5909\u63db", cx, cy, dp(13),
+                    float size = Math.max(dp(12), Math.min(dp(20), rect.height() * 0.22f));
+                    drawCenteredText(canvas, "\u5909\u63db", cx, cy, size,
                             Util.withAlpha(textColor, 235));
-                } else {
+                } else if (japanese12Key() || japaneseNumber) {
                     drawSpaceIcon(canvas, rect, textColor);
+                } else {
+                    float size = Math.max(dp(12), Math.min(dp(20), rect.height() * 0.22f));
+                    drawCenteredText(canvas, "\u65e5\u672c\u8a9e", cx, cy, size,
+                            Util.withAlpha(textColor, 230));
                 }
             } else {
                 drawCenteredText(canvas, key.displayLabel(), cx, cy, dp(12),
@@ -373,11 +420,20 @@ public class KeyboardView extends View {
             return;
         }
         if (key.type == Key.TYPE_DAKUTEN) {
-            drawDakutenContent(canvas, key, rect, textColor);
+            drawDakutenContent(canvas, rect, textColor);
             return;
         }
         if (key.type == Key.TYPE_JP_PUNCT) {
             drawJapanesePunctContent(canvas, rect, textColor);
+            return;
+        }
+        if (key.type == Key.TYPE_SYMBOLS && japanese12Key()) {
+            drawJapaneseSymbolsContent(canvas, rect, textColor);
+            return;
+        }
+        if (key.type == Key.TYPE_LAYOUT_TOGGLE
+                && language != null && language.layout == Language.LAYOUT_JAPANESE) {
+            drawJapaneseLayoutToggleContent(canvas, rect, textColor);
             return;
         }
         if (key.type == Key.TYPE_CHAR && key.flick && key.longPress != null
@@ -385,36 +441,53 @@ public class KeyboardView extends View {
             if (kanaHints) {
                 drawFlickKanaContent(canvas, key, rect, textColor);
             } else {
-                float size = dp(Math.min(34, Math.max(24, keyTextSize + 5)));
+                float size = Math.max(rect.height() * 0.42f, dp(keyTextSize));
+                size = Math.min(size, dp(40));
                 drawCenteredText(canvas, key.longPress[0], cx, cy, size, textColor);
             }
             return;
         }
-        if (key.type == Key.TYPE_CHAR || key.type == Key.TYPE_COMMA || key.type == Key.TYPE_PERIOD) {
+        if (key.type == Key.TYPE_CHAR && key.subLabel != null && key.subLabel.length() > 0) {
+            float big = Math.max(dp(16), rect.height() * 0.40f);
+            drawCenteredText(canvas, key.displayLabel(), cx,
+                    rect.top + rect.height() * 0.38f, big, Util.withAlpha(textColor, 240));
+            float smallSize = Math.max(dp(7), rect.height() * 0.165f);
+            drawCenteredText(canvas, key.subLabel, cx,
+                    rect.top + rect.height() * 0.73f, smallSize,
+                    Util.withAlpha(textColor, 155));
+            return;
+        }
+        if (key.type == Key.TYPE_CHAR || key.type == Key.TYPE_COMMA
+                || key.type == Key.TYPE_PERIOD) {
             String label = key.displayLabel();
-            float size = label.length() > 1 ? dp(Math.max(12, keyTextSize - 5)) : dp(keyTextSize);
+            float size;
+            if (label.length() > 1) {
+                size = Math.max(dp(11), Math.min(dp(20), rect.height() * 0.28f));
+            } else {
+                size = Math.max(rect.height() * 0.24f, Math.min(dp(30), dp(keyTextSize)));
+            }
             drawCenteredText(canvas, label, cx, cy, size, textColor);
             return;
         }
-        if (key.type == Key.TYPE_SMALL_KANA || key.type == Key.TYPE_LAYOUT_TOGGLE) {
+        if (key.type == Key.TYPE_SMALL_KANA) {
             drawCenteredText(canvas, key.displayLabel(), cx, cy,
-                    dp(Math.max(12, keyTextSize - 5)), textColor);
+                    Math.max(dp(12), rect.height() * 0.25f), textColor);
             return;
         }
-        drawCenteredText(canvas, key.displayLabel(), cx, cy,
-                dp(Math.max(11, keyTextSize - 8)), textColor);
+        float defaultSize = Math.max(dp(11), Math.min(dp(22), rect.height() * 0.25f));
+        drawCenteredText(canvas, key.displayLabel(), cx, cy, defaultSize, textColor);
     }
 
     private void drawSpaceIcon(Canvas canvas, RectF rect, int textColor) {
         float cx = rect.centerX();
         float cy = rect.centerY() + dp(2);
-        float half = Math.min(dp(11), rect.width() * 0.22f);
-        float tick = dp(4.5f);
+        float half = Math.min(dp(9), rect.width() * 0.18f);
+        float tick = Math.min(dp(4.5f), rect.height() * 0.085f);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(dp(1.8f));
+        paint.setStrokeWidth(Math.max(dp(1.5f), dp(1.7f)));
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setColor(Util.withAlpha(textColor, 205));
+        paint.setColor(Util.withAlpha(textColor, 190));
         android.graphics.Path path = new android.graphics.Path();
         path.moveTo(cx - half, cy - tick);
         path.lineTo(cx - half, cy);
@@ -426,7 +499,7 @@ public class KeyboardView extends View {
     private void drawCursorArrow(Canvas canvas, float cx, float cy, boolean left, int color) {
         float s = dp(7);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Util.withAlpha(color, 215));
+        paint.setColor(Util.withAlpha(color, 220));
         android.graphics.Path path = new android.graphics.Path();
         if (left) {
             path.moveTo(cx - s, cy);
@@ -441,37 +514,118 @@ public class KeyboardView extends View {
         canvas.drawPath(path, paint);
     }
 
-    private void drawDakutenContent(Canvas canvas, Key key, RectF rect, int textColor) {
+    private void drawDakutenContent(Canvas canvas, RectF rect, int textColor) {
+        float w = rect.width();
+        float h = rect.height();
         float cx = rect.centerX();
-        float topY = rect.top + rect.height() * 0.34f;
-        float markSize = dp(Math.max(14, Math.min(22, keyTextSize - 2)));
-        drawCenteredText(canvas, "\u309b", cx - rect.width() * 0.17f, topY, markSize,
-                Util.withAlpha(textColor, 225));
-        drawCenteredText(canvas, "\u309c", cx + rect.width() * 0.17f, topY, markSize,
-                Util.withAlpha(textColor, 225));
-        drawCenteredText(canvas, "\u5927\u21c4\u5c0f", cx,
-                rect.top + rect.height() * 0.72f, dp(8.5f),
-                Util.withAlpha(textColor, 190));
+        float box = Math.min(h * 0.26f, w * 0.24f);
+        float boxCy = rect.top + h * 0.40f;
+        float offset = w * 0.145f;
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(dp(1), h * 0.018f));
+        paint.setColor(Util.withAlpha(textColor, 85));
+        RectF leftBox = new RectF(cx - offset - box / 2f, boxCy - box / 2f,
+                cx - offset + box / 2f, boxCy + box / 2f);
+        RectF rightBox = new RectF(cx + offset - box / 2f, boxCy - box / 2f,
+                cx + offset + box / 2f, boxCy + box / 2f);
+        canvas.drawRoundRect(leftBox, dp(2), dp(2), paint);
+        canvas.drawRoundRect(rightBox, dp(2), dp(2), paint);
+        float markSize = Math.min(h * 0.32f, box * 1.35f);
+        int markColor = Util.withAlpha(textColor, 245);
+        drawCenteredText(canvas, "\u309b", leftBox.right - box * 0.16f,
+                leftBox.top - box * 0.02f, markSize, markColor);
+        drawCenteredText(canvas, "\u309c", rightBox.right - box * 0.16f,
+                rightBox.top - box * 0.02f, markSize, markColor);
+        float labelSize = Math.max(dp(9), h * 0.17f);
+        drawCenteredText(canvas, "\u5927\u21c4\u5c0f", cx, rect.top + h * 0.77f,
+                labelSize, Util.withAlpha(textColor, 200));
     }
 
     private void drawJapanesePunctContent(Canvas canvas, RectF rect, int textColor) {
-        float left = rect.left + rect.width() * 0.32f;
-        float right = rect.left + rect.width() * 0.68f;
-        float top = rect.top + rect.height() * 0.34f;
-        float bottom = rect.top + rect.height() * 0.68f;
-        float size = dp(Math.max(10, Math.min(14, keyTextSize - 8)));
-        int color = Util.withAlpha(textColor, 210);
-        drawCenteredText(canvas, "\u3001", left, bottom, size, color);
-        drawCenteredText(canvas, "\u3002", left, top, size, color);
-        drawCenteredText(canvas, "?", right, top, size, color);
-        drawCenteredText(canvas, "!", right, bottom, size, color);
+        float w = rect.width();
+        float h = rect.height();
+        float cx = rect.centerX();
+        int primary = Util.withAlpha(textColor, 235);
+        int boxColor = Util.withAlpha(textColor, 85);
+        float bigSize = Math.max(dp(13), h * 0.34f);
+        drawCenteredText(canvas, "?", cx + w * 0.01f, rect.top + h * 0.25f, bigSize, primary);
+        float midY = rect.top + h * 0.56f;
+        float box = Math.min(h * 0.20f, w * 0.19f);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(dp(1), h * 0.016f));
+        paint.setColor(boxColor);
+        RectF b1 = new RectF(cx - w * 0.26f, midY - box / 2f,
+                cx - w * 0.26f + box, midY + box / 2f);
+        RectF b2 = new RectF(cx - w * 0.02f, midY - box / 2f,
+                cx - w * 0.02f + box, midY + box / 2f);
+        canvas.drawRoundRect(b1, dp(1.5f), dp(1.5f), paint);
+        canvas.drawRoundRect(b2, dp(1.5f), dp(1.5f), paint);
+        float smallSize = Math.max(dp(11), h * 0.24f);
+        drawCenteredText(canvas, "\u3002", b1.left + box * 0.18f, b1.bottom - box * 0.05f,
+                smallSize, primary);
+        drawCenteredText(canvas, "\u3001", b2.left + box * 0.18f, b2.bottom - box * 0.05f,
+                smallSize, primary);
+        drawCenteredText(canvas, "!", cx + w * 0.28f, midY, bigSize * 0.95f, primary);
+        float dotsSize = Math.max(dp(10), h * 0.20f);
+        drawCenteredText(canvas, "\u2026", cx + w * 0.01f, rect.top + h * 0.82f, dotsSize,
+                primary);
+    }
+
+    private void drawJapaneseSymbolsContent(Canvas canvas, RectF rect, int textColor) {
+        float w = rect.width();
+        float h = rect.height();
+        float cy = rect.centerY();
+        float r = Math.min(h * 0.16f, w * 0.15f);
+        float scx = rect.centerX() - w * 0.17f;
+        int color = Util.withAlpha(textColor, 225);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(dp(1.5f), h * 0.026f));
+        paint.setColor(color);
+        canvas.drawCircle(scx, cy, r, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(color);
+        canvas.drawCircle(scx - r * 0.36f, cy - r * 0.22f, r * 0.14f, paint);
+        canvas.drawCircle(scx + r * 0.36f, cy - r * 0.22f, r * 0.14f, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        RectF mouth = new RectF(scx - r * 0.48f, cy - r * 0.12f,
+                scx + r * 0.48f, cy + r * 0.62f);
+        canvas.drawArc(mouth, 20f, 140f, false, paint);
+        drawCenteredText(canvas, "\u8a18", rect.centerX() + w * 0.17f, cy, h * 0.36f,
+                color);
+    }
+
+    private void drawJapaneseLayoutToggleContent(Canvas canvas, RectF rect, int textColor) {
+        float h = rect.height();
+        float s1 = Math.min(h * 0.42f, dp(32));
+        float s2 = s1 * 0.80f;
+        boolean hiraganaMode = !japaneseQwerty && !japaneseNumber;
+        String a = "\u3042";
+        String b = "a1";
+        textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
+                android.graphics.Typeface.NORMAL));
+        textPaint.setTextAlign(Paint.Align.LEFT);
+        textPaint.setTextSize(s1);
+        float w1 = textPaint.measureText(a);
+        textPaint.setTextSize(s2);
+        float w2 = textPaint.measureText(b);
+        float gap = Math.max(dp(1), rect.width() * 0.02f);
+        float total = w1 + w2 + gap;
+        float x = rect.centerX() - total / 2f;
+        textPaint.setTextSize(s1);
+        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        float baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f;
+        textPaint.setColor(Util.withAlpha(textColor, hiraganaMode ? 230 : 130));
+        canvas.drawText(a, x, baseline, textPaint);
+        textPaint.setTextSize(s2);
+        textPaint.setColor(Util.withAlpha(textColor, hiraganaMode ? 115 : 95));
+        canvas.drawText(b, x + w1 + gap, baseline, textPaint);
     }
 
     private void drawFlickKanaContent(Canvas canvas, Key key, RectF rect, int textColor) {
         String[] kana = key.longPress;
         float cx = rect.centerX();
         float baseCy = rect.top + rect.height() * 0.40f;
-        float baseSize = dp(Math.max(18, keyTextSize));
+        float baseSize = Math.max(rect.height() * 0.34f, dp(keyTextSize));
         drawCenteredText(canvas, kana[0], cx, baseCy, baseSize, textColor);
 
         int count = Math.min(5, kana.length - 1);
@@ -571,7 +725,7 @@ public class KeyboardView extends View {
         float dy = event.getY() - downY;
         if (pressedKey.key.flick && pressedKey.key.longPress != null
                 && pressedKey.key.longPress.length >= 5 && !alternativeMode && !cursorDrag) {
-            float flickThreshold = dp(18);
+            float flickThreshold = dp(Prefs.getJapaneseFlickSensitivity(getContext()));
             int direction = 0;
             if (dx * dx + dy * dy > flickThreshold * flickThreshold) {
                 if (Math.abs(dx) > Math.abs(dy)) {
@@ -705,6 +859,14 @@ public class KeyboardView extends View {
         if (key.flick) {
             return;
         }
+        if (dynamicDakutenKey(key)) {
+            longPressTriggered = true;
+            feedback();
+            if (listener != null) {
+                listener.onSmallKana();
+            }
+            return;
+        }
         if (key.type == Key.TYPE_DAKUTEN) {
             longPressTriggered = true;
             feedback();
@@ -770,7 +932,14 @@ public class KeyboardView extends View {
                 listener.onMode(KeyboardLayout.MODE_LETTERS);
                 break;
             case Key.TYPE_LANG:
-                listener.onLanguage();
+                if (dynamicDakutenKey(key)) {
+                    listener.onDakuten();
+                } else {
+                    listener.onLanguage();
+                }
+                break;
+            case Key.TYPE_UNDO:
+                listener.onUndo();
                 break;
             case Key.TYPE_EMOJI:
                 listener.onEmoji();

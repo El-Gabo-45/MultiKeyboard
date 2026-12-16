@@ -24,9 +24,11 @@ public class Key {
     public static final int TYPE_CURSOR_LEFT = 18;
     public static final int TYPE_CURSOR_RIGHT = 19;
     public static final int TYPE_JP_PUNCT = 20;
+    public static final int TYPE_UNDO = 21;
 
     public final int type;
     public String label;
+    public String subLabel;
     public String output;
     public String base;
     public float weight;
@@ -62,6 +64,11 @@ public class Key {
 
     public Key withFlick(boolean flick) {
         this.flick = flick;
+        return this;
+    }
+
+    public Key withSubLabel(String subLabel) {
+        this.subLabel = subLabel;
         return this;
     }
 
