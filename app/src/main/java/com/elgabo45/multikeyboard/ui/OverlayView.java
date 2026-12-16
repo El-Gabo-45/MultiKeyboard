@@ -26,6 +26,7 @@ public class OverlayView extends View {
     private int selectedAlternative = -1;
     private final RectF alternativesRect = new RectF();
     private float alternativeItemWidth;
+    private float alternativeTextSize;
     private int alternativeCount;
 
     public OverlayView(Context context) {
@@ -74,17 +75,20 @@ public class OverlayView extends View {
         alternativesVisible = true;
         selectedAlternative = 0;
 
-        textPaint.setTextSize(dp(23));
+        alternativeTextSize = dp(23);
+        textPaint.setTextSize(alternativeTextSize);
         float itemWidth = dp(38);
         for (String value : values) {
             itemWidth = Math.max(itemWidth, textPaint.measureText(value) + dp(18));
         }
         alternativeItemWidth = itemWidth;
         float total = itemWidth * values.length;
-        float maxWidth = getWidth() - dp(8);
+        float maxWidth = Math.max(dp(120), getWidth() - dp(8));
         if (total > maxWidth) {
             alternativeItemWidth = maxWidth / values.length;
             total = maxWidth;
+            alternativeTextSize = Math.max(dp(13),
+                    Math.min(dp(23), alternativeItemWidth * 0.72f));
         }
         float height = dp(52);
         float left = keyRect.centerX() - total / 2f;
@@ -184,7 +188,7 @@ public class OverlayView extends View {
         canvas.drawRoundRect(alternativesRect, dp(12), dp(12), paint);
 
         textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setTextSize(dp(23));
+        textPaint.setTextSize(alternativeTextSize > 0 ? alternativeTextSize : dp(23));
         for (int i = 0; i < alternativeCount; i++) {
             float left = alternativesRect.left + i * alternativeItemWidth;
             RectF item = new RectF(left, alternativesRect.top,

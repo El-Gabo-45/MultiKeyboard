@@ -8,7 +8,6 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.InputType;
-import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -56,7 +55,7 @@ public class MultiKeyboardService extends InputMethodService
     private static final int UNDO_LIMIT = 30;
     private static final int UNDO_TEXT_WINDOW = 600;
     private static final int CANDIDATE_MAX = 48;
-    private static final int SUGGESTION_MAX = 5;
+    private static final int SUGGESTION_MAX = 18;
 
     private SuggestionEngine engine;
     private Theme theme;
@@ -618,6 +617,7 @@ public class MultiKeyboardService extends InputMethodService
         if (display.length() > 0) {
             ic.setComposingText(display, 1);
         } else {
+            ic.setComposingText("", 1);
             ic.finishComposingText();
         }
     }
@@ -923,7 +923,13 @@ public class MultiKeyboardService extends InputMethodService
         }
         if (isKorean()) {
             if (composer.backspace()) {
-                ic.setComposingText(koreanWord + composer.currentText(), 1);
+                String composing = koreanWord + composer.currentText();
+                if (composing.length() > 0) {
+                    ic.setComposingText(composing, 1);
+                } else {
+                    ic.setComposingText("", 1);
+                    ic.finishComposingText();
+                }
                 updateSuggestions();
                 return;
             }
@@ -932,6 +938,7 @@ public class MultiKeyboardService extends InputMethodService
                 if (koreanWord.length() > 0) {
                     ic.setComposingText(koreanWord, 1);
                 } else {
+                    ic.setComposingText("", 1);
                     ic.finishComposingText();
                 }
                 updateSuggestions();
@@ -946,6 +953,7 @@ public class MultiKeyboardService extends InputMethodService
             if (currentWord.length() > 0) {
                 ic.setComposingText(currentWord, 1);
             } else {
+                ic.setComposingText("", 1);
                 ic.finishComposingText();
             }
             updateSuggestions();
@@ -1259,6 +1267,8 @@ public class MultiKeyboardService extends InputMethodService
         candidateExpanded = true;
         candidatePanel.setData(reading, all);
         candidatePanel.setVisibility(View.VISIBLE);
+        suggestionBar.setSuggestions(all);
+        suggestionBar.setExpandable(true);
         suggestionBar.setExpanded(true);
     }
 
@@ -1346,11 +1356,9 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         CharSequence selected = ic.getSelectedText(0);
-        Log.d("KBTEST", "onCopy selected=" + selected);
         if (selected == null || selected.length() == 0) {
             ic.performContextMenuAction(android.R.id.copy);
             String fallback = readSystemClipboard();
-            Log.d("KBTEST", "onCopy fallback clipboard=" + fallback);
             if (fallback.length() == 0) {
                 Toast.makeText(this, R.string.edit_nothing_selected, Toast.LENGTH_SHORT).show();
                 return;
@@ -1604,9 +1612,7 @@ public class MultiKeyboardService extends InputMethodService
             }
             japaneseCandidates.clear();
             japaneseCandidates.addAll(all);
-            List<String> strip = new ArrayList<String>(
-                    all.subList(0, Math.min(SUGGESTION_MAX, all.size())));
-            suggestionBar.setSuggestions(strip);
+            suggestionBar.setSuggestions(all);
             suggestionBar.setExpandable(true);
             suggestionBar.setExpanded(candidateExpanded);
             if (candidateExpanded) {

@@ -52,6 +52,16 @@ under the same CC BY-SA 4.0 licence, as required by its ShareAlike condition.
 Reading frequency weights are additionally informed by the Japanese list from
 FrequencyWords (MIT, credited above).
 
+
+Statistical next-word model
+---------------------------
+The bundled next-word assets (app/src/main/assets/ngram/*.txt) are derived
+statistics generated from sentences of the Tatoeba Project
+(https://tatoeba.org), licensed under Creative Commons Attribution 2.0 France
+(CC BY 2.0 FR), https://creativecommons.org/licenses/by/2.0/fr/.
+Only aggregated word-transition frequencies are stored; no sentence text is
+included in the application.
+
 The remainder of this project is licensed under the GNU General Public
 License, version 3.0 (GPLv3); see LICENSE. Third-party components remain
 under their respective licenses listed above.

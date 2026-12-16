@@ -611,30 +611,37 @@ public class KeyboardView extends View {
 
     private void drawJapaneseLayoutToggleContent(Canvas canvas, RectF rect, int textColor) {
         float h = rect.height();
-        float s1 = Math.min(h * 0.42f, dp(32));
-        float s2 = s1 * 0.80f;
-        boolean hiraganaMode = !japaneseQwerty && !japaneseNumber;
-        String a = "\u3042";
-        String b = "a1";
+        float activeSize = Math.min(h * 0.44f, dp(33));
+        float inactiveSize = activeSize * 0.76f;
+        // Highlight the active layout: あ = 12-key, a = QWERTY, 1 = number pad.
+        int active = japaneseNumber ? 2 : (japaneseQwerty ? 1 : 0);
+        String[] labels = {"\u3042", "a", "1"};
+        float gap = Math.max(dp(1), rect.width() * 0.025f);
+        float[] widths = new float[labels.length];
+        float total = gap * (labels.length - 1);
+        textPaint.setTextAlign(Paint.Align.LEFT);
+        for (int i = 0; i < labels.length; i++) {
+            textPaint.setTextSize(i == active ? activeSize : inactiveSize);
+            widths[i] = textPaint.measureText(labels[i]);
+            total += widths[i];
+        }
+        float x = rect.centerX() - total / 2f;
+        int primaryA = theme != null && theme.dark ? 0xFFECEDEE : textColor;
+        int activeColor = theme != null ? theme.accent : primaryA;
+        for (int i = 0; i < labels.length; i++) {
+            float size = i == active ? activeSize : inactiveSize;
+            textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
+                    i == active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
+            textPaint.setTextSize(size);
+            textPaint.setColor(i == active ? Util.withAlpha(activeColor, 255)
+                    : Util.withAlpha(primaryA, 105));
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            float baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(labels[i], x, baseline, textPaint);
+            x += widths[i] + gap;
+        }
         textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
                 android.graphics.Typeface.NORMAL));
-        textPaint.setTextAlign(Paint.Align.LEFT);
-        textPaint.setTextSize(s1);
-        float w1 = textPaint.measureText(a);
-        textPaint.setTextSize(s2);
-        float w2 = textPaint.measureText(b);
-        float gap = Math.max(dp(1), rect.width() * 0.02f);
-        float total = w1 + w2 + gap;
-        float x = rect.centerX() - total / 2f;
-        textPaint.setTextSize(s1);
-        Paint.FontMetrics fm = textPaint.getFontMetrics();
-        float baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f;
-        int primaryA = theme != null && theme.dark ? 0xFFECEDEE : textColor;
-        textPaint.setColor(Util.withAlpha(primaryA, 255));
-        canvas.drawText(a, x, baseline, textPaint);
-        textPaint.setTextSize(s2);
-        textPaint.setColor(Util.withAlpha(primaryA, 150));
-        canvas.drawText(b, x + w1 + gap, baseline, textPaint);
     }
 
     private void drawFlickKanaContent(Canvas canvas, Key key, RectF rect, int textColor) {
@@ -872,9 +879,6 @@ public class KeyboardView extends View {
             return;
         }
         Key key = pressedKey.key;
-        if (key.flick) {
-            return;
-        }
         if (dynamicDakutenKey(key)) {
             longPressTriggered = true;
             feedback();
@@ -894,6 +898,7 @@ public class KeyboardView extends View {
         if (key.longPress != null && key.longPress.length > 0 && overlay != null) {
             alternativeMode = true;
             longPressTriggered = true;
+            feedback();
             showAlternatives();
             return;
         }

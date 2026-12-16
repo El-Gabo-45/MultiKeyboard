@@ -7,7 +7,10 @@ import android.graphics.RectF;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
+import android.widget.Scroller;
 
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Util;
@@ -38,7 +41,7 @@ public class SuggestionBar extends View {
         void onExpandCandidates();
     }
 
-    private static final int MAX_SUGGESTIONS = 5;
+    private static final int MAX_SUGGESTIONS = 64;
     private static final int TARGET_NONE = -1;
     private static final int TARGET_MENU = 100;
     private static final int TARGET_EMOJI = 101;
@@ -61,24 +64,34 @@ public class SuggestionBar extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final float density;
+    private final float touchSlop;
+    private final Scroller scroller;
+    private VelocityTracker velocityTracker;
     private Theme theme;
     private Listener listener;
     private final List<String> suggestions = new ArrayList<String>();
-    private final RectF[] suggestionRects = new RectF[MAX_SUGGESTIONS];
+    private final List<RectF> suggestionRects = new ArrayList<RectF>();
     private final RectF[] toolbarRects = new RectF[TOOLBAR_ICONS.length];
     private final RectF menuRect = new RectF();
     private final RectF actionRect = new RectF();
     private final RectF expandRect = new RectF();
+    private final RectF suggestionViewport = new RectF();
     private boolean expandable;
     private boolean expanded;
     private int pressedTarget = TARGET_NONE;
+    private int stripScrollX;
+    private int maxScrollX;
+    private int startScrollX;
+    private float downX;
+    private float downY;
+    private float lastTouchX;
+    private boolean dragging;
 
     public SuggestionBar(Context context) {
         super(context);
         density = context.getResources().getDisplayMetrics().density;
-        for (int i = 0; i < suggestionRects.length; i++) {
-            suggestionRects[i] = new RectF();
-        }
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        scroller = new Scroller(context);
         for (int i = 0; i < toolbarRects.length; i++) {
             toolbarRects[i] = new RectF();
         }
@@ -108,6 +121,12 @@ public class SuggestionBar extends View {
             expandable = false;
             expanded = false;
         }
+        stripScrollX = 0;
+        if (scroller != null) {
+            scroller.forceFinished(true);
+        }
+        dragging = false;
+        recycleVelocityTracker();
         if (getWidth() > 0 && getHeight() > 0) {
             layoutRects(getWidth(), getHeight());
         }
@@ -161,7 +180,10 @@ public class SuggestionBar extends View {
 
     private void layoutRects(int w, int h) {
         clearRects();
+        suggestionRects.clear();
+        maxScrollX = 0;
         if (suggestions.isEmpty()) {
+            suggestionViewport.setEmpty();
             float cell = w / (float) TOOLBAR_ICONS.length;
             for (int i = 0; i < toolbarRects.length; i++) {
                 toolbarRects[i].set(i * cell, 0, (i + 1) * cell, h);
@@ -181,11 +203,32 @@ public class SuggestionBar extends View {
         float start = menuRect.right + dp(2);
         float end = (expandArrow ? expandRect.left : actionRect.left) - dp(2);
         float available = Math.max(0, end - start);
-        int count = suggestions.size();
+        suggestionViewport.set(start, 0, Math.max(start, end), h);
+
+        final int count = suggestions.size();
+        textPaint.setTextSize(dp(15));
+        float[] widths = new float[count];
+        float contentWidth = 0;
         for (int i = 0; i < count; i++) {
-            float left = start + available * i / count;
-            float right = start + available * (i + 1) / count;
-            suggestionRects[i].set(left, dp(2), right, h - dp(2));
+            float natural = textPaint.measureText(suggestions.get(i)) + dp(30);
+            widths[i] = Math.max(dp(60), natural);
+            contentWidth += widths[i];
+        }
+        boolean fits = contentWidth <= available || available <= 0;
+        float x = start;
+        for (int i = 0; i < count; i++) {
+            float width = fits ? available / count : widths[i];
+            RectF rect = new RectF();
+            rect.set(x, dp(2), x + width, h - dp(2));
+            suggestionRects.add(rect);
+            x += width;
+        }
+        if (fits) {
+            maxScrollX = 0;
+            stripScrollX = 0;
+        } else {
+            maxScrollX = Math.max(0, Math.round(contentWidth - available));
+            stripScrollX = Util.clamp(stripScrollX, 0, maxScrollX);
         }
     }
 
@@ -193,11 +236,38 @@ public class SuggestionBar extends View {
         menuRect.setEmpty();
         actionRect.setEmpty();
         expandRect.setEmpty();
-        for (int i = 0; i < suggestionRects.length; i++) {
-            suggestionRects[i].setEmpty();
-        }
+        suggestionViewport.setEmpty();
         for (int i = 0; i < toolbarRects.length; i++) {
             toolbarRects[i].setEmpty();
+        }
+    }
+
+    private void recycleVelocityTracker() {
+        if (velocityTracker != null) {
+            velocityTracker.recycle();
+            velocityTracker = null;
+        }
+    }
+
+    private void updateStripScroll(int value) {
+        int clamped = Util.clamp(value, 0, maxScrollX);
+        if (clamped != stripScrollX) {
+            stripScrollX = clamped;
+            invalidate();
+        }
+    }
+
+    @Override
+    public void computeScroll() {
+        if (scroller.computeScrollOffset()) {
+            int next = Util.clamp(scroller.getCurrX(), 0, maxScrollX);
+            if (next != stripScrollX) {
+                stripScrollX = next;
+                invalidate();
+            }
+            if (!scroller.isFinished()) {
+                postInvalidateOnAnimation();
+            }
         }
     }
 
@@ -236,9 +306,14 @@ public class SuggestionBar extends View {
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setFakeBoldText(false);
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
-        for (int i = 0; i < suggestions.size(); i++) {
-            RectF rect = suggestionRects[i];
-            if (rect.isEmpty()) {
+        canvas.save();
+        canvas.clipRect(suggestionViewport);
+        canvas.translate(-stripScrollX, 0);
+        int firstVisible = stripScrollX + (int) suggestionViewport.left;
+        int lastVisible = stripScrollX + (int) suggestionViewport.right;
+        for (int i = 0; i < suggestionRects.size(); i++) {
+            RectF rect = suggestionRects.get(i);
+            if (rect.right < firstVisible || rect.left > lastVisible) {
                 continue;
             }
             if (pressedTarget == i) {
@@ -251,9 +326,32 @@ public class SuggestionBar extends View {
                         rect.bottom - dp(8), paint);
             }
             String text = TextUtils.ellipsize(suggestions.get(i), textPaint,
-                    Math.max(0, rect.width() - dp(10)), TextUtils.TruncateAt.END).toString();
+                    Math.max(0, rect.width() - dp(18)), TextUtils.TruncateAt.END).toString();
             float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
             canvas.drawText(text, rect.centerX(), baseline, textPaint);
+        }
+        canvas.restore();
+
+        // Slim horizontal scrollbar when more suggestions than fit are available.
+        if (maxScrollX > 0) {
+            float trackLeft = suggestionViewport.left + dp(6);
+            float trackRight = suggestionViewport.right - dp(6);
+            float trackWidth = Math.max(0, trackRight - trackLeft);
+            if (trackWidth > 0) {
+                float viewportWidth = Math.max(0, suggestionViewport.width());
+                float totalWidth = viewportWidth + maxScrollX;
+                float thumbWidth = Math.max(dp(22), trackWidth * viewportWidth / totalWidth);
+                thumbWidth = Math.min(trackWidth, thumbWidth);
+                float fraction = maxScrollX > 0 ? (float) stripScrollX / (float) maxScrollX : 0f;
+                float thumbLeft = trackLeft + (trackWidth - thumbWidth) * fraction;
+                float y = getHeight() - dp(3);
+                paint.setColor(Util.withAlpha(theme.dark ? 0xFFFFFFFF : theme.barText, 45));
+                canvas.drawRoundRect(new RectF(trackLeft, y, trackRight, y + dp(2)),
+                        dp(1), dp(1), paint);
+                paint.setColor(Util.withAlpha(theme.accent, 190));
+                canvas.drawRoundRect(new RectF(thumbLeft, y, thumbLeft + thumbWidth, y + dp(2)),
+                        dp(1), dp(1), paint);
+            }
         }
     }
 
@@ -275,27 +373,92 @@ public class SuggestionBar extends View {
     public boolean onTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                pressedTarget = findTarget(event.getX(), event.getY());
-                invalidate();
-                return pressedTarget != TARGET_NONE;
-            case MotionEvent.ACTION_MOVE:
-                int target = findTarget(event.getX(), event.getY());
-                if (target != pressedTarget) {
-                    pressedTarget = target;
+                if (scroller != null) {
+                    scroller.forceFinished(true);
+                }
+                downX = event.getX();
+                downY = event.getY();
+                lastTouchX = downX;
+                startScrollX = stripScrollX;
+                dragging = false;
+                if (velocityTracker == null) {
+                    velocityTracker = VelocityTracker.obtain();
+                } else {
+                    velocityTracker.clear();
+                }
+                velocityTracker.addMovement(event);
+                pressedTarget = findTarget(downX, downY);
+                boolean inScrollableStrip = !suggestions.isEmpty() && maxScrollX > 0
+                        && suggestionViewport.contains(downX, downY);
+                if (pressedTarget == TARGET_NONE && !inScrollableStrip) {
                     invalidate();
+                    return false;
+                }
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (velocityTracker != null) {
+                    velocityTracker.addMovement(event);
+                }
+                if (!suggestions.isEmpty() && !menuRect.contains(downX, downY)
+                        && !actionRect.contains(downX, downY)
+                        && !expandRect.contains(downX, downY)) {
+                    float dx = event.getX() - downX;
+                    float dy = event.getY() - downY;
+                    if (!dragging && maxScrollX > 0 && Math.abs(dx) > touchSlop
+                            && Math.abs(dx) > Math.abs(dy)) {
+                        dragging = true;
+                        pressedTarget = TARGET_NONE;
+                        lastTouchX = event.getX();
+                        invalidate();
+                        return true;
+                    }
+                    if (dragging) {
+                        float delta = lastTouchX - event.getX();
+                        lastTouchX = event.getX();
+                        updateStripScroll(stripScrollX + Math.round(delta));
+                        return true;
+                    }
+                }
+                if (!dragging) {
+                    int target = findTarget(event.getX(), event.getY());
+                    if (target != pressedTarget) {
+                        pressedTarget = target;
+                        invalidate();
+                    }
                 }
                 return true;
             case MotionEvent.ACTION_UP:
+                if (dragging) {
+                    int velocityX = 0;
+                    if (velocityTracker != null) {
+                        velocityTracker.computeCurrentVelocity(1000);
+                        velocityX = Math.round(velocityTracker.getXVelocity());
+                    }
+                    dragging = false;
+                    pressedTarget = TARGET_NONE;
+                    if (maxScrollX > 0 && Math.abs(velocityX) > dp(80)) {
+                        scroller.fling(stripScrollX, 0, -velocityX, 0, 0, maxScrollX, 0, 0);
+                        postInvalidateOnAnimation();
+                    }
+                    invalidate();
+                    recycleVelocityTracker();
+                    return true;
+                }
                 int upTarget = findTarget(event.getX(), event.getY());
                 if (upTarget == pressedTarget) {
                     dispatch(upTarget);
                 }
                 pressedTarget = TARGET_NONE;
+                dragging = false;
                 invalidate();
+                recycleVelocityTracker();
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 pressedTarget = TARGET_NONE;
+                dragging = false;
                 invalidate();
+                recycleVelocityTracker();
                 return true;
             default:
                 return super.onTouchEvent(event);
@@ -345,9 +508,12 @@ public class SuggestionBar extends View {
         if (!expandable && actionRect.contains(x, y)) {
             return TARGET_EMOJI;
         }
-        for (int i = 0; i < suggestions.size(); i++) {
-            if (suggestionRects[i].contains(x, y)) {
-                return i;
+        if (suggestionViewport.contains(x, y)) {
+            float contentX = x + stripScrollX;
+            for (int i = 0; i < suggestionRects.size(); i++) {
+                if (suggestionRects.get(i).contains(contentX, y)) {
+                    return i;
+                }
             }
         }
         return TARGET_NONE;

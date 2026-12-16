@@ -113,34 +113,100 @@ public final class Language {
     private static final Map<Character, String> HANGUL = new HashMap<Character, String>();
 
     static {
-        put(LATIN_LOWER, LATIN_UPPER, 'a', "áàâäãåā");
-        put(LATIN_LOWER, LATIN_UPPER, 'c', "çćč");
-        put(LATIN_LOWER, LATIN_UPPER, 'e', "éèêëē");
-        put(LATIN_LOWER, LATIN_UPPER, 'i', "íìîïī");
-        put(LATIN_LOWER, LATIN_UPPER, 'n', "ñń");
-        put(LATIN_LOWER, LATIN_UPPER, 'o', "óòôöõōø");
-        put(LATIN_LOWER, LATIN_UPPER, 's', "śšş");
-        put(LATIN_LOWER, LATIN_UPPER, 'u', "úùûüū");
-        put(LATIN_LOWER, LATIN_UPPER, 'y', "ýÿ");
-        put(LATIN_LOWER, LATIN_UPPER, 'z', "źżž");
-        put(LATIN_LOWER, LATIN_UPPER, 'g', "ğ");
-        put(LATIN_LOWER, LATIN_UPPER, 'l', "ł");
+        // Comprehensive Latin-international style long-press sets. Every
+        // letter has useful diacritics and/or symbols, including letters that
+        // have no accent in the base layout (b, d, f, j, k, m, q, v, x...).
+        put(LATIN_LOWER, LATIN_UPPER, 'a', "áàâäãåāăą@");
+        put(LATIN_LOWER, LATIN_UPPER, 'b', "ƀþß฿♭");
+        put(LATIN_LOWER, LATIN_UPPER, 'c', "çćčĉċ©¢€");
+        put(LATIN_LOWER, LATIN_UPPER, 'd', "ďđðɖḍ");
+        put(LATIN_LOWER, LATIN_UPPER, 'e', "éèêëēėęě€ɛ");
+        put(LATIN_LOWER, LATIN_UPPER, 'f', "ƒ₣₹♭");
+        put(LATIN_LOWER, LATIN_UPPER, 'g', "ğĝġģǧ₲");
+        put(LATIN_LOWER, LATIN_UPPER, 'h', "ĥħℌ♡");
+        put(LATIN_LOWER, LATIN_UPPER, 'i', "íìîïīįı¡");
+        put(LATIN_LOWER, LATIN_UPPER, 'j', "ĵǰʝ♪");
+        put(LATIN_LOWER, LATIN_UPPER, 'k', "ķḱḳ₭κ");
+        put(LATIN_LOWER, LATIN_UPPER, 'l', "łĺļľḷ£");
+        put(LATIN_LOWER, LATIN_UPPER, 'm', "ḿṁṃɱ₥");
+        put(LATIN_LOWER, LATIN_UPPER, 'n', "ñńňņṅṇŋ№");
+        put(LATIN_LOWER, LATIN_UPPER, 'o', "óòôöõøōőœº°");
+        put(LATIN_LOWER, LATIN_UPPER, 'p', "ṕṗþ¶₱π");
+        put(LATIN_LOWER, LATIN_UPPER, 'q', "ʠɋℚ@?");
+        put(LATIN_LOWER, LATIN_UPPER, 'r', "ŕřŗṙṛ®");
+        put(LATIN_LOWER, LATIN_UPPER, 's', "śšşŝșß§");
+        put(LATIN_LOWER, LATIN_UPPER, 't', "ţťțŧṫṭ™");
+        put(LATIN_LOWER, LATIN_UPPER, 'u', "úùûüūůűųµ");
+        put(LATIN_LOWER, LATIN_UPPER, 'v', "ṽṿν✓");
+        put(LATIN_LOWER, LATIN_UPPER, 'w', "ŵẁẅẇẉω");
+        put(LATIN_LOWER, LATIN_UPPER, 'x', "ẋẍ×✕✗");
+        put(LATIN_LOWER, LATIN_UPPER, 'y', "ýÿŷȳ¥");
+        put(LATIN_LOWER, LATIN_UPPER, 'z', "źżžƶ");
+        put(LATIN_LOWER, LATIN_UPPER, 'ñ', "ńňņṅṇŋ");
+        put(LATIN_LOWER, LATIN_UPPER, 'ç', "ćčĉċ©¢€");
 
-        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'е', "ё");
-        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ь', "ъ");
-        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'и', "й");
-        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'г', "ґ");
+        // Russian plus related Cyrillic letters and common typographic symbols.
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'й', "ѝӣјї");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ц', "џҵ₵©");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'у', "ўӯүʊ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'к', "ќқҡҟ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'е', "ёєѣэ€");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'н', "ңӈњñ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'г', "ґғǵ₲");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ш', "щљњ₩");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'щ', "шџћѫ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'з', "ѕżźž");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'х', "ћөһẋ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ъ', "ьыѣʹ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ф', "ƒ₣φ¶");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ы', "іъьӹ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'в', "ўβƀ฿");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'а', "ӑӓәɑ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'п', "ҏҧπ₽");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'р', "ҏρ®™");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'о', "өѳѻø");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'л', "љӆӏλ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'д', "ђѓðď");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ж', "җӝӟž");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'э', "єѣеε");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'я', "ѩѫѧλ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ч', "ќљћç");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'с', "ѕśšş");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'м', "ӎӊɱμ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'и', "йѝїі");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'т', "ћţť†");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ь', "ъыѣʹ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'б', "ƀɓßβ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ю', "ѭѯү≈");
 
-        HANGUL.put('ㄱ', "ㄲ");
-        HANGUL.put('ㄷ', "ㄸ");
-        HANGUL.put('ㅂ', "ㅃ");
-        HANGUL.put('ㅅ', "ㅆ");
-        HANGUL.put('ㅈ', "ㅉ");
-        HANGUL.put('ㅐ', "ㅒ");
-        HANGUL.put('ㅔ', "ㅖ");
-        HANGUL.put('ㅗ', "ㅘㅙㅚ");
+        // Hangul jamo: double consonants, compound vowels, related jamo and
+        // symbols so no key is empty on long press.
+        HANGUL.put('ㅂ', "ㅃㅄβ฿");
+        HANGUL.put('ㅈ', "ㅉʝǰ©");
+        HANGUL.put('ㄷ', "ㄸðď");
+        HANGUL.put('ㄱ', "ㄲㄳǵ");
+        HANGUL.put('ㅅ', "ㅆㅄ§ś");
+        HANGUL.put('ㅛ', "ㅠ¥￥~");
+        HANGUL.put('ㅕ', "ㅖㅒŷ^");
+        HANGUL.put('ㅑ', "ㅒㅖý~");
+        HANGUL.put('ㅐ', "ㅒㅙㅚæ");
+        HANGUL.put('ㅔ', "ㅖㅞㅟε");
+        HANGUL.put('ㅁ', "ḿɱμ♪");
+        HANGUL.put('ㄴ', "ㄵㄶñň№");
+        HANGUL.put('ㅇ', "ㅎŋɲ○");
+        HANGUL.put('ㄹ', "ㄺㄻㄼㄽㄾㄿㅀ");
+        HANGUL.put('ㅎ', "ĥħ♡°");
+        HANGUL.put('ㅗ', "ㅘㅙㅚㅛ");
+        HANGUL.put('ㅓ', "ㅝㅞㅟㅕ");
+        HANGUL.put('ㅏ', "ㅘㅙㅑ");
+        HANGUL.put('ㅣ', "ㅢㅟㅚ");
+        HANGUL.put('ㅋ', "ḱḳ₭κ");
+        HANGUL.put('ㅌ', "ţť₸†");
+        HANGUL.put('ㅊ', "çč©¢");
+        HANGUL.put('ㅍ', "₱¶φπ");
+        HANGUL.put('ㅠ', "ㅛ¥￥^");
         HANGUL.put('ㅜ', "ㅝㅞㅟ");
-        HANGUL.put('ㅡ', "ㅢ");
+        HANGUL.put('ㅡ', "ㅢ—…_~");
     }
 
     private static void put(Map<Character, String> lower, Map<Character, String> upper,
@@ -163,14 +229,25 @@ public final class Language {
         if (layout == LAYOUT_HANGUL) {
             found = HANGUL.get(c);
         } else if (layout == LAYOUT_CYRILLIC) {
-            found = (shifted ? CYRILLIC_UPPER : CYRILLIC_LOWER).get(c);
-            if (found == null && shifted) {
-                found = CYRILLIC_UPPER.get(Character.toLowerCase(c));
+            if (shifted) {
+                found = CYRILLIC_UPPER.get(Character.toUpperCase(c));
+                if (found == null) {
+                    found = CYRILLIC_UPPER.get(c);
+                }
+            } else {
+                found = CYRILLIC_LOWER.get(Character.toLowerCase(c));
             }
         } else {
-            found = (shifted ? LATIN_UPPER : LATIN_LOWER).get(c);
-            if (found == null && shifted) {
-                found = LATIN_UPPER.get(Character.toLowerCase(c));
+            if (shifted) {
+                found = LATIN_UPPER.get(Character.toUpperCase(c));
+                if (found == null) {
+                    found = LATIN_UPPER.get(c);
+                }
+            } else {
+                found = LATIN_LOWER.get(c);
+                if (found == null) {
+                    found = LATIN_LOWER.get(Character.toLowerCase(c));
+                }
             }
         }
         if (found == null || found.length() == 0) {
