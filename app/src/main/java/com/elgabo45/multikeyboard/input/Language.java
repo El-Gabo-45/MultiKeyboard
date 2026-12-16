@@ -15,11 +15,24 @@ public final class Language {
     public static final String RU = "ru";
     public static final String KO = "ko";
     public static final String JA = "ja";
+    public static final String FR = "fr";
+    public static final String DE = "de";
+    public static final String IT = "it";
+    public static final String EL = "el";
+    public static final String SR = "sr";
+    public static final String UK = "uk";
+    public static final String ZH = "zh";
+    public static final String YUE = "yue";
 
     public static final int LAYOUT_LATIN = 0;
     public static final int LAYOUT_CYRILLIC = 1;
     public static final int LAYOUT_HANGUL = 2;
     public static final int LAYOUT_JAPANESE = 3;
+    public static final int LAYOUT_AZERTY = 4;
+    public static final int LAYOUT_QWERTZ = 5;
+    public static final int LAYOUT_GREEK = 6;
+    public static final int LAYOUT_PINYIN = 7;
+    public static final int LAYOUT_JYUTPING = 8;
 
     public final String code;
     public final String name;
@@ -50,6 +63,22 @@ public final class Language {
             LAYOUT_HANGUL, "ko_KR");
     public static final Language JAPANESE = new Language(JA, "Japanese", "日本語", "ja.txt",
             LAYOUT_JAPANESE, "ja_JP");
+    public static final Language FRENCH = new Language(FR, "French", "Français", "fr.txt",
+            LAYOUT_AZERTY, "fr_FR");
+    public static final Language GERMAN = new Language(DE, "German", "Deutsch", "de.txt",
+            LAYOUT_QWERTZ, "de_DE");
+    public static final Language ITALIAN = new Language(IT, "Italian", "Italiano", "it.txt",
+            LAYOUT_LATIN, "it_IT");
+    public static final Language GREEK = new Language(EL, "Greek", "Ελληνικά", "el.txt",
+            LAYOUT_GREEK, "el_GR");
+    public static final Language SERBIAN = new Language(SR, "Serbian", "Српски", "sr.txt",
+            LAYOUT_CYRILLIC, "sr_RS");
+    public static final Language UKRAINIAN = new Language(UK, "Ukrainian", "Українська", "uk.txt",
+            LAYOUT_CYRILLIC, "uk_UA");
+    public static final Language CHINESE = new Language(ZH, "Chinese (Simplified)", "简体中文",
+            "zh.txt", LAYOUT_PINYIN, "zh_CN");
+    public static final Language CANTONESE = new Language(YUE, "Cantonese", "粵語",
+            "yue.txt", LAYOUT_JYUTPING, "zh_HK");
 
     public static final List<Language> ALL;
 
@@ -61,11 +90,29 @@ public final class Language {
         all.add(RUSSIAN);
         all.add(KOREAN);
         all.add(JAPANESE);
+        all.add(FRENCH);
+        all.add(GERMAN);
+        all.add(ITALIAN);
+        all.add(GREEK);
+        all.add(SERBIAN);
+        all.add(UKRAINIAN);
+        all.add(CHINESE);
+        all.add(CANTONESE);
         ALL = Collections.unmodifiableList(all);
     }
 
     public static boolean isKnown(String code) {
         return get(code) != null;
+    }
+
+    public static boolean isPhonetic(String code) {
+        Language language = get(code);
+        return language != null && (language.layout == LAYOUT_PINYIN
+                || language.layout == LAYOUT_JYUTPING);
+    }
+
+    public static boolean isPhoneticLayout(int layout) {
+        return layout == LAYOUT_PINYIN || layout == LAYOUT_JYUTPING;
     }
 
     public static Language get(String code) {
@@ -100,6 +147,30 @@ public final class Language {
         if (lower.startsWith("ja")) {
             return JAPANESE;
         }
+        if (lower.startsWith("fr")) {
+            return FRENCH;
+        }
+        if (lower.startsWith("de")) {
+            return GERMAN;
+        }
+        if (lower.startsWith("it")) {
+            return ITALIAN;
+        }
+        if (lower.startsWith("el")) {
+            return GREEK;
+        }
+        if (lower.startsWith("sr")) {
+            return SERBIAN;
+        }
+        if (lower.startsWith("uk")) {
+            return UKRAINIAN;
+        }
+        if (lower.startsWith("yue") || lower.startsWith("zh_hk") || lower.startsWith("zh-hk")) {
+            return CANTONESE;
+        }
+        if (lower.startsWith("zh")) {
+            return CHINESE;
+        }
         if (lower.startsWith("en")) {
             return ENGLISH;
         }
@@ -110,13 +181,15 @@ public final class Language {
     private static final Map<Character, String> LATIN_UPPER = new HashMap<Character, String>();
     private static final Map<Character, String> CYRILLIC_LOWER = new HashMap<Character, String>();
     private static final Map<Character, String> CYRILLIC_UPPER = new HashMap<Character, String>();
+    private static final Map<Character, String> GREEK_LOWER = new HashMap<Character, String>();
+    private static final Map<Character, String> GREEK_UPPER = new HashMap<Character, String>();
     private static final Map<Character, String> HANGUL = new HashMap<Character, String>();
 
     static {
         // Comprehensive Latin-international style long-press sets. Every
         // letter has useful diacritics and/or symbols, including letters that
         // have no accent in the base layout (b, d, f, j, k, m, q, v, x...).
-        put(LATIN_LOWER, LATIN_UPPER, 'a', "áàâäãåāăą@");
+        put(LATIN_LOWER, LATIN_UPPER, 'a', "áàâäãåāăąæ@");
         put(LATIN_LOWER, LATIN_UPPER, 'b', "ƀþß฿♭");
         put(LATIN_LOWER, LATIN_UPPER, 'c', "çćčĉċ©¢€");
         put(LATIN_LOWER, LATIN_UPPER, 'd', "ďđðɖḍ");
@@ -144,6 +217,10 @@ public final class Language {
         put(LATIN_LOWER, LATIN_UPPER, 'z', "źżžƶ");
         put(LATIN_LOWER, LATIN_UPPER, 'ñ', "ńňņṅṇŋ");
         put(LATIN_LOWER, LATIN_UPPER, 'ç', "ćčĉċ©¢€");
+        put(LATIN_LOWER, LATIN_UPPER, 'ä', "àáâãāăąæ");
+        put(LATIN_LOWER, LATIN_UPPER, 'ö', "òóôõōőøœ");
+        put(LATIN_LOWER, LATIN_UPPER, 'ü', "ùúûūůűųµ");
+        put(LATIN_LOWER, LATIN_UPPER, 'ß', "śšşŝsz");
 
         // Russian plus related Cyrillic letters and common typographic symbols.
         put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'й', "ѝӣјї");
@@ -178,6 +255,45 @@ public final class Language {
         put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ь', "ъыѣʹ");
         put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'б', "ƀɓßβ");
         put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ю', "ѭѯү≈");
+        // Serbian-specific Cyrillic letters.
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'љ', "њлӆλ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'њ', "љнңñ");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ћ', "чќђç");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ђ', "дѓðď");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'џ', "цщҵ₵");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ј', "йиїі");
+        // Ukrainian-specific letters.
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'і', "иїйî");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ї', "іиїй");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'є', "еёэ€");
+        put(CYRILLIC_LOWER, CYRILLIC_UPPER, 'ґ', "гғǵ₲");
+
+        // Greek letters with tonos/dialytika and related symbols.
+        put(GREEK_LOWER, GREEK_UPPER, 'α', "άὰᾶἀἁ@");
+        put(GREEK_LOWER, GREEK_UPPER, 'β', "βß฿♭");
+        put(GREEK_LOWER, GREEK_UPPER, 'γ', "γĝǵ₲");
+        put(GREEK_LOWER, GREEK_UPPER, 'δ', "δðďđ");
+        put(GREEK_LOWER, GREEK_UPPER, 'ε', "έὲἐἑ€");
+        put(GREEK_LOWER, GREEK_UPPER, 'ζ', "ζžźż");
+        put(GREEK_LOWER, GREEK_UPPER, 'η', "ήὴῆἠἡ");
+        put(GREEK_LOWER, GREEK_UPPER, 'θ', "θţť™");
+        put(GREEK_LOWER, GREEK_UPPER, 'ι', "ίὶῖϊΐἰ");
+        put(GREEK_LOWER, GREEK_UPPER, 'κ', "κќḱ₭");
+        put(GREEK_LOWER, GREEK_UPPER, 'λ', "λљĂ");
+        put(GREEK_LOWER, GREEK_UPPER, 'μ', "μµ₥");
+        put(GREEK_LOWER, GREEK_UPPER, 'ν', "νñ№");
+        put(GREEK_LOWER, GREEK_UPPER, 'ξ', "ξ×✕");
+        put(GREEK_LOWER, GREEK_UPPER, 'ο', "όὸὀὁø");
+        put(GREEK_LOWER, GREEK_UPPER, 'π', "π₱¶φ");
+        put(GREEK_LOWER, GREEK_UPPER, 'ρ', "ρ®™");
+        put(GREEK_LOWER, GREEK_UPPER, 'σ', "ςśšş§");
+        put(GREEK_LOWER, GREEK_UPPER, 'ς', "σśšş§");
+        put(GREEK_LOWER, GREEK_UPPER, 'τ', "τţť†");
+        put(GREEK_LOWER, GREEK_UPPER, 'υ', "ύὺῦϋΰὑ");
+        put(GREEK_LOWER, GREEK_UPPER, 'φ', "φƒ₣¶");
+        put(GREEK_LOWER, GREEK_UPPER, 'χ', "χĥħ");
+        put(GREEK_LOWER, GREEK_UPPER, 'ψ', "ψ√∞");
+        put(GREEK_LOWER, GREEK_UPPER, 'ω', "ώὼῶὠὡ");
 
         // Hangul jamo: double consonants, compound vowels, related jamo and
         // symbols so no key is empty on long press.
@@ -228,6 +344,15 @@ public final class Language {
         String found = null;
         if (layout == LAYOUT_HANGUL) {
             found = HANGUL.get(c);
+        } else if (layout == LAYOUT_GREEK) {
+            if (shifted) {
+                found = GREEK_UPPER.get(Character.toUpperCase(c));
+                if (found == null) {
+                    found = GREEK_UPPER.get(c);
+                }
+            } else {
+                found = GREEK_LOWER.get(Character.toLowerCase(c));
+            }
         } else if (layout == LAYOUT_CYRILLIC) {
             if (shifted) {
                 found = CYRILLIC_UPPER.get(Character.toUpperCase(c));

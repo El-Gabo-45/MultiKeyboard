@@ -13,6 +13,20 @@ public final class KeyboardLayout {
     public static final int MODE_SYMBOLS2 = 2;
     public static final int MODE_NUMBERS = 3;
 
+    /** Layout switches controlled by user preferences. */
+    public static class Options {
+        public boolean numberRow;
+        public boolean japaneseQwerty;
+        public boolean japaneseNumber;
+        public String spaceLabel;
+        public boolean emojiKey;
+        public boolean languageKey = true;
+        public boolean commaKey = true;
+        public boolean periodKey = true;
+        public boolean longPressSymbols = true;
+        public boolean emojiOnSymbols;
+    }
+
     /** Extra symbols shown on long press for Japanese 12-key flick keys. */
     private static final String[][] JP_FLICK_EXTRAS = {
             {"ぁ", "ぃ", "ぅ", "ぇ", "ぉ"},
@@ -119,41 +133,65 @@ public final class KeyboardLayout {
     public static List<Row> build(Language language, int mode, boolean shift,
                                   boolean numberRow, boolean japaneseQwerty,
                                   boolean japaneseNumber, String spaceLabel) {
+        Options options = new Options();
+        options.numberRow = numberRow;
+        options.japaneseQwerty = japaneseQwerty;
+        options.japaneseNumber = japaneseNumber;
+        options.spaceLabel = spaceLabel;
+        return build(language, mode, shift, options);
+    }
+
+    public static List<Row> build(Language language, int mode, boolean shift, Options options) {
+        if (options == null) {
+            options = new Options();
+        }
+        String spaceLabel = options.spaceLabel;
         List<Row> rows = new ArrayList<Row>();
         if (mode == MODE_LETTERS) {
             if (language.layout == Language.LAYOUT_JAPANESE) {
-                if (japaneseNumber) {
+                if (options.japaneseNumber) {
                     buildJapaneseNumberKeypad(rows, language, spaceLabel);
-                } else if (japaneseQwerty) {
+                } else if (options.japaneseQwerty) {
                     rows.add(numberRow());
-                    buildJapaneseQwerty(rows, language, spaceLabel, shift);
+                    buildJapaneseQwerty(rows, language, spaceLabel, shift, options);
                 } else {
                     buildJapanese12Key(rows, language, spaceLabel);
                 }
-            } else if (numberRow) {
-                rows.add(numberRow());
-            }
-            if (language.layout == Language.LAYOUT_JAPANESE) {
-                // handled above
-            } else if (language.layout == Language.LAYOUT_HANGUL) {
-                buildHangul(rows, language, shift);
-                rows.add(bottomRow(false, language, spaceLabel));
-            } else if (language.layout == Language.LAYOUT_CYRILLIC) {
-                buildCyrillic(rows, language, shift);
-                rows.add(bottomRow(false, language, spaceLabel));
             } else {
-                buildLatin(rows, language, shift);
-                rows.add(bottomRow(false, language, spaceLabel));
+                if (options.numberRow) {
+                    rows.add(numberRow());
+                }
+                if (language.layout == Language.LAYOUT_HANGUL) {
+                    buildHangul(rows, language, shift);
+                } else if (language.layout == Language.LAYOUT_CYRILLIC) {
+                    buildCyrillic(rows, language, shift);
+                } else if (language.layout == Language.LAYOUT_GREEK) {
+                    buildGreek(rows, language, shift);
+                } else if (language.layout == Language.LAYOUT_AZERTY) {
+                    buildAzerty(rows, language, shift);
+                } else if (language.layout == Language.LAYOUT_QWERTZ) {
+                    buildQwertz(rows, language, shift);
+                } else {
+                    buildLatin(rows, language, shift);
+                }
+                rows.add(bottomRow(false, language, options));
             }
         } else if (mode == MODE_SYMBOLS) {
             buildSymbols(rows, false);
-            rows.add(bottomRow(true, language, spaceLabel));
+            rows.add(bottomRow(true, language, options));
         } else if (mode == MODE_SYMBOLS2) {
             buildSymbols(rows, true);
-            rows.add(bottomRow(true, language, spaceLabel));
+            rows.add(bottomRow(true, language, options));
         } else {
             buildNumbers(rows);
-            rows.add(bottomRow(true, language, spaceLabel));
+            rows.add(bottomRow(true, language, options));
+        }
+        if (!options.longPressSymbols && language.layout != Language.LAYOUT_JAPANESE) {
+            for (Row row : rows) {
+                for (Key key : row.keys) {
+                    key.longPress = new String[0];
+                }
+            }
         }
         return rows;
     }
@@ -236,13 +274,69 @@ public final class KeyboardLayout {
     }
 
     private static void buildCyrillic(List<Row> rows, Language language, boolean shift) {
-        addStringRow(rows, language, "\u0439\u0446\u0443\u043a\u0435\u043d\u0433\u0448\u0449\u0437\u0445\u044a",
+        String row1;
+        String row2;
+        String row3;
+        float pad = 0.5f;
+        if (Language.SR.equals(language.code)) {
+            row1 = "\u0459\u045a\u0435\u0440\u0442\u0437\u0443\u0438\u043e\u043f\u0448";
+            row2 = "\u0430\u0441\u0434\u0444\u0433\u0445\u0458\u043a\u043b\u0447\u045b";
+            row3 = "\u045f\u0446\u0432\u0431\u043d\u043c\u0452\u0436";
+            pad = 0f;
+        } else if (Language.UK.equals(language.code)) {
+            row1 = "\u0439\u0446\u0443\u043a\u0435\u043d\u0433\u0448\u0449\u0437\u0445\u0457";
+            row2 = "\u0444\u0456\u0432\u0430\u043f\u0440\u043e\u043b\u0434\u0436\u0454";
+            row3 = "\u044f\u0447\u0441\u043c\u0438\u0442\u044c\u0431\u044e";
+        } else {
+            row1 = "\u0439\u0446\u0443\u043a\u0435\u043d\u0433\u0448\u0449\u0437\u0445\u044a";
+            row2 = "\u0444\u044b\u0432\u0430\u043f\u0440\u043e\u043b\u0434\u0436\u044d";
+            row3 = "\u044f\u0447\u0441\u043c\u0438\u0442\u044c\u0431\u044e";
+        }
+        addStringRow(rows, language, row1, shift, 0f, 0f);
+        addStringRow(rows, language, row2, shift, pad, pad);
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
+        for (int i = 0; i < row3.length(); i++) {
+            third.add(letterKey(language, row3.charAt(i), shift));
+        }
+        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+        rows.add(third);
+    }
+
+    private static void buildGreek(List<Row> rows, Language language, boolean shift) {
+        addStringRow(rows, language, "\u03c2\u03b5\u03c1\u03c4\u03c5\u03b8\u03b9\u03bf\u03c0",
                 shift, 0f, 0f);
-        addStringRow(rows, language, "\u0444\u044b\u0432\u0430\u043f\u0440\u043e\u043b\u0434\u0436\u044d",
+        addStringRow(rows, language, "\u03b1\u03c3\u03b4\u03c6\u03b3\u03b7\u03be\u03ba\u03bb",
                 shift, 0.5f, 0.5f);
         Row third = new Row();
         third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
-        String bottom = "\u044f\u0447\u0441\u043c\u0438\u0442\u044c\u0431\u044e";
+        String bottom = "\u03b6\u03c7\u03c8\u03c9\u03b2\u03bd\u03bc";
+        for (int i = 0; i < bottom.length(); i++) {
+            third.add(letterKey(language, bottom.charAt(i), shift));
+        }
+        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+        rows.add(third);
+    }
+
+    private static void buildAzerty(List<Row> rows, Language language, boolean shift) {
+        addStringRow(rows, language, "azertyuiop", shift, 0f, 0f);
+        addStringRow(rows, language, "qsdfghjklm", shift, 0f, 0f);
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
+        String bottom = "wxcvbn";
+        for (int i = 0; i < bottom.length(); i++) {
+            third.add(letterKey(language, bottom.charAt(i), shift));
+        }
+        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
+        rows.add(third);
+    }
+
+    private static void buildQwertz(List<Row> rows, Language language, boolean shift) {
+        addStringRow(rows, language, "qwertzuiop\u00fc", shift, 0f, 0f);
+        addStringRow(rows, language, "asdfghjkl\u00f6\u00e4", shift, 0f, 0f);
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
+        String bottom = "yxcvbnm\u00df";
         for (int i = 0; i < bottom.length(); i++) {
             third.add(letterKey(language, bottom.charAt(i), shift));
         }
@@ -418,7 +512,7 @@ public final class KeyboardLayout {
     }
 
     private static void buildJapaneseQwerty(List<Row> rows, Language language, String spaceLabel,
-                                             boolean shift) {
+                                             boolean shift, Options options) {
         addRomajiRow(rows, language, "qwertyuiop", 0f, 0f, shift);
         addRomajiRow(rows, language, "asdfghjkl", 0.5f, 0.5f, shift);
 
@@ -530,7 +624,7 @@ public final class KeyboardLayout {
         rows.add(row);
     }
 
-    private static Row bottomRow(boolean symbols, Language language, String spaceLabel) {
+    private static Row bottomRow(boolean symbols, Language language, Options options) {
         Row row = new Row();
         if (symbols) {
             row.add(Key.special(Key.TYPE_ABC, "ABC", 1.3f));
@@ -538,19 +632,32 @@ public final class KeyboardLayout {
             row.add(Key.special(Key.TYPE_SYMBOLS, "?123", 1.3f)
                     .withLongPress("？", "！", "・", "…", "「", "」", "（", "）"));
         }
-        row.add(Key.special(Key.TYPE_LANG, "", 1.0f));
-        if (language.layout == Language.LAYOUT_JAPANESE) {
-            row.add(Key.special(Key.TYPE_COMMA, "、", 1.0f)
-                    .withLongPress("。", "？", "！", "・", "…", "「", "」", "（", "）", "【", "】"));
-            row.add(spaceKey(language, spaceLabel));
-            row.add(Key.special(Key.TYPE_PERIOD, "。", 1.0f)
-                    .withLongPress("、", "？", "！", "…", "・", "「", "」", "（", "）", "【", "】"));
-        } else {
-            row.add(Key.special(Key.TYPE_COMMA, ",", 1.0f)
-                    .withLongPress(";", ":", "!", "?", "…", "«", "»", "—", "–", "•"));
-            row.add(spaceKey(language, spaceLabel));
-            row.add(Key.special(Key.TYPE_PERIOD, ".", 1.0f)
-                    .withLongPress("!", "?", "…", ";", ":", "—", "–", "·", "•", "'"));
+        if (options.languageKey) {
+            row.add(Key.special(Key.TYPE_LANG, "", 1.0f));
+        }
+        boolean chinesePunct = language.layout == Language.LAYOUT_PINYIN
+                || language.layout == Language.LAYOUT_JYUTPING;
+        if (options.commaKey) {
+            if (chinesePunct) {
+                row.add(Key.special(Key.TYPE_COMMA, "，", 1.0f)
+                        .withLongPress("、", "。", "；", "：", "？", "！", "…", "「", "」", "（", "）"));
+            } else {
+                row.add(Key.special(Key.TYPE_COMMA, ",", 1.0f)
+                        .withLongPress(";", ":", "!", "?", "…", "«", "»", "—", "–", "•"));
+            }
+        }
+        row.add(spaceKey(language, options.spaceLabel));
+        if (options.periodKey) {
+            if (chinesePunct) {
+                row.add(Key.special(Key.TYPE_PERIOD, "。", 1.0f)
+                        .withLongPress("，", "、", "？", "！", "…", "：", "；", "「", "」", "（", "）"));
+            } else {
+                row.add(Key.special(Key.TYPE_PERIOD, ".", 1.0f)
+                        .withLongPress("!", "?", "…", ";", ":", "—", "–", "·", "•", "'"));
+            }
+        }
+        if (symbols ? options.emojiOnSymbols : options.emojiKey) {
+            row.add(Key.special(Key.TYPE_EMOJI, "", 0.95f));
         }
         row.add(Key.special(Key.TYPE_ENTER, "", 1.6f));
         return row;

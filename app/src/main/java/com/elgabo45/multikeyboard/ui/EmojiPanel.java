@@ -52,6 +52,7 @@ public class EmojiPanel extends LinearLayout {
     private final TextView space;
     private final IconButton backspace;
     private int category = EmojiData.CATEGORY_SMILEYS;
+    private int emojiSizeSp = 24;
 
     public EmojiPanel(Context context) {
         super(context);
@@ -164,8 +165,8 @@ public class EmojiPanel extends LinearLayout {
         bottom.addView(backspace, new LinearLayout.LayoutParams(0, dp(40), 1.5f));
         addView(bottom, new LayoutParams(LayoutParams.MATCH_PARENT, dp(46)));
 
+        updateSettings();
         showCategory(category);
-        rebuildRecentStrip();
     }
 
     public void setListener(Listener listener) {
@@ -189,6 +190,12 @@ public class EmojiPanel extends LinearLayout {
         rebuildRecentStrip();
     }
 
+    public void updateSettings() {
+        emojiSizeSp = Prefs.getEmojiSize(context);
+        rebuildRecentStrip();
+        adapter.notifyDataSetChanged();
+    }
+
     public void refreshRecents() {
         rebuildRecentStrip();
         if (category == EmojiData.CATEGORY_RECENTS) {
@@ -209,7 +216,7 @@ public class EmojiPanel extends LinearLayout {
             final String emoji = recents.get(i);
             TextView view = new TextView(context);
             view.setText(emoji);
-            view.setTextSize(20);
+            view.setTextSize(Math.max(14, emojiSizeSp - 2));
             view.setGravity(Gravity.CENTER);
             view.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(36)));
             view.setTextColor(theme == null ? 0xFF202124 : theme.keyText);
@@ -284,7 +291,7 @@ public class EmojiPanel extends LinearLayout {
             view.setLayoutParams(new AbsListView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
             view.setText(current.get(position));
-            view.setTextSize(24);
+            view.setTextSize(emojiSizeSp);
             view.setGravity(Gravity.CENTER);
             view.setTextColor(theme == null ? 0xFF202124 : theme.keyText);
             view.setIncludeFontPadding(false);

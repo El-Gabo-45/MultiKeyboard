@@ -97,11 +97,11 @@
 
     <string name="about_title">ABOUT</string>
     <string name="version_label">Version %1$s</string>
-    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, OpenWnn-based Japanese (12-key and QWERTY with kana/kanji conversion), Cyrillic/Latin layouts, frequency dictionaries, a JMdict Japanese dictionary, Unicode emoji and a statistical next-word model. Android 4.4 (API 19) is fully supported.
+    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, OpenWnn-based Japanese (12-key and QWERTY with kana/kanji conversion), Latin, AZERTY, QWERTZ, Cyrillic, Greek, Hangul, Japanese, Mandarin Pinyin and Cantonese Jyutping layouts, frequency dictionaries (JMdict, CC-CEDICT, Unihan, FrequencyWords), Unicode emoji and a statistical next-word model. Android 4.4 (API 19) is fully supported.
 
 Derived from and inspired by OpenWnn (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), licensed under the Apache License 2.0. Upstream OpenWnn sources are preserved in the legacy/ directory.
 
-The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © Electronic Dictionary Research and Development Group (EDRDG), used under the Creative Commons Attribution-ShareAlike 4.0 licence. Frequency data also comes from FrequencyWords (MIT). Next-word statistics are generated from the Tatoeba corpus (CC BY 2.0 FR). See NOTICE for details.</string>
+The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0. The Mandarin and Cantonese dictionaries are derived from CC-CEDICT (CC BY-SA 4.0), the Unicode Unihan database (Unicode License v3) and FrequencyWords (MIT). Next-word statistics are generated from the Tatoeba corpus (CC BY 2.0 FR). See NOTICE for details.</string>
     <string name="view_license">View license</string>
     <string name="license_title">Open source licenses</string>
     <string name="close">Close</string>
@@ -153,4 +153,61 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="emoji_recents_clear">Clear recent emoji</string>
     <string name="emoji_recents_cleared">Recent emoji cleared</string>
     <string name="next_word">Next-word predictions</string>
+
+    <string name="subtype_fr">Français</string>
+    <string name="subtype_de">Deutsch</string>
+    <string name="subtype_it">Italiano</string>
+    <string name="subtype_el">Ελληνικά</string>
+    <string name="subtype_sr">Српски</string>
+    <string name="subtype_uk">Українська</string>
+    <string name="subtype_zh">简体中文</string>
+    <string name="subtype_yue">粵語</string>
+    <string name="keys_title">KEYS</string>
+    <string name="number_row_passwords">Number row for passwords</string>
+    <string name="emoji_key">Emoji key</string>
+    <string name="language_switch_key">Language switch key</string>
+    <string name="comma_key">Comma key</string>
+    <string name="period_key">Period key</string>
+    <string name="one_handed_label">One-handed keyboard</string>
+    <string name="one_handed_off">Off</string>
+    <string name="one_handed_left">Left</string>
+    <string name="one_handed_right">Right</string>
+    <string name="toolbar_title">TOOLBAR</string>
+    <string name="toolbar_hint">Customize your toolbar: reorder shortcuts with the arrows and enable or disable each one.</string>
+    <string name="toolbar_menu">Toolbar menu</string>
+    <string name="toolbar_emoji">Emoji</string>
+    <string name="toolbar_clipboard">Clipboard</string>
+    <string name="toolbar_edit">Edit text</string>
+    <string name="toolbar_resize">Resize</string>
+    <string name="toolbar_settings">Settings</string>
+    <string name="toolbar_hide">Hide keyboard</string>
+    <string name="toolbar_keep_one">Keep at least one toolbar shortcut</string>
+    <string name="custom_theme">Custom color</string>
+    <string name="custom_bg_label">Custom background color</string>
+    <string name="emoji_size_label">Emoji size</string>
+    <string name="emoji_suggestions">Text-to-emoji suggestions</string>
+    <string name="emoji_on_symbols">Emoji key on symbols keyboard</string>
+    <string name="touch_title">TOUCH &amp; HOLD KEYS</string>
+    <string name="long_press_symbols">Long-press keys for symbols</string>
+    <string name="corrections_title">CORRECTIONS &amp; SUGGESTIONS</string>
+    <string name="spell_check">Spell check</string>
+    <string name="auto_space_punctuation">Auto-space after punctuation</string>
+    <string name="filter_offensive">Filter offensive words</string>
+    <string name="clipboard_suggestions">Show clipboard in suggestion strip</string>
+    <string name="clipboard_addresses">Show addresses and phone numbers</string>
+    <string name="privacy_title">PRIVACY &amp; DATA</string>
+    <string name="privacy_hint">MultiKeyboard works fully offline. Learned words, clipboard history and emoji recents are stored only on this device. Nothing is uploaded or shared.</string>
+    <string name="delete_learned_data">Delete learned words and data</string>
+    <string name="delete_data_confirm_title">Delete learned data</string>
+    <string name="delete_data_confirm_message">Delete all learned words, clipboard history and recent emoji? This cannot be undone.</string>
+    <string name="delete_data_confirm_yes">Delete</string>
+    <string name="delete_data_done">All learned data deleted</string>
+    <string name="personal_dict_add">Add word to personal dictionary</string>
+    <string name="personal_dict_add_hint">Word</string>
+    <string name="personal_dict_added">Word added</string>
+    <string name="personal_dict_add_action">Add</string>
+    <string name="chinese_title">CHINESE &amp; CANTONESE</string>
+    <string name="chinese_hint">Type pinyin (Mandarin) or Jyutping (Cantonese) without tones; candidates appear in the suggestion strip. Tap the top candidate or space to insert, and use the arrow to expand all candidates.</string>
+    <string name="chinese_pinyin">Mandarin Pinyin</string>
+    <string name="chinese_jyutping">Cantonese Jyutping</string>
 </resources>

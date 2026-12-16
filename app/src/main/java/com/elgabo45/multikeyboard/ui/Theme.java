@@ -37,17 +37,56 @@ public final class Theme {
     public int shadow;
     public int popupBg;
     public int popupText;
+    public int customBg;
 
     private Theme() {
     }
 
     public static Theme forName(String name, int accent) {
+        return forName(name, accent, 0xFF1F2933);
+    }
+
+    public static Theme forName(String name, int accent, int customBg) {
         Theme t = new Theme();
         t.name = name;
         t.accent = accent;
+        t.customBg = customBg;
         t.accentText = Util.isDarkColor(accent) ? Color.WHITE : 0xFF202124;
 
-        if (Prefs.THEME_DARK.equals(name)) {
+        if (Prefs.THEME_CUSTOM.equals(name)) {
+            boolean dark = Util.isDarkColor(customBg);
+            t.dark = dark;
+            t.keyboardBg = customBg;
+            if (dark) {
+                t.keyBg = Util.mix(customBg, 0xFFFFFFFF, 0.14f);
+                t.keyPressedBg = Util.mix(customBg, 0xFFFFFFFF, 0.24f);
+                t.keyText = 0xFFF5F5F5;
+                t.specialKeyBg = Util.mix(customBg, 0xFFFFFFFF, 0.08f);
+                t.specialKeyPressedBg = Util.mix(customBg, 0xFFFFFFFF, 0.17f);
+                t.specialKeyText = 0xFFDADCE0;
+                t.barBg = Util.mix(customBg, 0xFF000000, 0.30f);
+                t.barText = 0xFFE8EAED;
+                t.divider = Util.mix(customBg, 0xFFFFFFFF, 0.12f);
+                t.keyBorder = 0x22FFFFFF;
+                t.shadow = 0x50000000;
+                t.popupBg = Util.mix(customBg, 0xFFFFFFFF, 0.20f);
+                t.popupText = 0xFFF1F3F4;
+            } else {
+                t.keyBg = Util.mix(customBg, 0xFFFFFFFF, 0.82f);
+                t.keyPressedBg = Util.mix(customBg, 0xFF000000, 0.10f);
+                t.keyText = 0xFF202124;
+                t.specialKeyBg = Util.mix(customBg, 0xFF000000, 0.08f);
+                t.specialKeyPressedBg = Util.mix(customBg, 0xFF000000, 0.14f);
+                t.specialKeyText = 0xFF3C4043;
+                t.barBg = Util.mix(customBg, 0xFFFFFFFF, 0.55f);
+                t.barText = 0xFF5F6368;
+                t.divider = Util.mix(customBg, 0xFF000000, 0.12f);
+                t.keyBorder = 0x14000000;
+                t.shadow = 0x14000000;
+                t.popupBg = 0xFFFFFFFF;
+                t.popupText = 0xFF202124;
+            }
+        } else if (Prefs.THEME_DARK.equals(name)) {
             t.dark = true;
             t.keyboardBg = 0xFF292E33;
             t.keyBg = 0xFF484C4F;
@@ -174,6 +213,7 @@ public final class Theme {
     }
 
     public static Theme fromPrefs(android.content.Context context) {
-        return forName(Prefs.getTheme(context), Prefs.getAccent(context));
+        return forName(Prefs.getTheme(context), Prefs.getAccent(context),
+                Prefs.getCustomBackground(context));
     }
 }

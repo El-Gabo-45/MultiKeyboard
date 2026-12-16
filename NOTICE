@@ -52,6 +52,29 @@ under the same CC BY-SA 4.0 licence, as required by its ShareAlike condition.
 Reading frequency weights are additionally informed by the Japanese list from
 FrequencyWords (MIT, credited above).
 
+Chinese and Cantonese dictionary data
+-------------------------------------
+The bundled Mandarin (app/src/main/assets/dict/zh.txt) and Cantonese
+(app/src/main/assets/dict/yue.txt) conversion dictionaries combine entries from
+CC-CEDICT, pronunciation data from the Unicode Unihan database, and frequency
+weights from FrequencyWords (MIT, credited above).
+
+  CC-CEDICT: https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+  CC-CEDICT is licensed under Creative Commons Attribution-ShareAlike 4.0
+  International (CC BY-SA 4.0),
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+  Unihan Database: https://www.unicode.org/charts/unihan.html
+  Copyright (c) Unicode, Inc. Unicode data is used under the Unicode License
+  v3 (https://www.unicode.org/license.txt).
+
+The derived zh.txt and yue.txt assets are distributed under CC BY-SA 4.0 to
+satisfy the ShareAlike condition of CC-CEDICT. Readings are normalized to
+tone-less lowercase pinyin (Mandarin) and Jyutping (Cantonese).
+
+Additional Latin, Greek and Cyrillic word lists for French, German, Italian,
+Greek, Serbian and Ukrainian are derived from FrequencyWords (MIT).
+
 
 Statistical next-word model
 ---------------------------

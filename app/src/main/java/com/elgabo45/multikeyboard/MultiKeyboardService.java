@@ -8,6 +8,10 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.InputType;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.UnderlineSpan;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,7 +42,9 @@ import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.ArrayDeque;
 import java.util.Locale;
 
@@ -86,6 +92,11 @@ public class MultiKeyboardService extends InputMethodService
     private String koreanWord = "";
     private String japaneseKana = "";
     private String romajiRaw = "";
+    private String phoneticBuffer = "";
+    private boolean pendingAutoSpace;
+    private boolean clipboardSuggestionActive;
+    private String clipboardSuggestionDisplay = "";
+    private String clipboardSuggestionText = "";
     private String previousWord = "";
     private String previousPreviousWord = "";
     private final List<String> japaneseCandidates = new ArrayList<String>();
@@ -103,6 +114,227 @@ public class MultiKeyboardService extends InputMethodService
     private boolean viewsReady;
     private final ArrayDeque<String> undoStack = new ArrayDeque<String>();
     private boolean undoApplying;
+    private static final Map<String, String> EMOJI_WORDS = new HashMap<String, String>();
+
+    static {
+        putEmoji("en", "happy", "😊");
+        putEmoji("en", "love", "❤️");
+        putEmoji("en", "heart", "❤️");
+        putEmoji("en", "thanks", "🙏");
+        putEmoji("en", "thank", "🙏");
+        putEmoji("en", "hello", "👋");
+        putEmoji("en", "hi", "👋");
+        putEmoji("en", "bye", "👋");
+        putEmoji("en", "ok", "👌");
+        putEmoji("en", "okay", "👌");
+        putEmoji("en", "yes", "👍");
+        putEmoji("en", "no", "👎");
+        putEmoji("en", "sad", "😢");
+        putEmoji("en", "lol", "😂");
+        putEmoji("en", "haha", "😂");
+        putEmoji("en", "cool", "😎");
+        putEmoji("en", "fire", "🔥");
+        putEmoji("en", "pizza", "🍕");
+        putEmoji("en", "coffee", "☕");
+        putEmoji("en", "beer", "🍺");
+        putEmoji("en", "cake", "🎂");
+        putEmoji("en", "birthday", "🎂");
+        putEmoji("en", "good", "👍");
+        putEmoji("en", "great", "👍");
+        putEmoji("en", "sorry", "😔");
+        putEmoji("en", "angry", "😡");
+        putEmoji("en", "kiss", "😘");
+        putEmoji("en", "sleep", "😴");
+        putEmoji("en", "cry", "😭");
+        putEmoji("en", "wow", "😮");
+        putEmoji("en", "party", "🎉");
+        putEmoji("en", "money", "💰");
+        putEmoji("en", "phone", "📱");
+        putEmoji("en", "car", "🚗");
+        putEmoji("en", "home", "🏠");
+        putEmoji("en", "sun", "☀");
+        putEmoji("en", "moon", "🌙");
+        putEmoji("en", "star", "⭐");
+        putEmoji("en", "cat", "🐱");
+        putEmoji("en", "dog", "🐶");
+        putEmoji("en", "food", "🍔");
+        putEmoji("en", "water", "💧");
+        putEmoji("en", "music", "🎵");
+        putEmoji("es", "hola", "👋");
+        putEmoji("es", "gracias", "🙏");
+        putEmoji("es", "amor", "❤️");
+        putEmoji("es", "feliz", "😊");
+        putEmoji("es", "triste", "😢");
+        putEmoji("es", "jaja", "😂");
+        putEmoji("es", "jajaja", "😂");
+        putEmoji("es", "fuego", "🔥");
+        putEmoji("es", "pizza", "🍕");
+        putEmoji("es", "cafe", "☕");
+        putEmoji("es", "cerveza", "🍺");
+        putEmoji("es", "cumpleanos", "🎂");
+        putEmoji("es", "bien", "👍");
+        putEmoji("es", "perdon", "😔");
+        putEmoji("es", "enojado", "😡");
+        putEmoji("es", "beso", "😘");
+        putEmoji("es", "sueno", "😴");
+        putEmoji("es", "llorar", "😭");
+        putEmoji("es", "fiesta", "🎉");
+        putEmoji("es", "dinero", "💰");
+        putEmoji("es", "telefono", "📱");
+        putEmoji("es", "coche", "🚗");
+        putEmoji("es", "casa", "🏠");
+        putEmoji("es", "sol", "☀");
+        putEmoji("es", "luna", "🌙");
+        putEmoji("es", "estrella", "⭐");
+        putEmoji("es", "gato", "🐱");
+        putEmoji("es", "perro", "🐶");
+        putEmoji("es", "comida", "🍔");
+        putEmoji("es", "agua", "💧");
+        putEmoji("es", "musica", "🎵");
+        putEmoji("pt", "ola", "👋");
+        putEmoji("pt", "obrigado", "🙏");
+        putEmoji("pt", "obrigada", "🙏");
+        putEmoji("pt", "amor", "❤️");
+        putEmoji("pt", "feliz", "😊");
+        putEmoji("pt", "triste", "😢");
+        putEmoji("pt", "haha", "😂");
+        putEmoji("pt", "fogo", "🔥");
+        putEmoji("pt", "cafe", "☕");
+        putEmoji("pt", "cerveja", "🍺");
+        putEmoji("pt", "aniversario", "🎂");
+        putEmoji("pt", "bem", "👍");
+        putEmoji("pt", "desculpa", "😔");
+        putEmoji("pt", "beijo", "😘");
+        putEmoji("pt", "sono", "😴");
+        putEmoji("pt", "chorar", "😭");
+        putEmoji("pt", "festa", "🎉");
+        putEmoji("pt", "dinheiro", "💰");
+        putEmoji("pt", "telefone", "📱");
+        putEmoji("pt", "carro", "🚗");
+        putEmoji("pt", "casa", "🏠");
+        putEmoji("pt", "sol", "☀");
+        putEmoji("pt", "lua", "🌙");
+        putEmoji("pt", "estrela", "⭐");
+        putEmoji("pt", "gato", "🐱");
+        putEmoji("pt", "cachorro", "🐶");
+        putEmoji("pt", "comida", "🍔");
+        putEmoji("pt", "agua", "💧");
+        putEmoji("pt", "musica", "🎵");
+        putEmoji("fr", "bonjour", "👋");
+        putEmoji("fr", "salut", "👋");
+        putEmoji("fr", "merci", "🙏");
+        putEmoji("fr", "amour", "❤️");
+        putEmoji("fr", "heureux", "😊");
+        putEmoji("fr", "triste", "😢");
+        putEmoji("fr", "feu", "🔥");
+        putEmoji("fr", "cafe", "☕");
+        putEmoji("fr", "biere", "🍺");
+        putEmoji("fr", "anniversaire", "🎂");
+        putEmoji("fr", "bien", "👍");
+        putEmoji("fr", "pardon", "😔");
+        putEmoji("fr", "bisou", "😘");
+        putEmoji("fr", "dormir", "😴");
+        putEmoji("fr", "pleurer", "😭");
+        putEmoji("fr", "fete", "🎉");
+        putEmoji("fr", "argent", "💰");
+        putEmoji("fr", "telephone", "📱");
+        putEmoji("fr", "voiture", "🚗");
+        putEmoji("fr", "maison", "🏠");
+        putEmoji("fr", "soleil", "☀");
+        putEmoji("fr", "lune", "🌙");
+        putEmoji("fr", "etoile", "⭐");
+        putEmoji("fr", "chat", "🐱");
+        putEmoji("fr", "chien", "🐶");
+        putEmoji("fr", "nourriture", "🍔");
+        putEmoji("fr", "eau", "💧");
+        putEmoji("fr", "musique", "🎵");
+        putEmoji("de", "hallo", "👋");
+        putEmoji("de", "danke", "🙏");
+        putEmoji("de", "liebe", "❤️");
+        putEmoji("de", "glucklich", "😊");
+        putEmoji("de", "traurig", "😢");
+        putEmoji("de", "feuer", "🔥");
+        putEmoji("de", "kaffee", "☕");
+        putEmoji("de", "bier", "🍺");
+        putEmoji("de", "geburtstag", "🎂");
+        putEmoji("de", "gut", "👍");
+        putEmoji("de", "kuss", "😘");
+        putEmoji("de", "schlafen", "😴");
+        putEmoji("de", "weinen", "😭");
+        putEmoji("de", "party", "🎉");
+        putEmoji("de", "geld", "💰");
+        putEmoji("de", "telefon", "📱");
+        putEmoji("de", "auto", "🚗");
+        putEmoji("de", "haus", "🏠");
+        putEmoji("de", "sonne", "☀");
+        putEmoji("de", "mond", "🌙");
+        putEmoji("de", "stern", "⭐");
+        putEmoji("de", "katze", "🐱");
+        putEmoji("de", "hund", "🐶");
+        putEmoji("de", "essen", "🍔");
+        putEmoji("de", "wasser", "💧");
+        putEmoji("de", "musik", "🎵");
+        putEmoji("it", "ciao", "👋");
+        putEmoji("it", "grazie", "🙏");
+        putEmoji("it", "amore", "❤️");
+        putEmoji("it", "felice", "😊");
+        putEmoji("it", "triste", "😢");
+        putEmoji("it", "fuoco", "🔥");
+        putEmoji("it", "caffe", "☕");
+        putEmoji("it", "birra", "🍺");
+        putEmoji("it", "compleanno", "🎂");
+        putEmoji("it", "bene", "👍");
+        putEmoji("it", "scusa", "😔");
+        putEmoji("it", "bacio", "😘");
+        putEmoji("it", "dormire", "😴");
+        putEmoji("it", "piangere", "😭");
+        putEmoji("it", "festa", "🎉");
+        putEmoji("it", "soldi", "💰");
+        putEmoji("it", "telefono", "📱");
+        putEmoji("it", "macchina", "🚗");
+        putEmoji("it", "casa", "🏠");
+        putEmoji("it", "sole", "☀");
+        putEmoji("it", "luna", "🌙");
+        putEmoji("it", "stella", "⭐");
+        putEmoji("it", "gatto", "🐱");
+        putEmoji("it", "cane", "🐶");
+        putEmoji("it", "cibo", "🍔");
+        putEmoji("it", "acqua", "💧");
+        putEmoji("it", "musica", "🎵");
+    }
+
+    private static void putEmoji(String lang, String word, String emoji) {
+        EMOJI_WORDS.put(lang + ":" + word, emoji);
+    }
+
+    private String emojiSuggestionFor(String word) {
+        if (word == null || word.length() == 0 || language == null) {
+            return null;
+        }
+        String key = language.code + ":" + Util.normalize(word);
+        String emoji = EMOJI_WORDS.get(key);
+        if (emoji == null && Language.ENGLISH.equals(language)) {
+            emoji = EMOJI_WORDS.get("en:" + Util.normalize(word));
+        }
+        return emoji;
+    }
+
+    private boolean isEmojiSuggestion(String value) {
+        if (value == null || value.length() == 0) {
+            return false;
+        }
+        boolean hasEmoji = false;
+        for (int i = 0; i < value.length(); ) {
+            int cp = value.codePointAt(i);
+            if (cp >= 0x1F000 || (cp >= 0x2600 && cp <= 0x27BF)) {
+                hasEmoji = true;
+            } else if (Character.isLetterOrDigit(cp)) {
+                return false;
+            }
+            i += Character.charCount(cp);
+        }
+        return hasEmoji;
+    }
 
     @Override
     public void onCreate() {
@@ -110,6 +342,7 @@ public class MultiKeyboardService extends InputMethodService
         engine = new SuggestionEngine(this);
         engine.setListener(this);
         engine.setLearningEnabled(Prefs.getLearning(this));
+        engine.setFilterOffensive(Prefs.isFilterOffensiveEnabled(this));
         String last = Prefs.getLastLanguage(this);
         if (!Prefs.isLanguageEnabled(this, last)) {
             List<String> enabled = Prefs.getEnabledLanguages(this);
@@ -228,6 +461,8 @@ public class MultiKeyboardService extends InputMethodService
         koreanWord = "";
         japaneseKana = "";
         romajiRaw = "";
+        phoneticBuffer = "";
+        clipboardSuggestionActive = false;
         previousWord = "";
         previousPreviousWord = "";
         suggestionsAreNextWord = false;
@@ -273,10 +508,15 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         engine.setLearningEnabled(Prefs.getLearning(this));
+        engine.setFilterOffensive(Prefs.isFilterOffensiveEnabled(this));
         engine.invalidateUserCache();
         chooseLanguageForStart();
         engine.preload(language);
         applyTheme();
+        if (viewsReady) {
+            suggestionBar.reloadToolbar();
+            emojiPanel.updateSettings();
+        }
         updateHeight();
         showKeyboardPanel();
         shift = shouldAutoShift();
@@ -327,7 +567,8 @@ public class MultiKeyboardService extends InputMethodService
 
     private void applyTheme() {
         Theme latest = Theme.fromPrefs(this);
-        if (theme != null && latest.name.equals(theme.name) && latest.accent == theme.accent) {
+        if (theme != null && latest.name.equals(theme.name) && latest.accent == theme.accent
+                && latest.customBg == theme.customBg) {
             return;
         }
         theme = latest;
@@ -351,7 +592,7 @@ public class MultiKeyboardService extends InputMethodService
         if (!viewsReady) {
             return;
         }
-        int kbDp = Prefs.getKeyboardHeight(this) + (Prefs.getNumberRow(this) ? 36 : 0);
+        int kbDp = Prefs.getKeyboardHeight(this) + (useNumberRow() ? 36 : 0);
         if (Util.isLandscape(this)) {
             kbDp = Math.min(kbDp, 220);
         }
@@ -371,6 +612,35 @@ public class MultiKeyboardService extends InputMethodService
         ViewGroup.LayoutParams overlayParams = overlay.getLayoutParams();
         overlayParams.height = totalHeight;
         overlay.setLayoutParams(overlayParams);
+        applyOneHanded();
+    }
+
+    private void applyOneHanded() {
+        if (!viewsReady || column == null) {
+            return;
+        }
+        String mode = Prefs.getOneHanded(this);
+        ViewGroup.LayoutParams raw = column.getLayoutParams();
+        if (!(raw instanceof FrameLayout.LayoutParams)) {
+            return;
+        }
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) raw;
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        if (Prefs.ONE_HANDED_OFF.equals(mode)) {
+            params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            params.leftMargin = 0;
+            params.rightMargin = 0;
+        } else {
+            int width = (int) (screenW * 0.72f);
+            params.width = width;
+            params.leftMargin = Prefs.ONE_HANDED_LEFT.equals(mode) ? 0 : screenW - width;
+            params.rightMargin = 0;
+        }
+        column.setLayoutParams(params);
+    }
+
+    private boolean useNumberRow() {
+        return Prefs.getNumberRow(this) && (!password || Prefs.getNumberRowPasswords(this));
     }
 
     private void applyKeyboardState(boolean autoShift) {
@@ -382,7 +652,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         boolean effectiveShift = shift || capsLock;
         keyboardView.setKeyboard(language, mode, effectiveShift, capsLock,
-                Prefs.getNumberRow(this), isJapanese() && Prefs.isJapaneseQwerty(this),
+                useNumberRow(), isJapanese() && Prefs.isJapaneseQwerty(this),
                 isJapanese() && Prefs.isJapaneseNumber(this));
         keyboardView.setEnterLabel(enterLabel);
         keyboardView.invalidate();
@@ -392,7 +662,7 @@ public class MultiKeyboardService extends InputMethodService
         if (!Prefs.getAutoCaps(this) || editorInfo == null || password) {
             return false;
         }
-        if (isJapanese() || isKorean()) {
+        if (isJapanese() || isKorean() || isPhonetic()) {
             return false;
         }
         int type = editorInfo.inputType;
@@ -431,6 +701,60 @@ public class MultiKeyboardService extends InputMethodService
 
     private boolean isJapanese() {
         return language.layout == Language.LAYOUT_JAPANESE;
+    }
+
+    private boolean isPhonetic() {
+        return Language.isPhoneticLayout(language.layout);
+    }
+
+    private boolean isPhoneticComposing() {
+        return isPhonetic() && phoneticBuffer.length() > 0;
+    }
+
+    private void resetPhoneticState() {
+        phoneticBuffer = "";
+        if (viewsReady && candidateExpanded) {
+            collapseCandidates();
+        }
+    }
+
+    private void updatePhoneticComposing() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return;
+        }
+        if (phoneticBuffer.length() > 0) {
+            ic.setComposingText(phoneticBuffer, 1);
+        } else {
+            ic.setComposingText("", 1);
+            ic.finishComposingText();
+        }
+    }
+
+    private void commitPhonetic(boolean trailingSpace) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            resetPhoneticState();
+            return;
+        }
+        String surface = phoneticBuffer;
+        if (Prefs.getSuggestions(this) && !noSuggestions && phoneticBuffer.length() > 0) {
+            List<String> candidates = engine.getPhoneticSuggestions(language, phoneticBuffer, 1);
+            if (!candidates.isEmpty()) {
+                surface = candidates.get(0);
+            }
+        }
+        if (surface.length() > 0) {
+            ic.commitText(trailingSpace ? surface + " " : surface, 1);
+        } else if (trailingSpace) {
+            ic.commitText(" ", 1);
+        } else {
+            ic.finishComposingText();
+        }
+        resetPhoneticState();
+        if (viewsReady && suggestionBar != null) {
+            suggestionBar.setSuggestions(null);
+        }
     }
 
     private boolean jpQwerty() {
@@ -532,6 +856,7 @@ public class MultiKeyboardService extends InputMethodService
             koreanWord = "";
             japaneseKana = "";
             romajiRaw = "";
+            phoneticBuffer = "";
             resetCycle();
             composer.reset();
             if (viewsReady && keyboardView != null) {
@@ -748,6 +1073,33 @@ public class MultiKeyboardService extends InputMethodService
             afterPunctuationOrSymbol(text);
             return;
         }
+        if (isPhonetic()) {
+            if (text.length() == 1 && Character.isLetter(text.charAt(0))) {
+                char c = Character.toLowerCase(text.charAt(0));
+                if (c >= 'a' && c <= 'z') {
+                    phoneticBuffer += c;
+                } else {
+                    phoneticBuffer += text.toLowerCase(Locale.ROOT);
+                }
+                updatePhoneticComposing();
+                updateSuggestions();
+                if (!capsLock) {
+                    shift = false;
+                    applyKeyboardState(false);
+                }
+                return;
+            }
+            if (phoneticBuffer.length() > 0) {
+                commitPhonetic(false);
+                InputConnection pIc = getCurrentInputConnection();
+                if (pIc != null) {
+                    pIc.commitText(text, 1);
+                }
+                updateSuggestions();
+                afterPunctuationOrSymbol(text);
+                return;
+            }
+        }
         if (isKorean() && HangulComposer.isJamo(text)) {
             String committed = composer.input(text);
             if (committed.length() > 0) {
@@ -783,6 +1135,9 @@ public class MultiKeyboardService extends InputMethodService
         } else {
             commitCurrentWord(false);
             ic.commitText(text, 1);
+            if (Prefs.isAutoSpaceAfterPunctuation(this) && isAutoSpacePunctuation(text)) {
+                ic.commitText(" ", 1);
+            }
             if (isSentenceEnd(text)) {
                 previousWord = "";
                 previousPreviousWord = "";
@@ -790,6 +1145,11 @@ public class MultiKeyboardService extends InputMethodService
             updateSuggestions();
             afterPunctuationOrSymbol(text);
         }
+    }
+
+    private boolean isAutoSpacePunctuation(String text) {
+        return ".".equals(text) || ",".equals(text) || "!".equals(text)
+                || "?".equals(text) || ";".equals(text) || ":".equals(text);
     }
 
     private boolean isSentenceEnd(String text) {
@@ -921,6 +1281,17 @@ public class MultiKeyboardService extends InputMethodService
             updateSuggestions();
             return;
         }
+        if (isPhonetic()) {
+            if (phoneticBuffer.length() > 0) {
+                phoneticBuffer = Util.removeLastCodePoint(phoneticBuffer);
+                updatePhoneticComposing();
+                updateSuggestions();
+            } else {
+                deleteOne(ic);
+                updateSuggestions();
+            }
+            return;
+        }
         if (isKorean()) {
             if (composer.backspace()) {
                 String composing = koreanWord + composer.currentText();
@@ -990,6 +1361,11 @@ public class MultiKeyboardService extends InputMethodService
             updateSuggestions();
             return;
         }
+        if (isPhonetic() && isPhoneticComposing()) {
+            commitPhonetic(false);
+            updateSuggestions();
+            return;
+        }
         commitCurrentWord(false);
         InputConnection input = getCurrentInputConnection();
         if (input == null) {
@@ -1028,6 +1404,17 @@ public class MultiKeyboardService extends InputMethodService
             } else {
                 String space = Prefs.getJapaneseHalfWidthSpace(this) ? " " : "\u3000";
                 ic.commitText(space, 1);
+                lastWasSpace = true;
+                lastSpaceTap = now;
+            }
+            updateSuggestions();
+            return;
+        }
+        if (isPhonetic()) {
+            if (isPhoneticComposing()) {
+                commitPhonetic(false);
+            } else {
+                ic.commitText(" ", 1);
                 lastWasSpace = true;
                 lastSpaceTap = now;
             }
@@ -1075,7 +1462,10 @@ public class MultiKeyboardService extends InputMethodService
 
     private void maybeAutoCorrect() {
         if (!Prefs.isAutoCorrectEnabled(this) || isKorean() || isJapanese()
-                || currentWord.length() < 2) {
+                || isPhonetic() || currentWord.length() < 2) {
+            return;
+        }
+        if (Prefs.isSpellCheckEnabled(this) && engine.isKnownWord(language, currentWord)) {
             return;
         }
         List<String> suggestions = engine.getSuggestions(language, currentWord, 1);
@@ -1213,6 +1603,16 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         pushUndoSnapshot();
+        if (clipboardSuggestionActive && suggestion.equals(clipboardSuggestionDisplay)) {
+            String paste = clipboardSuggestionText;
+            clipboardSuggestionActive = false;
+            resetComposing();
+            ic.commitText(paste, 1);
+            suggestionsAreNextWord = false;
+            suggestionBar.setSuggestions(null);
+            updateSuggestions();
+            return;
+        }
         if (isJapanese()) {
             ic.commitText(suggestion, 1);
             resetJapaneseState();
@@ -1222,12 +1622,25 @@ public class MultiKeyboardService extends InputMethodService
             updateSuggestions();
             return;
         }
+        if (isPhonetic()) {
+            ic.commitText(suggestion, 1);
+            resetPhoneticState();
+            suggestionBar.setSuggestions(null);
+            lastWasSpace = false;
+            lastSpaceTap = 0;
+            updateSuggestions();
+            return;
+        }
         // Both a completion of the current word and a next-word prediction are
         // committed as a finished word followed by a space.
         ic.commitText(suggestion + " ", 1);
-        engine.learn(language, suggestion);
-        recordCommittedWord(suggestion);
-        resetComposing();
+        if (isEmojiSuggestion(suggestion)) {
+            resetComposing();
+        } else {
+            engine.learn(language, suggestion);
+            recordCommittedWord(suggestion);
+            resetComposing();
+        }
         suggestionsAreNextWord = false;
         suggestionBar.setSuggestions(null);
         lastWasSpace = true;
@@ -1241,18 +1654,28 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onExpandCandidates() {
-        if (!viewsReady || !isJapanese()) {
+        if (!viewsReady || (!isJapanese() && !isPhonetic())) {
             return;
         }
         if (candidateExpanded) {
             collapseCandidates();
             return;
         }
-        String reading = japaneseReadingForSuggestions();
-        if (reading.length() == 0 || !JapaneseInput.containsKana(reading)) {
-            return;
+        String reading;
+        List<String> all;
+        if (isPhonetic()) {
+            reading = phoneticBuffer;
+            if (reading.length() == 0) {
+                return;
+            }
+            all = engine.getPhoneticSuggestions(language, reading, CANDIDATE_MAX);
+        } else {
+            reading = japaneseReadingForSuggestions();
+            if (reading.length() == 0 || !JapaneseInput.containsKana(reading)) {
+                return;
+            }
+            all = engine.getJapaneseSuggestions(language, reading, CANDIDATE_MAX);
         }
-        List<String> all = engine.getJapaneseSuggestions(language, reading, CANDIDATE_MAX);
         if (all.isEmpty()) {
             return;
         }
@@ -1288,6 +1711,7 @@ public class MultiKeyboardService extends InputMethodService
         pushUndoSnapshot();
         ic.commitText(candidate, 1);
         resetJapaneseState();
+        resetPhoneticState();
         collapseCandidates();
         suggestionBar.setSuggestions(null);
         lastWasSpace = false;
@@ -1542,6 +1966,14 @@ public class MultiKeyboardService extends InputMethodService
             }
             return;
         }
+        if (isPhonetic()) {
+            commitPhonetic(trailingSpace);
+            suggestionsAreNextWord = false;
+            if (viewsReady && suggestionBar != null) {
+                suggestionBar.setSuggestions(null);
+            }
+            return;
+        }
         String word;
         if (isKorean()) {
             word = koreanWord + composer.currentText();
@@ -1571,6 +2003,7 @@ public class MultiKeyboardService extends InputMethodService
     private void resetComposing() {
         currentWord = "";
         koreanWord = "";
+        phoneticBuffer = "";
         resetJapaneseState();
         composer.reset();
     }
@@ -1586,6 +2019,33 @@ public class MultiKeyboardService extends InputMethodService
             suggestionBar.setSuggestions(null);
             if (candidateExpanded) {
                 collapseCandidates();
+            }
+            return;
+        }
+        if (isPhonetic()) {
+            if (phoneticBuffer.length() == 0) {
+                suggestionBar.setExpandable(false);
+                suggestionBar.setSuggestions(null);
+                if (candidateExpanded) {
+                    collapseCandidates();
+                }
+                return;
+            }
+            List<String> all = engine.getPhoneticSuggestions(language, phoneticBuffer, CANDIDATE_MAX);
+            if (all.isEmpty()) {
+                suggestionBar.setExpandable(false);
+                suggestionBar.setSuggestions(null);
+                if (candidateExpanded) {
+                    collapseCandidates();
+                }
+                return;
+            }
+            suggestionBar.setSuggestions(all);
+            suggestionBar.setExpandable(true);
+            suggestionBar.setExpanded(candidateExpanded);
+            if (candidateExpanded) {
+                candidatePanel.setData(phoneticBuffer, all);
+                candidatePanel.setVisibility(View.VISIBLE);
             }
             return;
         }
@@ -1628,6 +2088,13 @@ public class MultiKeyboardService extends InputMethodService
         String prefix = isKorean() ? (koreanWord + composer.currentText()) : currentWord;
         if (prefix.length() > 0) {
             List<String> suggestions = engine.getSuggestions(language, prefix, SUGGESTION_MAX);
+            if (Prefs.isEmojiSuggestionsEnabled(this)) {
+                String emoji = emojiSuggestionFor(prefix);
+                if (emoji != null && !suggestions.contains(emoji)) {
+                    suggestions.add(0, emoji);
+                }
+            }
+            addClipboardSuggestion(suggestions);
             suggestionsAreNextWord = false;
             suggestionBar.setExpanded(false);
             suggestionBar.setSuggestions(suggestions);
@@ -1636,14 +2103,79 @@ public class MultiKeyboardService extends InputMethodService
         if (Prefs.isNextWordEnabled(this) && previousWord.length() > 0) {
             List<String> next = engine.getNextWords(language, previousPreviousWord, previousWord,
                     SUGGESTION_MAX);
+            addClipboardSuggestion(next);
             suggestionsAreNextWord = true;
             suggestionBar.setExpanded(false);
             suggestionBar.setSuggestions(next);
             return;
         }
         suggestionsAreNextWord = false;
+        List<String> onlyClipboard = new ArrayList<String>();
+        addClipboardSuggestion(onlyClipboard);
         suggestionBar.setExpanded(false);
-        suggestionBar.setSuggestions(null);
+        suggestionBar.setSuggestions(onlyClipboard.isEmpty() ? null : onlyClipboard);
+    }
+
+    private boolean looksLikeContact(String text) {
+        if (text == null) {
+            return false;
+        }
+        String trimmed = text.trim();
+        int digits = 0;
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (Character.isDigit(c)) {
+                digits++;
+            }
+        }
+        if (digits >= 6 && digits >= trimmed.length() * 2 / 3) {
+            return true;
+        }
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        return lower.contains("street") || lower.contains("avenue") || lower.contains("road")
+                || lower.contains("calle") || lower.contains("avenida") || lower.contains("rue")
+                || lower.contains("straße") || lower.contains("strasse");
+    }
+
+    private void addClipboardSuggestion(List<String> suggestions) {
+        if (suggestions == null) {
+            return;
+        }
+        if (!Prefs.isClipboardSuggestionsEnabled(this)) {
+            clipboardSuggestionActive = false;
+            return;
+        }
+        List<String> clips = Prefs.getClipboardHistory(this);
+        String clip = null;
+        for (int i = 0; i < clips.size(); i++) {
+            String item = clips.get(i);
+            if (item == null) {
+                continue;
+            }
+            String trimmed = item.trim();
+            if (trimmed.length() == 0) {
+                continue;
+            }
+            if (!Prefs.isClipboardAddressesEnabled(this) && looksLikeContact(trimmed)) {
+                continue;
+            }
+            clip = trimmed;
+            break;
+        }
+        if (clip == null) {
+            clipboardSuggestionActive = false;
+            return;
+        }
+        clipboardSuggestionActive = true;
+        clipboardSuggestionText = clip;
+        String display = clip.replace('\n', ' ').replace('\r', ' ').trim();
+        if (display.length() > 30) {
+            display = display.substring(0, 29) + "\u2026";
+        }
+        clipboardSuggestionDisplay = display;
+        if (!suggestions.contains(display)) {
+            suggestions.add(display);
+        }
     }
 
     private void collapseCandidates() {
@@ -1687,6 +2219,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         commitCurrentWord(false);
         resetJapaneseState();
+        phoneticBuffer = "";
         language = newLanguage;
         Prefs.setLastLanguage(this, language.code);
         engine.preload(language);
@@ -1817,7 +2350,7 @@ public class MultiKeyboardService extends InputMethodService
                                   int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 candidatesStart, candidatesEnd);
-        if (viewsReady && (isJapaneseComposing() || currentWord.length() > 0
+        if (viewsReady && (isJapaneseComposing() || isPhoneticComposing() || currentWord.length() > 0
                 || composer.hasComposing() || koreanWord.length() > 0)
                 && candidatesStart < 0 && newSelStart != oldSelStart) {
             resetComposing();
@@ -1830,7 +2363,10 @@ public class MultiKeyboardService extends InputMethodService
         super.onWindowShown();
         if (viewsReady) {
             engine.setLearningEnabled(Prefs.getLearning(this));
+            engine.setFilterOffensive(Prefs.isFilterOffensiveEnabled(this));
             applyTheme();
+            suggestionBar.reloadToolbar();
+            emojiPanel.updateSettings();
             updateHeight();
             applyKeyboardState(false);
         }

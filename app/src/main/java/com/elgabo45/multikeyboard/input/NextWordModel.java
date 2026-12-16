@@ -25,7 +25,8 @@ public class NextWordModel {
 
     public static NextWordModel load(Context context, Language language) {
         NextWordModel model = new NextWordModel();
-        if (language == null || Language.JA.equals(language.code)) {
+        if (language == null || Language.JA.equals(language.code)
+                || Language.isPhonetic(language.code)) {
             return model;
         }
         AssetManager assets = context.getAssets();

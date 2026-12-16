@@ -30,4 +30,44 @@
         android:imeSubtypeLocale="ja_JP"
         android:imeSubtypeMode="keyboard"
         android:imeSubtypeExtraValue="language=ja" />
+    <subtype
+        android:label="@string/subtype_fr"
+        android:imeSubtypeLocale="fr_FR"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=fr" />
+    <subtype
+        android:label="@string/subtype_de"
+        android:imeSubtypeLocale="de_DE"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=de" />
+    <subtype
+        android:label="@string/subtype_it"
+        android:imeSubtypeLocale="it_IT"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=it" />
+    <subtype
+        android:label="@string/subtype_el"
+        android:imeSubtypeLocale="el_GR"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=el" />
+    <subtype
+        android:label="@string/subtype_sr"
+        android:imeSubtypeLocale="sr_RS"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=sr" />
+    <subtype
+        android:label="@string/subtype_uk"
+        android:imeSubtypeLocale="uk_UA"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=uk" />
+    <subtype
+        android:label="@string/subtype_zh"
+        android:imeSubtypeLocale="zh_CN"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=zh" />
+    <subtype
+        android:label="@string/subtype_yue"
+        android:imeSubtypeLocale="zh_HK"
+        android:imeSubtypeMode="keyboard"
+        android:imeSubtypeExtraValue="language=yue" />
 </input-method>

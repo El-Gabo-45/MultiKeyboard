@@ -13,6 +13,7 @@ import android.view.ViewConfiguration;
 import android.widget.Scroller;
 
 import com.elgabo45.multikeyboard.input.Key;
+import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
 
 import java.util.ArrayList;
@@ -52,14 +53,10 @@ public class SuggestionBar extends View {
     private static final int TARGET_HIDE = 106;
     private static final int TARGET_EXPAND = 107;
 
-    private static final int[] TOOLBAR_ICONS = {
-            Key.TYPE_MENU, Key.TYPE_EMOJI, Key.TYPE_CLIPBOARD, Key.TYPE_EDIT,
-            Key.TYPE_RESIZE, Key.TYPE_SETTINGS, Key.TYPE_HIDE
-    };
-    private static final int[] TOOLBAR_TARGETS = {
-            TARGET_MENU, TARGET_EMOJI, TARGET_CLIPBOARD, TARGET_EDIT,
-            TARGET_RESIZE, TARGET_SETTINGS, TARGET_HIDE
-    };
+    private final Context context;
+    private int toolbarCount;
+    private final int[] toolbarIcons = new int[Prefs.TOOLBAR_ALL.length];
+    private final int[] toolbarTargets = new int[Prefs.TOOLBAR_ALL.length];
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -71,7 +68,7 @@ public class SuggestionBar extends View {
     private Listener listener;
     private final List<String> suggestions = new ArrayList<String>();
     private final List<RectF> suggestionRects = new ArrayList<RectF>();
-    private final RectF[] toolbarRects = new RectF[TOOLBAR_ICONS.length];
+    private final RectF[] toolbarRects = new RectF[Prefs.TOOLBAR_ALL.length];
     private final RectF menuRect = new RectF();
     private final RectF actionRect = new RectF();
     private final RectF expandRect = new RectF();
@@ -89,6 +86,7 @@ public class SuggestionBar extends View {
 
     public SuggestionBar(Context context) {
         super(context);
+        this.context = context;
         density = context.getResources().getDisplayMetrics().density;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         scroller = new Scroller(context);
@@ -96,6 +94,47 @@ public class SuggestionBar extends View {
             toolbarRects[i] = new RectF();
         }
         setWillNotDraw(false);
+        reloadToolbar();
+    }
+
+    /** Reloads the user-configured top toolbar order and visibility. */
+    public void reloadToolbar() {
+        toolbarCount = 0;
+        java.util.List<String> items = Prefs.getToolbarItems(context);
+        for (int i = 0; i < items.size() && toolbarCount < toolbarIcons.length; i++) {
+            String id = items.get(i);
+            int icon;
+            int target;
+            if (Prefs.TOOLBAR_EMOJI.equals(id)) {
+                icon = Key.TYPE_EMOJI;
+                target = TARGET_EMOJI;
+            } else if (Prefs.TOOLBAR_CLIPBOARD.equals(id)) {
+                icon = Key.TYPE_CLIPBOARD;
+                target = TARGET_CLIPBOARD;
+            } else if (Prefs.TOOLBAR_EDIT.equals(id)) {
+                icon = Key.TYPE_EDIT;
+                target = TARGET_EDIT;
+            } else if (Prefs.TOOLBAR_RESIZE.equals(id)) {
+                icon = Key.TYPE_RESIZE;
+                target = TARGET_RESIZE;
+            } else if (Prefs.TOOLBAR_SETTINGS.equals(id)) {
+                icon = Key.TYPE_SETTINGS;
+                target = TARGET_SETTINGS;
+            } else if (Prefs.TOOLBAR_HIDE.equals(id)) {
+                icon = Key.TYPE_HIDE;
+                target = TARGET_HIDE;
+            } else {
+                icon = Key.TYPE_MENU;
+                target = TARGET_MENU;
+            }
+            toolbarIcons[toolbarCount] = icon;
+            toolbarTargets[toolbarCount] = target;
+            toolbarCount++;
+        }
+        if (getWidth() > 0 && getHeight() > 0) {
+            layoutRects(getWidth(), getHeight());
+        }
+        invalidate();
     }
 
     public void setTheme(Theme theme) {
@@ -184,8 +223,11 @@ public class SuggestionBar extends View {
         maxScrollX = 0;
         if (suggestions.isEmpty()) {
             suggestionViewport.setEmpty();
-            float cell = w / (float) TOOLBAR_ICONS.length;
-            for (int i = 0; i < toolbarRects.length; i++) {
+            if (toolbarCount <= 0) {
+                return;
+            }
+            float cell = w / (float) toolbarCount;
+            for (int i = 0; i < toolbarCount; i++) {
                 toolbarRects[i].set(i * cell, 0, (i + 1) * cell, h);
             }
             return;
@@ -286,17 +328,23 @@ public class SuggestionBar extends View {
 
         float iconSize = dp(21);
         if (suggestions.isEmpty()) {
-            for (int i = 0; i < toolbarRects.length; i++) {
-                int target = TOOLBAR_TARGETS[i];
-                drawIcon(canvas, TOOLBAR_ICONS[i], toolbarRects[i], iconSize, target);
+            for (int i = 0; i < toolbarCount; i++) {
+                int target = toolbarTargets[i];
+                drawIcon(canvas, toolbarIcons[i], toolbarRects[i], iconSize, target);
             }
             return;
         }
 
-        drawIcon(canvas, Key.TYPE_MENU, menuRect, iconSize, TARGET_MENU);
+        if (toolbarCount > 0) {
+            drawIcon(canvas, toolbarIcons[0], menuRect, iconSize, toolbarTargets[0]);
+        } else {
+            drawIcon(canvas, Key.TYPE_MENU, menuRect, iconSize, TARGET_MENU);
+        }
         if (expandable) {
             drawIcon(canvas, expanded ? Key.TYPE_CHEVRON_UP : Key.TYPE_HIDE,
                     expandRect, dp(20), TARGET_EXPAND);
+        } else if (toolbarCount > 1) {
+            drawIcon(canvas, toolbarIcons[1], actionRect, iconSize, toolbarTargets[1]);
         } else {
             drawIcon(canvas, Key.TYPE_EMOJI, actionRect, iconSize, TARGET_EMOJI);
         }
@@ -492,21 +540,21 @@ public class SuggestionBar extends View {
 
     private int findTarget(float x, float y) {
         if (suggestions.isEmpty()) {
-            for (int i = 0; i < toolbarRects.length; i++) {
+            for (int i = 0; i < toolbarCount; i++) {
                 if (toolbarRects[i].contains(x, y)) {
-                    return TOOLBAR_TARGETS[i];
+                    return toolbarTargets[i];
                 }
             }
             return TARGET_NONE;
         }
         if (menuRect.contains(x, y)) {
-            return TARGET_MENU;
+            return toolbarCount > 0 ? toolbarTargets[0] : TARGET_MENU;
         }
         if (expandable && expandRect.contains(x, y)) {
             return TARGET_EXPAND;
         }
         if (!expandable && actionRect.contains(x, y)) {
-            return TARGET_EMOJI;
+            return toolbarCount > 1 ? toolbarTargets[1] : TARGET_EMOJI;
         }
         if (suggestionViewport.contains(x, y)) {
             float contentX = x + stripScrollX;

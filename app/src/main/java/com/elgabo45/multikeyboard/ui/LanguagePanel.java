@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.elgabo45.multikeyboard.R;
@@ -54,13 +55,18 @@ public class LanguagePanel extends FrameLayout {
             }
         });
         card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        ScrollView scroll = new ScrollView(context);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setFillViewport(false);
+        scroll.addView(card, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LayoutParams params = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER);
         int marginX = dp(22);
         int marginY = dp(8);
         params.setMargins(marginX, marginY, marginX, marginY);
-        addView(card, params);
+        addView(scroll, params);
         setVisibility(GONE);
     }
 

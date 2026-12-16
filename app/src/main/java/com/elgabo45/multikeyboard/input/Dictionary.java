@@ -54,7 +54,7 @@ public class Dictionary {
         try {
             InputStream stream = assets.open("dict/" + language.dictionaryAsset);
             reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"), 8192);
-            if (Language.JA.equals(language.code)) {
+            if (Language.JA.equals(language.code) || Language.isPhonetic(language.code)) {
                 loadJapanese(reader, dictionary);
             } else {
                 loadLatin(reader, dictionary);
@@ -149,7 +149,7 @@ public class Dictionary {
             String reading = line.substring(0, tab1).trim();
             String surface = line.substring(tab1 + 1, tab2).trim();
             String scoreText = line.substring(tab2 + 1).trim();
-            if (reading.length() == 0 || reading.length() > 24
+            if (reading.length() == 0 || reading.length() > 40
                     || surface.length() == 0 || surface.length() > 24) {
                 continue;
             }
@@ -259,6 +259,25 @@ public class Dictionary {
             }
         }
         return result;
+    }
+
+    /** True when the dictionary already contains this word (used by spell check). */
+    public boolean containsWord(String word) {
+        if (word == null || word.length() == 0) {
+            return false;
+        }
+        String key = Util.normalize(word);
+        int low = lowerBoundNormalized(key);
+        for (int i = low; i < byNormalized.size(); i++) {
+            Entry entry = byNormalized.get(i);
+            if (!entry.normalized.equals(key)) {
+                return false;
+            }
+            if (entry.word.equalsIgnoreCase(word)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Predictive kanji conversion: words whose reading starts with the input. */

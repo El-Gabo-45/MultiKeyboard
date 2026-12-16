@@ -54,13 +54,21 @@ public class OverlayView extends View {
         alternativesVisible = false;
         previewText = text;
         float width = Math.max(keyRect.width() + dp(12), dp(48));
+        float gap = dp(7);
         float height = dp(54);
-        float left = keyRect.centerX() - width / 2f;
-        float top = keyRect.top - height - dp(7);
-        if (top < dp(2)) {
-            top = keyRect.bottom + dp(7);
+        float top;
+        float above = keyRect.top - dp(2) - gap;
+        if (above >= dp(30)) {
+            // Shrink (and reduce the gap) when the page sits above a tall key
+            // such as the number row, so the popup always renders above it.
+            height = Math.min(height, above);
+            gap = Math.min(gap, Math.max(dp(2), keyRect.top - dp(2) - height));
+            top = keyRect.top - height - gap;
+        } else {
+            top = keyRect.bottom + gap;
         }
-        left = Util.clamp(left, dp(4), getWidth() - width - dp(4));
+        float left = keyRect.centerX() - width / 2f;
+        left = Util.clamp(left, dp(4), Math.max(dp(4), getWidth() - width - dp(4)));
         previewRect.set(left, top, left + width, top + height);
         invalidate();
     }
@@ -90,12 +98,19 @@ public class OverlayView extends View {
             alternativeTextSize = Math.max(dp(13),
                     Math.min(dp(23), alternativeItemWidth * 0.72f));
         }
+        float gap = dp(7);
         float height = dp(52);
-        float left = keyRect.centerX() - total / 2f;
-        float top = keyRect.top - height - dp(7);
-        if (top < dp(2)) {
-            top = keyRect.bottom + dp(7);
+        float above = keyRect.top - dp(2) - gap;
+        float top;
+        if (above >= dp(30)) {
+            height = Math.min(height, above);
+            gap = Math.min(gap, Math.max(dp(2), keyRect.top - dp(2) - height));
+            top = keyRect.top - height - gap;
+        } else {
+            height = dp(44);
+            top = keyRect.bottom + gap;
         }
+        float left = keyRect.centerX() - total / 2f;
         left = Util.clamp(left, dp(4), Math.max(dp(4), getWidth() - total - dp(4)));
         alternativesRect.set(left, top, left + total, top + height);
         invalidate();
@@ -169,7 +184,9 @@ public class OverlayView extends View {
         canvas.drawRoundRect(previewRect, dp(12), dp(12), paint);
 
         textPaint.setColor(theme.popupText);
-        textPaint.setTextSize(dp(previewText.length() > 2 ? 22 : 28));
+        float previewTextSize = Math.min(previewText.length() > 2 ? dp(22) : dp(28),
+                previewRect.height() * 0.62f);
+        textPaint.setTextSize(previewTextSize);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setFakeBoldText(false);
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
@@ -188,7 +205,9 @@ public class OverlayView extends View {
         canvas.drawRoundRect(alternativesRect, dp(12), dp(12), paint);
 
         textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setTextSize(alternativeTextSize > 0 ? alternativeTextSize : dp(23));
+        float altSize = alternativeTextSize > 0 ? alternativeTextSize : dp(23);
+        altSize = Math.min(altSize, alternativesRect.height() * 0.58f);
+        textPaint.setTextSize(altSize);
         for (int i = 0; i < alternativeCount; i++) {
             float left = alternativesRect.left + i * alternativeItemWidth;
             RectF item = new RectF(left, alternativesRect.top,

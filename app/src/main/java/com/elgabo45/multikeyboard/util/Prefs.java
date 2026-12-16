@@ -46,6 +46,42 @@ public final class Prefs {
     public static final String KEY_EMOJI_RECENTS_ENABLED = "emoji_recents_enabled";
     public static final String KEY_CLIPBOARD_HISTORY = "clipboard_history";
     public static final String KEY_CLIPBOARD_ITEMS = "clipboard_items";
+    public static final String KEY_TOOLBAR_ORDER = "toolbar_order";
+    public static final String KEY_TOOLBAR_ENABLED = "toolbar_enabled";
+    public static final String KEY_EMOJI_SIZE = "emoji_size";
+    public static final String KEY_ONE_HANDED = "one_handed";
+    public static final String KEY_NUMBER_ROW_PASSWORDS = "number_row_passwords";
+    public static final String KEY_EMOJI_KEY = "emoji_key";
+    public static final String KEY_LANGUAGE_SWITCH_KEY = "language_switch_key";
+    public static final String KEY_COMMA_KEY = "comma_key";
+    public static final String KEY_PERIOD_KEY = "period_key";
+    public static final String KEY_LONG_PRESS_SYMBOLS = "long_press_symbols";
+    public static final String KEY_SPELL_CHECK = "spell_check";
+    public static final String KEY_AUTO_SPACE_PUNCT = "auto_space_punctuation";
+    public static final String KEY_FILTER_OFFENSIVE = "filter_offensive";
+    public static final String KEY_EMOJI_SUGGESTIONS = "emoji_suggestions";
+    public static final String KEY_EMOJI_ON_SYMBOLS = "emoji_on_symbols";
+    public static final String KEY_CLIPBOARD_SUGGESTIONS = "clipboard_suggestions";
+    public static final String KEY_CLIPBOARD_ADDRESSES = "clipboard_addresses";
+    public static final String KEY_CUSTOM_BG = "custom_bg";
+
+    public static final String ONE_HANDED_OFF = "off";
+    public static final String ONE_HANDED_LEFT = "left";
+    public static final String ONE_HANDED_RIGHT = "right";
+
+    public static final String TOOLBAR_MENU = "menu";
+    public static final String TOOLBAR_EMOJI = "emoji";
+    public static final String TOOLBAR_CLIPBOARD = "clipboard";
+    public static final String TOOLBAR_EDIT = "edit";
+    public static final String TOOLBAR_RESIZE = "resize";
+    public static final String TOOLBAR_SETTINGS = "settings";
+    public static final String TOOLBAR_HIDE = "hide";
+    public static final String[] TOOLBAR_ALL = {
+            TOOLBAR_MENU, TOOLBAR_EMOJI, TOOLBAR_CLIPBOARD, TOOLBAR_EDIT,
+            TOOLBAR_RESIZE, TOOLBAR_SETTINGS, TOOLBAR_HIDE
+    };
+    private static final String TOOLBAR_DEFAULT =
+            "menu,emoji,clipboard,edit,resize,settings,hide";
 
     private static final int CLIPBOARD_LIMIT = 24;
     private static final int CLIPBOARD_TEXT_LIMIT = 4000;
@@ -58,6 +94,7 @@ public final class Prefs {
     public static final String THEME_SUNSET = "sunset";
     public static final String THEME_OCEAN = "ocean";
     public static final String THEME_ROSE = "rose";
+    public static final String THEME_CUSTOM = "custom";
 
     public static final String SPACE_LABEL_LANGUAGE = "language";
     public static final String SPACE_LABEL_SPACE = "space";
@@ -219,7 +256,7 @@ public final class Prefs {
 
 
     public static int getLongPressMs(Context context) {
-        return Util.clamp(sp(context).getInt(KEY_LONG_PRESS_MS, 360), 200, 900);
+        return Util.clamp(sp(context).getInt(KEY_LONG_PRESS_MS, 300), 200, 900);
     }
 
     public static void setLongPressMs(Context context, int ms) {
@@ -375,6 +412,232 @@ public final class Prefs {
 
     public static void setJapaneseKanaHints(Context context, boolean value) {
         sp(context).edit().putBoolean(KEY_JP_KANA_HINTS, value).apply();
+    }
+
+    public static boolean isToolbarItemKnown(String id) {
+        if (id == null) {
+            return false;
+        }
+        for (String item : TOOLBAR_ALL) {
+            if (item.equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<String> parseToolbar(String raw, boolean enabledList) {
+        List<String> result = new ArrayList<String>();
+        if (raw != null && raw.length() > 0) {
+            for (String part : raw.split(",")) {
+                String id = part.trim();
+                if (isToolbarItemKnown(id) && !result.contains(id)) {
+                    result.add(id);
+                }
+            }
+        }
+        if (enabledList) {
+            return result;
+        }
+        for (String item : TOOLBAR_ALL) {
+            if (!result.contains(item)) {
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    private static void saveToolbar(Context context, String key, List<String> items, boolean enabledList) {
+        StringBuilder sb = new StringBuilder();
+        for (String item : items) {
+            if (!isToolbarItemKnown(item) || (enabledList && !isToolbarItemKnown(item))) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(',');
+            }
+            sb.append(item);
+        }
+        sp(context).edit().putString(key, sb.toString()).apply();
+    }
+
+    public static List<String> getToolbarOrder(Context context) {
+        String raw = sp(context).getString(KEY_TOOLBAR_ORDER, TOOLBAR_DEFAULT);
+        return parseToolbar(raw, false);
+    }
+
+    public static void setToolbarOrder(Context context, List<String> order) {
+        // Always persist every known item once, in the requested order.
+        List<String> normalized = new ArrayList<String>();
+        if (order != null) {
+            for (String id : order) {
+                if (isToolbarItemKnown(id) && !normalized.contains(id)) {
+                    normalized.add(id);
+                }
+            }
+        }
+        for (String id : TOOLBAR_ALL) {
+            if (!normalized.contains(id)) {
+                normalized.add(id);
+            }
+        }
+        saveToolbar(context, KEY_TOOLBAR_ORDER, normalized, false);
+    }
+
+    public static List<String> getToolbarEnabled(Context context) {
+        String raw = sp(context).getString(KEY_TOOLBAR_ENABLED, TOOLBAR_DEFAULT);
+        return parseToolbar(raw, true);
+    }
+
+    public static void setToolbarEnabled(Context context, List<String> enabled) {
+        saveToolbar(context, KEY_TOOLBAR_ENABLED, enabled, true);
+    }
+
+    /** Ordered list of toolbar ids that should currently be rendered. */
+    public static List<String> getToolbarItems(Context context) {
+        List<String> enabled = getToolbarEnabled(context);
+        List<String> result = new ArrayList<String>();
+        for (String id : getToolbarOrder(context)) {
+            if (enabled.contains(id)) {
+                result.add(id);
+            }
+        }
+        return result;
+    }
+
+    public static int getEmojiSize(Context context) {
+        return Util.clamp(sp(context).getInt(KEY_EMOJI_SIZE, 24), 16, 36);
+    }
+
+    public static void setEmojiSize(Context context, int spValue) {
+        sp(context).edit().putInt(KEY_EMOJI_SIZE, Util.clamp(spValue, 16, 36)).apply();
+    }
+
+    public static String getOneHanded(Context context) {
+        String mode = sp(context).getString(KEY_ONE_HANDED, ONE_HANDED_OFF);
+        if (ONE_HANDED_LEFT.equals(mode) || ONE_HANDED_RIGHT.equals(mode)) {
+            return mode;
+        }
+        return ONE_HANDED_OFF;
+    }
+
+    public static void setOneHanded(Context context, String mode) {
+        if (!ONE_HANDED_LEFT.equals(mode) && !ONE_HANDED_RIGHT.equals(mode)) {
+            mode = ONE_HANDED_OFF;
+        }
+        sp(context).edit().putString(KEY_ONE_HANDED, mode).apply();
+    }
+
+    public static boolean getNumberRowPasswords(Context context) {
+        return sp(context).getBoolean(KEY_NUMBER_ROW_PASSWORDS, false);
+    }
+
+    public static void setNumberRowPasswords(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_NUMBER_ROW_PASSWORDS, value).apply();
+    }
+
+    public static boolean isEmojiKeyEnabled(Context context) {
+        return sp(context).getBoolean(KEY_EMOJI_KEY, false);
+    }
+
+    public static void setEmojiKeyEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_EMOJI_KEY, value).apply();
+    }
+
+    public static boolean isLanguageSwitchKeyEnabled(Context context) {
+        return sp(context).getBoolean(KEY_LANGUAGE_SWITCH_KEY, true);
+    }
+
+    public static void setLanguageSwitchKeyEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_LANGUAGE_SWITCH_KEY, value).apply();
+    }
+
+    public static boolean isCommaKeyEnabled(Context context) {
+        return sp(context).getBoolean(KEY_COMMA_KEY, true);
+    }
+
+    public static void setCommaKeyEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_COMMA_KEY, value).apply();
+    }
+
+    public static boolean isPeriodKeyEnabled(Context context) {
+        return sp(context).getBoolean(KEY_PERIOD_KEY, true);
+    }
+
+    public static void setPeriodKeyEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_PERIOD_KEY, value).apply();
+    }
+
+    public static boolean isLongPressSymbolsEnabled(Context context) {
+        return sp(context).getBoolean(KEY_LONG_PRESS_SYMBOLS, true);
+    }
+
+    public static void setLongPressSymbolsEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_LONG_PRESS_SYMBOLS, value).apply();
+    }
+
+    public static boolean isSpellCheckEnabled(Context context) {
+        return sp(context).getBoolean(KEY_SPELL_CHECK, true);
+    }
+
+    public static void setSpellCheckEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_SPELL_CHECK, value).apply();
+    }
+
+    public static boolean isAutoSpaceAfterPunctuation(Context context) {
+        return sp(context).getBoolean(KEY_AUTO_SPACE_PUNCT, false);
+    }
+
+    public static void setAutoSpaceAfterPunctuation(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_AUTO_SPACE_PUNCT, value).apply();
+    }
+
+    public static boolean isFilterOffensiveEnabled(Context context) {
+        return sp(context).getBoolean(KEY_FILTER_OFFENSIVE, false);
+    }
+
+    public static void setFilterOffensiveEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_FILTER_OFFENSIVE, value).apply();
+    }
+
+    public static boolean isEmojiSuggestionsEnabled(Context context) {
+        return sp(context).getBoolean(KEY_EMOJI_SUGGESTIONS, true);
+    }
+
+    public static void setEmojiSuggestionsEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_EMOJI_SUGGESTIONS, value).apply();
+    }
+
+    public static boolean isEmojiOnSymbolsEnabled(Context context) {
+        return sp(context).getBoolean(KEY_EMOJI_ON_SYMBOLS, false);
+    }
+
+    public static void setEmojiOnSymbolsEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_EMOJI_ON_SYMBOLS, value).apply();
+    }
+
+    public static boolean isClipboardSuggestionsEnabled(Context context) {
+        return sp(context).getBoolean(KEY_CLIPBOARD_SUGGESTIONS, false);
+    }
+
+    public static void setClipboardSuggestionsEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_CLIPBOARD_SUGGESTIONS, value).apply();
+    }
+
+    public static boolean isClipboardAddressesEnabled(Context context) {
+        return sp(context).getBoolean(KEY_CLIPBOARD_ADDRESSES, true);
+    }
+
+    public static void setClipboardAddressesEnabled(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_CLIPBOARD_ADDRESSES, value).apply();
+    }
+
+    public static int getCustomBackground(Context context) {
+        return sp(context).getInt(KEY_CUSTOM_BG, 0xFF1F2933);
+    }
+
+    public static void setCustomBackground(Context context, int color) {
+        sp(context).edit().putInt(KEY_CUSTOM_BG, color).apply();
     }
 
     public static void resetAll(Context context) {

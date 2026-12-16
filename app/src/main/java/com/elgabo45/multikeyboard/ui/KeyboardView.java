@@ -193,8 +193,18 @@ public class KeyboardView extends View {
         } else {
             spaceLabel = language.nativeName;
         }
-        rows = KeyboardLayout.build(language, mode, shift, numberRow, japaneseQwerty,
-                japaneseNumber, spaceLabel);
+        KeyboardLayout.Options options = new KeyboardLayout.Options();
+        options.numberRow = numberRow;
+        options.japaneseQwerty = japaneseQwerty;
+        options.japaneseNumber = japaneseNumber;
+        options.spaceLabel = spaceLabel;
+        options.emojiKey = Prefs.isEmojiKeyEnabled(getContext());
+        options.languageKey = Prefs.isLanguageSwitchKeyEnabled(getContext());
+        options.commaKey = Prefs.isCommaKeyEnabled(getContext());
+        options.periodKey = Prefs.isPeriodKeyEnabled(getContext());
+        options.longPressSymbols = Prefs.isLongPressSymbolsEnabled(getContext());
+        options.emojiOnSymbols = Prefs.isEmojiOnSymbolsEnabled(getContext());
+        rows = KeyboardLayout.build(language, mode, shift, options);
         computeKeyRects(getWidth(), getHeight());
         invalidate();
     }

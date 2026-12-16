@@ -49,7 +49,13 @@ public class SuggestionEngine {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile boolean closed;
     private boolean learningEnabled = true;
+    private volatile boolean filterOffensive = false;
     private Listener listener;
+
+    private static final Set<String> OFFENSIVE_WORDS = new HashSet<String>(java.util.Arrays.asList(
+            "fuck", "fucking", "shit", "bitch", "cunt", "asshole", "dick", "piss", "bastard",
+            "slut", "whore", "puta", "puto", "mierda", "joder", "cabron", "cabrón", "coño",
+            "caralho", "merda", "porra", "foda", "блядь", "сука", "хуй", "пизда", "ебать"));
 
     public SuggestionEngine(Context context) {
         this.context = context.getApplicationContext();
@@ -62,6 +68,37 @@ public class SuggestionEngine {
 
     public void setListener(Listener listener) {
         this.listener = listener;
+    }
+
+    public void setFilterOffensive(boolean enabled) {
+        this.filterOffensive = enabled;
+    }
+
+    public boolean isDictionaryLoaded(Language language) {
+        return language != null && peekDictionary(language) != null;
+    }
+
+    /** True when the word is already known to the bundled or personal dictionary. */
+    public boolean isKnownWord(Language language, String word) {
+        if (language == null || word == null || word.length() == 0) {
+            return true;
+        }
+        String lower = word.toLowerCase(Locale.ROOT);
+        for (String userWord : getUserWords(language.code)) {
+            if (userWord.equalsIgnoreCase(lower)) {
+                return true;
+            }
+        }
+        Dictionary dictionary = peekDictionary(language);
+        return dictionary == null || dictionary.containsWord(word);
+    }
+
+    private boolean isOffensive(String value) {
+        if (!filterOffensive || value == null) {
+            return false;
+        }
+        String clean = value.toLowerCase(Locale.ROOT).trim();
+        return OFFENSIVE_WORDS.contains(clean);
     }
 
     /** Starts loading a language's dictionary in the background if it is not cached yet. */
@@ -269,8 +306,45 @@ public class SuggestionEngine {
         return result;
     }
 
+    /** Pinyin / Jyutping candidates: exact readings first, then predictive words. */
+    public List<String> getPhoneticSuggestions(Language language, String reading, int max) {
+        List<String> result = new ArrayList<String>();
+        if (language == null || reading == null || max <= 0) {
+            return result;
+        }
+        StringBuilder keyBuilder = new StringBuilder();
+        for (int i = 0; i < reading.length(); i++) {
+            char c = Character.toLowerCase(reading.charAt(i));
+            if (c >= 'a' && c <= 'z') {
+                keyBuilder.append(c);
+            }
+        }
+        String key = keyBuilder.toString();
+        if (key.length() == 0) {
+            return result;
+        }
+        ensureResources(language);
+        Dictionary dictionary = peekDictionary(language);
+        if (dictionary == null) {
+            return result;
+        }
+        List<String> exact = dictionary.lookupJapaneseExact(key, max);
+        List<String> predictive = dictionary.lookupJapanesePredictive(key, max * 2);
+        int exactFirst = Math.min(exact.size(), max >= 10 ? 6 : 3);
+        for (int i = 0; i < exactFirst; i++) {
+            addUnique(result, exact.get(i), max);
+        }
+        for (int i = 0; i < predictive.size() && result.size() < max; i++) {
+            addUnique(result, predictive.get(i), max);
+        }
+        for (int i = exactFirst; i < exact.size() && result.size() < max; i++) {
+            addUnique(result, exact.get(i), max);
+        }
+        return result;
+    }
+
     private void addUnique(List<String> result, String value, int max) {
-        if (result.size() >= max || value == null || value.length() == 0) {
+        if (result.size() >= max || value == null || value.length() == 0 || isOffensive(value)) {
             return;
         }
         for (String existing : result) {
@@ -282,7 +356,7 @@ public class SuggestionEngine {
     }
 
     private void add(List<String> result, String word, String prefix, int max) {
-        if (result.size() >= max || word == null || word.length() == 0) {
+        if (result.size() >= max || word == null || word.length() == 0 || isOffensive(word)) {
             return;
         }
         String formatted = format(word, prefix);
@@ -309,7 +383,8 @@ public class SuggestionEngine {
     }
 
     public void learn(final Language language, String word) {
-        if (!learningEnabled || word == null || Language.JA.equals(language.code)) {
+        if (!learningEnabled || word == null || Language.JA.equals(language.code)
+                || Language.isPhonetic(language.code)) {
             return;
         }
         final String clean = word.trim();
@@ -336,7 +411,7 @@ public class SuggestionEngine {
 
     public void learnTransition(final Language language, final String previous, final String next) {
         if (!learningEnabled || language == null || Language.JA.equals(language.code)
-                || previous == null || next == null) {
+                || Language.isPhonetic(language.code) || previous == null || next == null) {
             return;
         }
         final String prev = previous.trim().toLowerCase(Locale.ROOT);

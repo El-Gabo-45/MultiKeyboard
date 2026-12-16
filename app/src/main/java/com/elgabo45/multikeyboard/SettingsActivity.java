@@ -20,6 +20,7 @@ import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -109,13 +110,18 @@ public class SettingsActivity extends Activity {
 
         buildHeader(content);
         buildSetupCard(content);
+        buildKeysCard(content);
+        buildToolbarCard(content);
         buildLanguagesCard(content);
         buildAppearanceCard(content);
-        buildTypingCard(content);
+        buildTouchCard(content);
+        buildCorrectionsCard(content);
         buildEmojiCard(content);
         buildClipboardCard(content);
+        buildChineseCard(content);
         buildJapaneseCard(content);
         buildDictionaryCard(content);
+        buildPrivacyCard(content);
         buildAboutCard(content);
         return scroll;
     }
@@ -271,6 +277,42 @@ public class SettingsActivity extends Activity {
         LinearLayout row3 = chipRow(card);
         addThemeChip(row3, Prefs.THEME_OCEAN, R.string.theme_ocean);
         addThemeChip(row3, Prefs.THEME_ROSE, R.string.theme_rose);
+        addThemeChip(row3, Prefs.THEME_CUSTOM, R.string.custom_theme);
+
+        TextView customLabel = labelText(getString(R.string.custom_bg_label));
+        customLabel.setPadding(0, dp(10), 0, dp(4));
+        card.addView(customLabel);
+        LinearLayout customRow1 = chipRow(card);
+        LinearLayout customRow2 = chipRow(card);
+        int[] customColors = new int[]{
+                0xFF1F2933, 0xFF202124, 0xFF263238,
+                0xFF2E1A47, 0xFF3B1F2B, 0xFF1B3A2F,
+                0xFFF3E5D8, 0xFFE8F0FE, 0xFFE6F4EA,
+                0xFFFCE8E6, 0xFFF1F3F4, 0xFFFFF8E1
+        };
+        for (int i = 0; i < customColors.length; i++) {
+            final int color = customColors[i];
+            TextView swatch = new TextView(this);
+            boolean selected = Prefs.THEME_CUSTOM.equals(Prefs.getTheme(this))
+                    && Prefs.getCustomBackground(this) == color;
+            swatch.setText(selected ? "\u2713" : "");
+            swatch.setTextColor(Util.isDarkColor(color) ? Color.WHITE : 0xFF202124);
+            swatch.setTextSize(14);
+            swatch.setGravity(Gravity.CENTER);
+            swatch.setBackgroundDrawable(rounded(color, 16,
+                    selected ? theme.accent : theme.divider, selected ? 2 : 1));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(34), dp(34));
+            params.setMargins(0, 0, dp(6), dp(6));
+            swatch.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Prefs.setCustomBackground(SettingsActivity.this, color);
+                    Prefs.setTheme(SettingsActivity.this, Prefs.THEME_CUSTOM);
+                    recreate();
+                }
+            });
+            (i < 6 ? customRow1 : customRow2).addView(swatch, params);
+        }
 
         TextView accentLabel = labelText(getString(R.string.accent_label));
         accentLabel.setPadding(0, dp(10), 0, dp(4));
@@ -329,25 +371,11 @@ public class SettingsActivity extends Activity {
                         Prefs.setKeyShadow(SettingsActivity.this, isChecked);
                     }
                 });
-        addCheckBox(card, R.string.number_row, Prefs.getNumberRow(this),
-                new BoolSetter() {
-                    @Override
-                    public void set(boolean isChecked) {
-                        Prefs.setNumberRow(SettingsActivity.this, isChecked);
-                    }
-                });
         addCheckBox(card, R.string.key_borders, Prefs.getKeyBorders(this),
                 new BoolSetter() {
                     @Override
                     public void set(boolean isChecked) {
                         Prefs.setKeyBorders(SettingsActivity.this, isChecked);
-                    }
-                });
-        addCheckBox(card, R.string.popup_keys, Prefs.getPopup(this),
-                new BoolSetter() {
-                    @Override
-                    public void set(boolean isChecked) {
-                        Prefs.setPopup(SettingsActivity.this, isChecked);
                     }
                 });
         addCheckBox(card, R.string.suggestion_bar_visible, Prefs.isSuggestionBarVisible(this),
@@ -369,8 +397,183 @@ public class SettingsActivity extends Activity {
                 });
     }
 
-    private void buildTypingCard(LinearLayout parent) {
-        LinearLayout card = addCardSection(parent, getString(R.string.typing_title));
+    private void buildKeysCard(LinearLayout parent) {
+        LinearLayout card = addCardSection(parent, getString(R.string.keys_title));
+        addCheckBox(card, R.string.number_row, Prefs.getNumberRow(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setNumberRow(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.number_row_passwords, Prefs.getNumberRowPasswords(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setNumberRowPasswords(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.emoji_key, Prefs.isEmojiKeyEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setEmojiKeyEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.language_switch_key, Prefs.isLanguageSwitchKeyEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setLanguageSwitchKeyEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.comma_key, Prefs.isCommaKeyEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setCommaKeyEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.period_key, Prefs.isPeriodKeyEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setPeriodKeyEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        addOptionChips(card, getString(R.string.one_handed_label),
+                new int[]{R.string.one_handed_off, R.string.one_handed_left,
+                        R.string.one_handed_right},
+                new String[]{Prefs.ONE_HANDED_OFF, Prefs.ONE_HANDED_LEFT,
+                        Prefs.ONE_HANDED_RIGHT},
+                Prefs.getOneHanded(this), new StringSetter() {
+                    @Override
+                    public void set(String value) {
+                        Prefs.setOneHanded(SettingsActivity.this, value);
+                    }
+                });
+    }
+
+    private void buildToolbarCard(LinearLayout parent) {
+        LinearLayout card = addCardSection(parent, getString(R.string.toolbar_title));
+        TextView hint = bodyText(getString(R.string.toolbar_hint));
+        hint.setPadding(0, 0, 0, dp(6));
+        card.addView(hint);
+        final List<String> order = Prefs.getToolbarOrder(this);
+        final List<String> enabled = Prefs.getToolbarEnabled(this);
+        for (int index = 0; index < order.size(); index++) {
+            final String id = order.get(index);
+            final int position = index;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(2), dp(4), dp(2), dp(4));
+
+            TextView label = new TextView(this);
+            label.setText(toolbarLabel(id));
+            label.setTextSize(15);
+            label.setTextColor(theme.keyText);
+            row.addView(label, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            row.addView(smallButton("\u2191", new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (position <= 0) {
+                        return;
+                    }
+                    List<String> current = Prefs.getToolbarOrder(SettingsActivity.this);
+                    String moved = current.remove(position);
+                    current.add(position - 1, moved);
+                    Prefs.setToolbarOrder(SettingsActivity.this, current);
+                    recreate();
+                }
+            }));
+            row.addView(smallButton("\u2193", new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (position >= order.size() - 1) {
+                        return;
+                    }
+                    List<String> current = Prefs.getToolbarOrder(SettingsActivity.this);
+                    String moved = current.remove(position);
+                    current.add(position + 1, moved);
+                    Prefs.setToolbarOrder(SettingsActivity.this, current);
+                    recreate();
+                }
+            }));
+
+            final boolean isOn = enabled.contains(id);
+            final TextView toggle = new TextView(this);
+            toggle.setTextSize(13);
+            toggle.setGravity(Gravity.CENTER);
+            updateTogglePill(toggle, isOn);
+            LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(dp(46), dp(26));
+            toggleParams.setMargins(dp(6), 0, 0, 0);
+            toggle.setLayoutParams(toggleParams);
+            toggle.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    List<String> current = Prefs.getToolbarEnabled(SettingsActivity.this);
+                    if (current.contains(id)) {
+                        if (current.size() <= 1) {
+                            Toast.makeText(SettingsActivity.this,
+                                    R.string.toolbar_keep_one, Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        current.remove(id);
+                    } else {
+                        current.add(id);
+                    }
+                    Prefs.setToolbarEnabled(SettingsActivity.this, current);
+                    updateTogglePill(toggle, current.contains(id));
+                }
+            });
+            row.addView(toggle);
+            card.addView(row);
+        }
+    }
+
+    private TextView smallButton(String text, View.OnClickListener listener) {
+        TextView button = new TextView(this);
+        button.setText(text);
+        button.setTextSize(16);
+        button.setGravity(Gravity.CENTER);
+        button.setTextColor(theme.specialKeyText);
+        button.setBackgroundDrawable(rounded(theme.specialKeyBg, 10));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(34), dp(30));
+        params.setMargins(dp(4), 0, 0, 0);
+        button.setLayoutParams(params);
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setOnClickListener(listener);
+        return button;
+    }
+
+    private String toolbarLabel(String id) {
+        if (Prefs.TOOLBAR_MENU.equals(id)) {
+            return getString(R.string.toolbar_menu);
+        }
+        if (Prefs.TOOLBAR_EMOJI.equals(id)) {
+            return getString(R.string.toolbar_emoji);
+        }
+        if (Prefs.TOOLBAR_CLIPBOARD.equals(id)) {
+            return getString(R.string.toolbar_clipboard);
+        }
+        if (Prefs.TOOLBAR_EDIT.equals(id)) {
+            return getString(R.string.toolbar_edit);
+        }
+        if (Prefs.TOOLBAR_RESIZE.equals(id)) {
+            return getString(R.string.toolbar_resize);
+        }
+        if (Prefs.TOOLBAR_SETTINGS.equals(id)) {
+            return getString(R.string.toolbar_settings);
+        }
+        return getString(R.string.toolbar_hide);
+    }
+
+    private void buildTouchCard(LinearLayout parent) {
+        LinearLayout card = addCardSection(parent, getString(R.string.touch_title));
         addCheckBox(card, R.string.sound, Prefs.getSound(this),
                 new BoolSetter() {
                     @Override
@@ -399,6 +602,24 @@ public class SettingsActivity extends Activity {
                         Prefs.setLongPressMs(SettingsActivity.this, value);
                     }
                 });
+        addCheckBox(card, R.string.popup_keys, Prefs.getPopup(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setPopup(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.long_press_symbols, Prefs.isLongPressSymbolsEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setLongPressSymbolsEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+    }
+
+    private void buildCorrectionsCard(LinearLayout parent) {
+        LinearLayout card = addCardSection(parent, getString(R.string.corrections_title));
         addCheckBox(card, R.string.auto_caps, Prefs.getAutoCaps(this),
                 new BoolSetter() {
                     @Override
@@ -411,6 +632,13 @@ public class SettingsActivity extends Activity {
                     @Override
                     public void set(boolean isChecked) {
                         Prefs.setDoubleSpace(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.auto_space_punctuation, Prefs.isAutoSpaceAfterPunctuation(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setAutoSpaceAfterPunctuation(SettingsActivity.this, isChecked);
                     }
                 });
         addCheckBox(card, R.string.suggestions, Prefs.getSuggestions(this),
@@ -434,6 +662,20 @@ public class SettingsActivity extends Activity {
                         Prefs.setAutoCorrectEnabled(SettingsActivity.this, isChecked);
                     }
                 });
+        addCheckBox(card, R.string.spell_check, Prefs.isSpellCheckEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setSpellCheckEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.filter_offensive, Prefs.isFilterOffensiveEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setFilterOffensiveEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
         addCheckBox(card, R.string.learning, Prefs.getLearning(this),
                 new BoolSetter() {
                     @Override
@@ -452,6 +694,27 @@ public class SettingsActivity extends Activity {
 
     private void buildEmojiCard(LinearLayout parent) {
         LinearLayout card = addCardSection(parent, getString(R.string.emoji_section_title));
+        addSlider(card, getString(R.string.emoji_size_label), " sp", 16, 36,
+                Prefs.getEmojiSize(this), 0, new IntSetter() {
+                    @Override
+                    public void set(int value) {
+                        Prefs.setEmojiSize(SettingsActivity.this, value);
+                    }
+                });
+        addCheckBox(card, R.string.emoji_suggestions, Prefs.isEmojiSuggestionsEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setEmojiSuggestionsEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.emoji_on_symbols, Prefs.isEmojiOnSymbolsEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setEmojiOnSymbolsEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
         addCheckBox(card, R.string.emoji_recents_enabled,
                 Prefs.areEmojiRecentsEnabled(this), new BoolSetter() {
                     @Override
@@ -482,6 +745,20 @@ public class SettingsActivity extends Activity {
                         Prefs.setClipboardHistoryEnabled(SettingsActivity.this, isChecked);
                     }
                 });
+        addCheckBox(card, R.string.clipboard_suggestions,
+                Prefs.isClipboardSuggestionsEnabled(this), new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setClipboardSuggestionsEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.clipboard_addresses,
+                Prefs.isClipboardAddressesEnabled(this), new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setClipboardAddressesEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
         card.addView(button(R.string.clipboard_history_clear, theme.specialKeyBg,
                 theme.specialKeyText, new View.OnClickListener() {
                     @Override
@@ -491,6 +768,47 @@ public class SettingsActivity extends Activity {
                                 R.string.clipboard_history_cleared, Toast.LENGTH_SHORT).show();
                     }
                 }));
+    }
+
+    private void buildChineseCard(LinearLayout parent) {
+        LinearLayout card = addCardSection(parent, getString(R.string.chinese_title));
+        TextView hint = bodyText(getString(R.string.chinese_hint));
+        hint.setPadding(0, 0, 0, dp(4));
+        card.addView(hint);
+    }
+
+    private void buildPrivacyCard(LinearLayout parent) {
+        LinearLayout card = addCardSection(parent, getString(R.string.privacy_title));
+        TextView hint = bodyText(getString(R.string.privacy_hint));
+        hint.setPadding(0, 0, 0, dp(6));
+        card.addView(hint);
+        card.addView(button(R.string.delete_learned_data, theme.specialKeyBg,
+                theme.specialKeyText, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        confirmDeleteData();
+                    }
+                }));
+    }
+
+    private void confirmDeleteData() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_data_confirm_title)
+                .setMessage(R.string.delete_data_confirm_message)
+                .setPositiveButton(R.string.delete_data_confirm_yes,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                userDictionary.clear();
+                                Prefs.clearClipboardHistory(SettingsActivity.this);
+                                Prefs.clearEmojiRecents(SettingsActivity.this);
+                                Toast.makeText(SettingsActivity.this,
+                                        R.string.delete_data_done, Toast.LENGTH_SHORT).show();
+                                refreshDictionaryStatus();
+                            }
+                        })
+                .setNegativeButton(R.string.reset_confirm_no, null)
+                .show();
     }
 
     private void buildJapaneseCard(LinearLayout parent) {
@@ -659,6 +977,13 @@ public class SettingsActivity extends Activity {
                         }
                     }
                 }));
+        card.addView(button(R.string.personal_dict_add, theme.specialKeyBg,
+                theme.specialKeyText, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showAddWordDialog();
+                    }
+                }));
         card.addView(button(R.string.clear_learned, theme.specialKeyBg,
                 theme.specialKeyText, new View.OnClickListener() {
                     @Override
@@ -669,6 +994,39 @@ public class SettingsActivity extends Activity {
                         refreshDictionaryStatus();
                     }
                 }));
+    }
+
+    private void showAddWordDialog() {
+        final Language language = currentDictionaryLanguage();
+        final EditText input = new EditText(this);
+        input.setHint(R.string.personal_dict_add_hint);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setTextColor(theme.keyText);
+        input.setHintTextColor(theme.barText);
+        int pad = dp(16);
+        input.setPadding(pad, pad, pad, pad);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.personal_dict_add)
+                .setMessage(language.nativeName)
+                .setView(input)
+                .setPositiveButton(R.string.personal_dict_add_action, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        String word = input.getText().toString().trim();
+                        if (word.length() == 0) {
+                            return;
+                        }
+                        List<String> words = new ArrayList<String>();
+                        words.add(word.toLowerCase());
+                        userDictionary.addWords(language.code, words);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.personal_dict_added, Toast.LENGTH_SHORT).show();
+                        refreshDictionaryStatus();
+                    }
+                })
+                .setNegativeButton(R.string.reset_confirm_no, null)
+                .show();
     }
 
     private void buildAboutCard(LinearLayout parent) {
@@ -875,7 +1233,16 @@ public class SettingsActivity extends Activity {
         }
         Language language = currentDictionaryLanguage();
         int learned = userDictionary.count(language.code);
-        int bundled = Language.JA.equals(language.code) ? 18282 : 20000;
+        int bundled;
+        if (Language.JA.equals(language.code)) {
+            bundled = 18282;
+        } else if (Language.ZH.equals(language.code)) {
+            bundled = 132962;
+        } else if (Language.YUE.equals(language.code)) {
+            bundled = 156353;
+        } else {
+            bundled = 20000;
+        }
         dictionaryStatus.setText(getString(R.string.dictionary_status, bundled, learned,
                 language.nativeName));
         importTarget.setText(getString(R.string.import_target, language.nativeName));
