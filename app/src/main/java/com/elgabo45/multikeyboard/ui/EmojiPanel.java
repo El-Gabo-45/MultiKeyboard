@@ -15,6 +15,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.EmojiData;
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Prefs;
@@ -122,7 +123,7 @@ public class EmojiPanel extends LinearLayout {
         bottom.addView(abc, new LinearLayout.LayoutParams(0, dp(42), 1.5f));
 
         TextView space = new TextView(context);
-        space.setText("espacio");
+        space.setText(R.string.emoji_space);
         space.setTextSize(12);
         space.setGravity(Gravity.CENTER);
         space.setOnClickListener(new OnClickListener() {

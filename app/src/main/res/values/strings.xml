@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MultiKeyboard</string>
+    <string name="ime_name">MultiKeyboard</string>
+    <string name="app_subtitle">Fast, customizable, multilingual keyboard for Android 4.4+</string>
+
+    <string name="subtype_en">English</string>
+    <string name="subtype_es">Español</string>
+    <string name="subtype_pt">Português</string>
+    <string name="subtype_ru">Русский</string>
+    <string name="subtype_ko">한국어</string>
+
+    <string name="key_search">Search</string>
+    <string name="key_go">Go</string>
+    <string name="key_send">Send</string>
+    <string name="key_next">Next</string>
+    <string name="key_done">Done</string>
+    <string name="enable_more_languages">Enable more languages in MultiKeyboard settings</string>
+    <string name="choose_language">Choose language</string>
+
+    <string name="setup_title">SETUP</string>
+    <string name="ime_enabled">MultiKeyboard is enabled and ready.</string>
+    <string name="ime_disabled">MultiKeyboard is not enabled yet.</string>
+    <string name="enable_keyboard">Enable keyboard</string>
+    <string name="choose_keyboard">Choose keyboard</string>
+    <string name="try_keyboard">Try keyboard</string>
+
+    <string name="languages_title">LANGUAGES</string>
+    <string name="languages_hint">Select one or more languages. Tap the globe key to switch, or long-press it for a list.</string>
+
+    <string name="appearance_title">APPEARANCE</string>
+    <string name="theme_label">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_mint">Mint</string>
+    <string name="theme_lavender">Lavender</string>
+    <string name="theme_sunset">Sunset</string>
+    <string name="accent_label">Accent color</string>
+    <string name="height_label">Keyboard height</string>
+    <string name="number_row">Number row</string>
+    <string name="key_borders">Key borders</string>
+    <string name="popup_keys">Show key preview</string>
+
+    <string name="typing_title">TYPING</string>
+    <string name="sound">Key sound</string>
+    <string name="vibrate">Haptic feedback</string>
+    <string name="auto_caps">Auto-capitalization</string>
+    <string name="double_space">Double-space period</string>
+    <string name="suggestions">Word suggestions</string>
+    <string name="learning">Learn new words</string>
+
+    <string name="dictionary_title">DICTIONARIES</string>
+    <string name="dictionary_hint">Bundled frequency dictionaries are included. You can import your own word list (one word per line, .txt) for the current language.</string>
+    <string name="dictionary_status">Bundled: %1$d words · Learned: %2$d words (%3$s)</string>
+    <string name="import_dictionary">Import dictionary (.txt)</string>
+    <string name="clear_learned">Clear learned words</string>
+    <string name="import_target">Import for: %1$s</string>
+    <string name="import_success">Imported %1$d words</string>
+    <string name="import_failed">Could not read the selected file</string>
+    <string name="import_empty">No valid words were found</string>
+    <string name="learned_cleared">Learned words cleared</string>
+
+    <string name="about_title">ABOUT</string>
+    <string name="version_label">Version %1$s</string>
+    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, Cyrillic/Latin layouts, frequency dictionaries and Unicode emoji. Android 4.4 (API 19) is fully supported.\n\nDerived from and inspired by OpenWnn (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), licensed under the Apache License 2.0. Upstream OpenWnn sources are preserved in the legacy/ directory.</string>
+    <string name="view_license">View license</string>
+    <string name="license_title">Open source licenses</string>
+    <string name="close">Close</string>
+
+    <string name="test_title">Try MultiKeyboard</string>
+    <string name="test_description">Tap the text box and type in any of your enabled languages. Use the globe key to switch languages, the smiley in the suggestion bar for emoji, and the gear for settings.</string>
+    <string name="test_hint">Type here…</string>
+    <string name="test_change_keyboard">Choose input method</string>
+    <string name="test_settings">Open settings</string>
+    <string name="test_not_enabled">MultiKeyboard is not enabled. Open settings to enable it.</string>
+
+    <string name="clipboard_title">Clipboard</string>
+    <string name="clipboard_empty">No text in clipboard</string>
+    <string name="clipboard_paste">Paste</string>
+    <string name="clipboard_close">ABC</string>
+    <string name="emoji_space">space</string>
+</resources>

@@ -184,7 +184,11 @@ public final class Prefs {
     }
 
     public static String getLastLanguage(Context context) {
-        return sp(context).getString(KEY_LAST_LANGUAGE, "en");
+        String fallback = java.util.Locale.getDefault().getLanguage();
+        if (!Language.isKnown(fallback)) {
+            fallback = "en";
+        }
+        return sp(context).getString(KEY_LAST_LANGUAGE, fallback);
     }
 
     public static void setLastLanguage(Context context, String code) {

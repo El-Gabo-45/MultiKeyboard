@@ -36,15 +36,15 @@ public final class Language {
         this.locale = locale;
     }
 
-    public static final Language ENGLISH = new Language(EN, "English", "English", "en.txt.gz",
+    public static final Language ENGLISH = new Language(EN, "English", "English", "en.txt",
             LAYOUT_LATIN, "en_US");
-    public static final Language SPANISH = new Language(ES, "Spanish", "Español", "es.txt.gz",
+    public static final Language SPANISH = new Language(ES, "Spanish", "Español", "es.txt",
             LAYOUT_LATIN, "es_ES");
-    public static final Language PORTUGUESE = new Language(PT, "Portuguese", "Português", "pt.txt.gz",
+    public static final Language PORTUGUESE = new Language(PT, "Portuguese", "Português", "pt.txt",
             LAYOUT_LATIN, "pt_PT");
-    public static final Language RUSSIAN = new Language(RU, "Russian", "Русский", "ru.txt.gz",
+    public static final Language RUSSIAN = new Language(RU, "Russian", "Русский", "ru.txt",
             LAYOUT_CYRILLIC, "ru_RU");
-    public static final Language KOREAN = new Language(KO, "Korean", "한국어", "ko.txt.gz",
+    public static final Language KOREAN = new Language(KO, "Korean", "한국어", "ko.txt",
             LAYOUT_HANGUL, "ko_KR");
 
     public static final List<Language> ALL;

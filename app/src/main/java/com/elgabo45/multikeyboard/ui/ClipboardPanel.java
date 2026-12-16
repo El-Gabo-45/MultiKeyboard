@@ -6,9 +6,11 @@ import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.util.Util;
 
 /** Minimal clipboard panel that works on Android 4.4's clipboard API. */
@@ -37,7 +39,7 @@ public class ClipboardPanel extends LinearLayout {
         setPadding(dp(12), dp(10), dp(12), dp(10));
 
         title = new TextView(context);
-        title.setText("Portapapeles");
+        title.setText(R.string.clipboard_title);
         title.setTextSize(15);
         title.setPadding(dp(4), 0, 0, dp(6));
         addView(title, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
@@ -53,7 +55,7 @@ public class ClipboardPanel extends LinearLayout {
         row.setOrientation(HORIZONTAL);
         row.setPadding(0, dp(8), 0, 0);
         paste = new TextView(context);
-        paste.setText("Pegar");
+        paste.setText(R.string.clipboard_paste);
         paste.setTextSize(14);
         paste.setGravity(Gravity.CENTER);
         paste.setOnClickListener(new OnClickListener() {
@@ -68,7 +70,7 @@ public class ClipboardPanel extends LinearLayout {
         row.addView(paste, new LinearLayout.LayoutParams(0, dp(42), 2f));
 
         close = new TextView(context);
-        close.setText("ABC");
+        close.setText(R.string.clipboard_close);
         close.setTextSize(14);
         close.setGravity(Gravity.CENTER);
         close.setOnClickListener(new OnClickListener() {
@@ -134,7 +136,7 @@ public class ClipboardPanel extends LinearLayout {
         } catch (Exception ignored) {
         }
         if (text.length() == 0) {
-            content.setText("No hay texto en el portapapeles");
+            content.setText(R.string.clipboard_empty);
         } else {
             content.setText(text);
         }

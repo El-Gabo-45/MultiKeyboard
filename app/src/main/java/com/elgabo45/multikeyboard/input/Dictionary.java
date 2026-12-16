@@ -14,7 +14,6 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.zip.GZIPInputStream;
 
 /** A compact, frequency-ranked word list loaded from an asset. */
 public class Dictionary {
@@ -53,8 +52,7 @@ public class Dictionary {
         BufferedReader reader = null;
         try {
             InputStream stream = assets.open("dict/" + language.dictionaryAsset);
-            reader = new BufferedReader(new InputStreamReader(
-                    new GZIPInputStream(stream), "UTF-8"), 8192);
+            reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"), 8192);
             String line;
             while ((line = reader.readLine()) != null) {
                 int split = line.lastIndexOf(' ');
@@ -126,9 +124,7 @@ public class Dictionary {
         Set<String> seen = new HashSet<String>();
         List<Entry> matches = new ArrayList<Entry>();
         collect(byWord, lower, false, seen, matches);
-        if (normalizedPrefix.length() > 0 && !normalizedPrefix.equals(lower)) {
-            collect(byNormalized, normalizedPrefix, true, seen, matches);
-        } else {
+        if (normalizedPrefix.length() > 0) {
             collect(byNormalized, normalizedPrefix, true, seen, matches);
         }
         Collections.sort(matches, new Comparator<Entry>() {

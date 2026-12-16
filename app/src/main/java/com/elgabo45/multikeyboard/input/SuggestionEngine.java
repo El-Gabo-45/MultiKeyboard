@@ -34,7 +34,7 @@ public class SuggestionEngine {
         this.learningEnabled = enabled;
     }
 
-    public void preload(Language language) {
+    public synchronized void preload(Language language) {
         getDictionary(language);
     }
 
@@ -56,7 +56,7 @@ public class SuggestionEngine {
         return words;
     }
 
-    public List<String> getSuggestions(Language language, String prefix, int max) {
+    public synchronized List<String> getSuggestions(Language language, String prefix, int max) {
         List<String> result = new ArrayList<String>();
         if (prefix == null || prefix.length() == 0) {
             return result;
@@ -109,7 +109,7 @@ public class SuggestionEngine {
         return word;
     }
 
-    public void learn(Language language, String word) {
+    public synchronized void learn(Language language, String word) {
         if (!learningEnabled || word == null) {
             return;
         }
@@ -121,11 +121,15 @@ public class SuggestionEngine {
         userCache.remove(language.code);
     }
 
-    public int getUserWordCount(String languageCode) {
+    public synchronized void invalidateUserCache() {
+        userCache.clear();
+    }
+
+    public synchronized int getUserWordCount(String languageCode) {
         return userDictionary.count(languageCode);
     }
 
-    public void clearUserWords() {
+    public synchronized void clearUserWords() {
         userDictionary.clear();
         userCache.clear();
     }

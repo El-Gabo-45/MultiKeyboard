@@ -378,8 +378,10 @@ public class KeyboardView extends View {
             return;
         }
         if (alternativeMode && overlay != null) {
-            RectF abs = absoluteRect(pressedKey.rect);
-            overlay.selectAlternative(overlay.alternativeIndexAt(abs.left + event.getX()));
+            getLocationOnScreen(location);
+            overlay.getLocationOnScreen(overlayLocation);
+            float overlayX = event.getX() + location[0] - overlayLocation[0];
+            overlay.selectAlternative(overlay.alternativeIndexAt(overlayX));
             return;
         }
         float dx = event.getX() - downX;

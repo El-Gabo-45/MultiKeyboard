@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MultiKeyboard</string>
+    <string name="ime_name">MultiKeyboard</string>
+    <string name="app_subtitle">Teclado multilingüe, rápido y personalizable para Android 4.4+</string>
+
+    <string name="subtype_en">English</string>
+    <string name="subtype_es">Español</string>
+    <string name="subtype_pt">Português</string>
+    <string name="subtype_ru">Русский</string>
+    <string name="subtype_ko">한국어</string>
+
+    <string name="key_search">Buscar</string>
+    <string name="key_go">Ir</string>
+    <string name="key_send">Enviar</string>
+    <string name="key_next">Siguiente</string>
+    <string name="key_done">Listo</string>
+    <string name="enable_more_languages">Activa más idiomas en los ajustes de MultiKeyboard</string>
+    <string name="choose_language">Elegir idioma</string>
+
+    <string name="setup_title">CONFIGURACIÓN</string>
+    <string name="ime_enabled">MultiKeyboard está activado y listo.</string>
+    <string name="ime_disabled">MultiKeyboard todavía no está activado.</string>
+    <string name="enable_keyboard">Activar teclado</string>
+    <string name="choose_keyboard">Elegir teclado</string>
+    <string name="try_keyboard">Probar teclado</string>
+
+    <string name="languages_title">IDIOMAS</string>
+    <string name="languages_hint">Elige uno o varios idiomas. Toca el globo para cambiar de idioma o mantenlo pulsado para ver la lista.</string>
+
+    <string name="appearance_title">APARIENCIA</string>
+    <string name="theme_label">Tema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_mint">Menta</string>
+    <string name="theme_lavender">Lavanda</string>
+    <string name="theme_sunset">Atardecer</string>
+    <string name="accent_label">Color de acento</string>
+    <string name="height_label">Altura del teclado</string>
+    <string name="number_row">Fila de números</string>
+    <string name="key_borders">Bordes de teclas</string>
+    <string name="popup_keys">Vista previa al pulsar</string>
+
+    <string name="typing_title">ESCRITURA</string>
+    <string name="sound">Sonido de teclas</string>
+    <string name="vibrate">Vibración</string>
+    <string name="auto_caps">Mayúscula automática</string>
+    <string name="double_space">Punto con doble espacio</string>
+    <string name="suggestions">Sugerencias de palabras</string>
+    <string name="learning">Aprender palabras nuevas</string>
+
+    <string name="dictionary_title">DICCIONARIOS</string>
+    <string name="dictionary_hint">Incluye diccionarios de frecuencia. Puedes importar tu propia lista de palabras (una por línea, .txt) para el idioma actual.</string>
+    <string name="dictionary_status">Incluidas: %1$d palabras · Aprendidas: %2$d palabras (%3$s)</string>
+    <string name="import_dictionary">Importar diccionario (.txt)</string>
+    <string name="clear_learned">Borrar palabras aprendidas</string>
+    <string name="import_target">Importar para: %1$s</string>
+    <string name="import_success">Se importaron %1$d palabras</string>
+    <string name="import_failed">No se pudo leer el archivo seleccionado</string>
+    <string name="import_empty">No se encontraron palabras válidas</string>
+    <string name="learned_cleared">Palabras aprendidas borradas</string>
+
+    <string name="about_title">ACERCA DE</string>
+    <string name="version_label">Versión %1$s</string>
+    <string name="about_text">MultiKeyboard es un teclado inspirado en Gboard con interfaz dibujada a medida, composición Hangul, diseños cirílicos y latinos, diccionarios de frecuencia y emoji Unicode. Compatible con Android 4.4 (API 19).\n\nDerivado e inspirado en OpenWnn (© OMRON SOFTWARE Co., Ltd. y colaboradores de AOSP), con licencia Apache 2.0. El código original de OpenWnn se conserva en el directorio legacy/.</string>
+    <string name="view_license">Ver licencia</string>
+    <string name="license_title">Licencias de código abierto</string>
+    <string name="close">Cerrar</string>
+
+    <string name="test_title">Prueba MultiKeyboard</string>
+    <string name="test_description">Toca el cuadro de texto y escribe en cualquiera de tus idiomas activados. Usa el globo para cambiar de idioma, la carita de la barra de sugerencias para emoji y el engranaje para los ajustes.</string>
+    <string name="test_hint">Escribe aquí…</string>
+    <string name="test_change_keyboard">Elegir método de entrada</string>
+    <string name="test_settings">Abrir ajustes</string>
+    <string name="test_not_enabled">MultiKeyboard no está activado. Abre los ajustes para activarlo.</string>
+
+    <string name="clipboard_title">Portapapeles</string>
+    <string name="clipboard_empty">No hay texto en el portapapeles</string>
+    <string name="clipboard_paste">Pegar</string>
+    <string name="clipboard_close">ABC</string>
+    <string name="emoji_space">espacio</string>
+</resources>

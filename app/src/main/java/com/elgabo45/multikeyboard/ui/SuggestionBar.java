@@ -77,6 +77,9 @@ public class SuggestionBar extends View {
                 }
             }
         }
+        if (getWidth() > 0 && getHeight() > 0) {
+            layoutRects(getWidth(), getHeight());
+        }
         invalidate();
     }
 
