@@ -75,6 +75,7 @@ public class KeyboardView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private android.graphics.Typeface bopomofoTypeface;
     private final float density;
     private final Handler handler = new Handler();
     private final List<KeyRect> keyRects = new ArrayList<KeyRect>();
@@ -768,11 +769,24 @@ public class KeyboardView extends View {
         textPaint.setTextSize(size);
         textPaint.setColor(color);
         textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
-                android.graphics.Typeface.NORMAL));
+        if (bopomofoTypeface != null && needsBopomofoFont(text)) {
+            textPaint.setTypeface(bopomofoTypeface);
+        } else {
+            textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
+                    android.graphics.Typeface.NORMAL));
+        }
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
         float baseline = cy - (metrics.ascent + metrics.descent) / 2f;
         canvas.drawText(text, cx, baseline, textPaint);
+    }
+
+    private boolean needsBopomofoFont(String text) {
+        if (text == null) return false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if ((c >= 0x3100 && c <= 0x312F) || (c >= 0x02C7 && c <= 0x02CB) || c == 0x02CA || c == 0x02D9) return true;
+        }
+        return false;
     }
 
     @Override

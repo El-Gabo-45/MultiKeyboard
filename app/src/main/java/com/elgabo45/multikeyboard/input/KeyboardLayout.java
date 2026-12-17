@@ -258,6 +258,8 @@ public final class KeyboardLayout {
                     buildCyrillic(rows, language, shift);
                 } else if (language.layout == Language.LAYOUT_GREEK) {
                     buildGreek(rows, language, shift);
+                } else if (language.layout == Language.LAYOUT_BOPOMOFO) {
+                    buildBopomofo(rows, language, shift);
                 } else if (language.layout == Language.LAYOUT_AZERTY) {
                     buildAzerty(rows, language, shift);
                 } else if (language.layout == Language.LAYOUT_QWERTZ) {
@@ -486,6 +488,20 @@ public final class KeyboardLayout {
         }
         third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
         rows.add(third);
+    }
+
+    private static void buildBopomofo(List<Row> rows, Language language, boolean shift) {
+        addStringRow(rows, language, "ㄅㄉˇˋㄓˊ˙ㄚㄞㄢㄦ", false, 0f, 0f);
+        addStringRow(rows, language, "ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ", false, 0f, 0f);
+        addStringRow(rows, language, "ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", false, 0f, 0f);
+        Row fourth = new Row();
+        fourth.add(Key.special(Key.TYPE_SHIFT, "", 1.2f));
+        String r4 = "ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥ";
+        for (int i = 0; i < r4.length(); i++) {
+            fourth.add(letterKey(language, r4.charAt(i), false));
+        }
+        fourth.add(Key.special(Key.TYPE_BACKSPACE, "", 1.2f));
+        rows.add(fourth);
     }
 
     private static void buildGreek(List<Row> rows, Language language, boolean shift) {

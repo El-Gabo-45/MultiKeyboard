@@ -23,6 +23,7 @@ public final class Language {
     public static final String UK = "uk";
     public static final String ZH = "zh";
     public static final String YUE = "yue";
+    public static final String ZH_BOPOMOFO = "zh_bpmf";
 
     public static final int LAYOUT_LATIN = 0;
     public static final int LAYOUT_CYRILLIC = 1;
@@ -33,6 +34,7 @@ public final class Language {
     public static final int LAYOUT_GREEK = 6;
     public static final int LAYOUT_PINYIN = 7;
     public static final int LAYOUT_JYUTPING = 8;
+    public static final int LAYOUT_BOPOMOFO = 9;
 
     public final String code;
     public final String name;
@@ -79,6 +81,8 @@ public final class Language {
             "zh.txt", LAYOUT_PINYIN, "zh_CN");
     public static final Language CANTONESE = new Language(YUE, "Cantonese", "粵語",
             "yue.txt", LAYOUT_JYUTPING, "zh_HK");
+    public static final Language BOPOMOFO = new Language(ZH_BOPOMOFO, "Chinese (Bopomofo)", "注音",
+            "zh_bpmf.txt", LAYOUT_BOPOMOFO, "zh_TW");
 
     public static final List<Language> ALL;
 
@@ -98,6 +102,7 @@ public final class Language {
         all.add(UKRAINIAN);
         all.add(CHINESE);
         all.add(CANTONESE);
+        all.add(BOPOMOFO);
         ALL = Collections.unmodifiableList(all);
     }
 
@@ -112,7 +117,7 @@ public final class Language {
     }
 
     public static boolean isPhoneticLayout(int layout) {
-        return layout == LAYOUT_PINYIN || layout == LAYOUT_JYUTPING;
+        return layout == LAYOUT_PINYIN || layout == LAYOUT_JYUTPING || layout == LAYOUT_BOPOMOFO;
     }
 
     public static Language get(String code) {
