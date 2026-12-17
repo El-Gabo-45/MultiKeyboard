@@ -226,9 +226,42 @@ public final class KeyboardLayout {
         return build(language, mode, shift, options);
     }
 
+    private static final Object CACHE_LOCK = new Object();
+    private static final java.util.LinkedHashMap<String, List<Row>> CACHE =
+            new java.util.LinkedHashMap<String, List<Row>>(32, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, List<Row>> eldest) {
+                    return size() > 48;
+                }
+            };
+
+    private static String cacheKey(Language language, int mode, boolean shift, Options options) {
+        return (language == null ? "" : language.code)
+                + '|' + mode + '|' + (shift ? '1' : '0')
+                + '|' + (options.numberRow ? '1' : '0')
+                + '|' + (options.japaneseQwerty ? '1' : '0')
+                + '|' + (options.japaneseNumber ? '1' : '0')
+                + '|' + (options.japaneseAlphabet ? '1' : '0')
+                + '|' + (options.japaneseAlphabetKeypad ? '1' : '0')
+                + '|' + (options.emojiKey ? '1' : '0')
+                + '|' + (options.languageKey ? '1' : '0')
+                + '|' + (options.commaKey ? '1' : '0')
+                + '|' + (options.periodKey ? '1' : '0')
+                + '|' + (options.longPressSymbols ? '1' : '0')
+                + '|' + (options.emojiOnSymbols ? '1' : '0')
+                + '|' + (options.spaceLabel == null ? "" : options.spaceLabel);
+    }
+
     public static List<Row> build(Language language, int mode, boolean shift, Options options) {
         if (options == null) {
             options = new Options();
+        }
+        String cacheKey = cacheKey(language, mode, shift, options);
+        synchronized (CACHE_LOCK) {
+            List<Row> cached = CACHE.get(cacheKey);
+            if (cached != null) {
+                return cached;
+            }
         }
         String spaceLabel = options.spaceLabel;
         List<Row> rows = new ArrayList<Row>();
@@ -286,6 +319,9 @@ public final class KeyboardLayout {
                     key.longPress = new String[0];
                 }
             }
+        }
+        synchronized (CACHE_LOCK) {
+            CACHE.put(cacheKey, rows);
         }
         return rows;
     }

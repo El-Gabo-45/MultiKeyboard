@@ -81,20 +81,17 @@ public class Dictionary {
         }
         String code = language.code;
         String base = stripExtension(language.dictionaryAsset);
-        InputStream in = null;
         try {
-            in = context.getAssets().open("dict/" + base + ".bin");
-            ByteBuffer buffer = AssetBuffers.readDirect(in, MAGIC, VERSION, MAX_BINARY_BYTES);
+            ByteBuffer buffer = AssetBuffers.mapOrRead(context, "dict/" + base + ".bin",
+                    MAGIC, VERSION, MAX_BINARY_BYTES);
             Dictionary dictionary = new Dictionary(code);
             if (dictionary.bind(buffer)) {
                 return dictionary;
             }
         } catch (Throwable ignored) {
             // Fall through to the text asset if present (or an empty dictionary).
-        } finally {
-            closeQuietly(in);
         }
-        in = null;
+        InputStream in = null;
         try {
             in = context.getAssets().open("dict/" + language.dictionaryAsset);
             Reader reader = new InputStreamReader(in, "UTF-8");

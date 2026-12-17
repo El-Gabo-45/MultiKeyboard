@@ -36,10 +36,9 @@ public class NextWordModel {
                 || Language.isPhonetic(language.code)) {
             return new NextWordModel(Table.EMPTY, Table.EMPTY);
         }
-        InputStream in = null;
         try {
-            in = context.getAssets().open("ngram/" + language.code + ".bin");
-            ByteBuffer buffer = AssetBuffers.readDirect(in, MAGIC, VERSION, MAX_BINARY_BYTES);
+            ByteBuffer buffer = AssetBuffers.mapOrRead(context, "ngram/" + language.code + ".bin",
+                    MAGIC, VERSION, MAX_BINARY_BYTES);
             buffer.order(ByteOrder.BIG_ENDIAN);
             int bigramCount = buffer.getInt(12);
             int trigramCount = buffer.getInt(16);
@@ -56,13 +55,6 @@ public class NextWordModel {
         } catch (Throwable ignored) {
             // A missing model only means fewer next-word predictions.
             return new NextWordModel(Table.EMPTY, Table.EMPTY);
-        } finally {
-            if (in != null) {
-                try {
-                    in.close();
-                } catch (Throwable ignored) {
-                }
-            }
         }
     }
 

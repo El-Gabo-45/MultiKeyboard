@@ -53,7 +53,11 @@ app/                      Active Gradle application (Java, minSdk 19)
     swipe/                      Java swipe fallback module
     ui/                         Keyboard view, panels, toolbar, emoji/GIF/clipboard UI, themes
     util/                       Shared preferences and helpers
-  src/main/assets/dict/         Bundled dictionaries (.txt) and generated .glide swipe dicts
+  src/main/assets/dict/         Bundled dictionary binaries (.bin) and generated .glide swipe dicts
+  src/main/assets/ngram/        Bundled next-word n-gram binaries (.bin)
+data/dict/                      Dictionary text sources used to generate .bin assets
+data/ngram/                     N-gram text sources used to generate .bin assets
+tools/PackDictionaries.java     Packs text sources into compact .bin assets
   src/main/res/                 Manifest resources, strings, icons
 swipetype-core/           Vendored libswipetype C++ core (native swipe engine)
 swipetype-android/        Vendored libswipetype Android/JNI wrapper

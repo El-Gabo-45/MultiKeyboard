@@ -35,6 +35,10 @@ android {
         abortOnError false
         checkReleaseBuilds false
     }
+
+    aaptOptions {
+        noCompress 'bin'
+    }
 }
 
 dependencies {
