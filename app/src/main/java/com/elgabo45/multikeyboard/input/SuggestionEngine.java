@@ -269,9 +269,6 @@ public class SuggestionEngine {
         }
         ensureResources(language);
         Dictionary dictionary = peekDictionary(language);
-        String hiragana = reading;
-        String katakana = JapaneseRomaji.toKatakana(reading);
-        String halfWidth = JapaneseInput.toHalfWidthKatakana(katakana);
 
         List<String> exact = dictionary == null
                 ? new ArrayList<String>() : dictionary.lookupJapaneseExact(reading, max);
@@ -280,7 +277,9 @@ public class SuggestionEngine {
 
         // Short strips prioritise kanji/predictive candidates; the expanded
         // panel also keeps raw kana forms near the end for quick selection.
-        int rawReserve = max >= 10 ? 3 : 0;
+        // Wi/we keep both their hiragana (ゐ/ゑ) and katakana (ヰ/ヱ) spellings,
+        // as well as the common うぃ/うぇ and ウィ/ウェ variants.
+        int rawReserve = max >= 10 ? 6 : 0;
         int kanjiLimit = Math.max(0, max - rawReserve);
         for (int i = 0; i < exact.size() && result.size() < kanjiLimit; i++) {
             addUnique(result, exact.get(i), max);
@@ -289,9 +288,7 @@ public class SuggestionEngine {
             addUnique(result, predictive.get(i), max);
         }
         if (max >= 10) {
-            addUnique(result, hiragana, max);
-            addUnique(result, katakana, max);
-            addUnique(result, halfWidth, max);
+            addKanaForms(result, reading, max);
         }
         if (result.size() < max) {
             for (int i = 0; i < predictive.size() && result.size() < max; i++) {
@@ -299,9 +296,7 @@ public class SuggestionEngine {
             }
         }
         if (result.size() < max) {
-            addUnique(result, hiragana, max);
-            addUnique(result, katakana, max);
-            addUnique(result, halfWidth, max);
+            addKanaForms(result, reading, max);
         }
         return result;
     }
@@ -341,6 +336,37 @@ public class SuggestionEngine {
             addUnique(result, exact.get(i), max);
         }
         return result;
+    }
+
+    /** Adds the raw kana spellings for the current reading, including wi/we variants. */
+    private void addKanaForms(List<String> result, String reading, int max) {
+        if (reading == null || reading.length() == 0) {
+            return;
+        }
+        String alternate = swapWiWe(reading);
+        String[] hiraganas = alternate.equals(reading)
+                ? new String[]{reading} : new String[]{reading, alternate};
+        for (String hira : hiraganas) {
+            addUnique(result, hira, max);
+        }
+        for (String hira : hiraganas) {
+            addUnique(result, JapaneseRomaji.toKatakana(hira), max);
+        }
+        for (String hira : hiraganas) {
+            addUnique(result,
+                    JapaneseInput.toHalfWidthKatakana(JapaneseRomaji.toKatakana(hira)), max);
+        }
+    }
+
+    /** Converts between the common うぃ/うぇ spellings and ゐ/ゑ. */
+    private String swapWiWe(String reading) {
+        if (reading.indexOf("うぃ") >= 0 || reading.indexOf("うぇ") >= 0) {
+            return reading.replace("うぃ", "ゐ").replace("うぇ", "ゑ");
+        }
+        if (reading.indexOf("ゐ") >= 0 || reading.indexOf("ゑ") >= 0) {
+            return reading.replace("ゐ", "うぃ").replace("ゑ", "うぇ");
+        }
+        return reading;
     }
 
     private void addUnique(List<String> result, String value, int max) {

@@ -23,7 +23,7 @@ public final class JapaneseInput {
             {"ま", "み", "む", "め", "も"},
             {"や", "ゆ", "よ", "ゃ", "ゅ", "ょ"},
             {"ら", "り", "る", "れ", "ろ"},
-            {"わ", "を", "ん", "ゎ", "ー"},
+            {"わ", "を", "ん", "ゎ", "ゐ", "ゑ", "ー"},
             {"、", "。", "？", "！", "・", "　"}
     };
 
@@ -76,16 +76,10 @@ public final class JapaneseInput {
 
         pair(SMALL, "あいうえお", "ぁぃぅぇぉ");
         pair(SMALL, "やゆよ", "ゃゅょ");
-        pair(SMALL, "わ", "ゎ");
         SMALL.put('つ', 'っ');
         mapBack(SMALL, "あいうえお", "ぁぃぅぇぉ");
         mapBack(SMALL, "やゆよ", "ゃゅょ");
-        SMALL.put('ゎ', 'わ');
         SMALL.put('っ', 'つ');
-        SMALL.put('か', 'ゕ');
-        SMALL.put('ゕ', 'か');
-        SMALL.put('け', 'ゖ');
-        SMALL.put('ゖ', 'け');
 
         // Adapted from OpenWnn KanaConverter.mHalfKatakanaMap.
         String gojuonHira =
@@ -173,7 +167,27 @@ public final class JapaneseInput {
         }
         int last = text.length() - 1;
         char c = text.charAt(last);
-        Character replacement = VOICED.get(c);
+        Character replacement;
+        // つ cycles through small tsu and voiced tsu: つ → っ → づ → つ
+        // (katakana equivalents follow the same cycle).
+        if (c == '\u3064') {
+            replacement = '\u3063';
+        } else if (c == '\u3063') {
+            replacement = '\u3065';
+        } else if (c == '\u3065') {
+            replacement = '\u3064';
+        } else if (c == '\u30c4') {
+            replacement = '\u30c3';
+        } else if (c == '\u30c3') {
+            replacement = '\u30c5';
+        } else if (c == '\u30c5') {
+            replacement = '\u30c4';
+        } else {
+            replacement = SMALL.get(c);
+        }
+        if (replacement == null) {
+            replacement = VOICED.get(c);
+        }
         if (replacement == null) {
             replacement = HANDAKUTEN.get(c);
         }

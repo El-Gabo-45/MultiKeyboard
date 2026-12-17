@@ -490,8 +490,11 @@ public class MultiKeyboardService extends InputMethodService
                 && (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
                 || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD);
-        noSuggestions = password
-                || (inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
+        // Always show predictions/candidates in every app, even when the
+        // field advertises TYPE_TEXT_FLAG_NO_SUGGESTIONS (many third-party
+        // apps, WebViews and Android 4.x launchers set it). Password fields
+        // keep predictions disabled.
+        noSuggestions = password;
         mode = (typeClass == InputType.TYPE_CLASS_NUMBER
                 || typeClass == InputType.TYPE_CLASS_PHONE
                 || typeClass == InputType.TYPE_CLASS_DATETIME)

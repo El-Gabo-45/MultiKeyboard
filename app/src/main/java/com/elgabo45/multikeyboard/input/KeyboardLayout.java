@@ -38,7 +38,7 @@ public final class KeyboardLayout {
             {"マ", "ミ", "ム", "メ", "モ"},
             {"ヤ", "ユ", "ヨ"},
             {"ラ", "リ", "ル", "レ", "ロ"},
-            {"ヮ", "ヰ", "ヱ", "ヲ", "ン"}
+            {"ゎ", "ゐ", "ゑ", "ヮ", "ヰ", "ヱ", "ヲ", "ン"}
     };
 
     private static final Map<String, String[]> SYMBOL_LONG_PRESS =
