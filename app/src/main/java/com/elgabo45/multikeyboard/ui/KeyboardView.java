@@ -471,7 +471,8 @@ public class KeyboardView extends View {
             }
             return;
         }
-        if (key.type == Key.TYPE_CHAR && key.subLabel != null && key.subLabel.length() > 0) {
+        if (key.type == Key.TYPE_CHAR && key.label != null && key.label.length() > 1
+                && key.subLabel != null && key.subLabel.length() > 0) {
             float big = Math.max(dp(16), rect.height() * 0.40f);
             drawCenteredText(canvas, key.displayLabel(), cx,
                     rect.top + rect.height() * 0.38f, big, Util.withAlpha(textColor, 240));
@@ -514,9 +515,11 @@ public class KeyboardView extends View {
             return;
         }
         boolean alphabetGroup = key.type == Key.TYPE_CHAR && key.label != null && key.label.length() > 1;
-        String right = null;
-        if (!alphabetGroup && key.subLabel != null && key.subLabel.length() > 0) {
+        String right = key.hintRight;
+        if (right == null && !alphabetGroup && key.subLabel != null && key.subLabel.length() > 0 && (key.hintLeft != null || key.hintBottom != null)) {
             right = key.subLabel;
+        }
+        if (right != null) {
             int space = right.indexOf(' ');
             if (space > 0) right = right.substring(0, space);
         }

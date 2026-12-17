@@ -256,4 +256,11 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="enable_keyboard_summary">Abre los ajustes del sistema para activar este teclado.</string>
     <string name="choose_keyboard_summary">Elige MultiKeyboard como teclado activo.</string>
     <string name="try_keyboard_summary">Abre un campo de prueba para escribir.</string>
+    <string name="languages_layout_preview">Vista previa del diseño</string>
+    <string name="gif_not_supported">GIF/sticker no compatible con esta app</string>
+    <string name="gif_search_hint">Buscar GIFs y stickers</string>
+    <string name="gif_loading">Cargando GIFs…</string>
+    <string name="gif_empty">Sin resultados</string>
+    <string name="gif_error">No se pudieron cargar GIFs</string>
+    <string name="gif_powered">GIFs/Stickers</string>
 </resources>

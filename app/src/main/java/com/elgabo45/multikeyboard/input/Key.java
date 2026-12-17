@@ -39,6 +39,7 @@ public class Key {
     public String label;
     public String subLabel;
     public String hintLeft;
+    public String hintRight;
     public String hintBottom;
     public String output;
     public String base;
@@ -85,7 +86,7 @@ public class Key {
 
     public Key withHints(String left, String right, String bottom) {
         this.hintLeft = left;
-        this.subLabel = right;
+        this.hintRight = right;
         this.hintBottom = bottom;
         return this;
     }

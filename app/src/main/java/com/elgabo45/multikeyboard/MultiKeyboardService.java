@@ -5,6 +5,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.inputmethodservice.InputMethodService;
+import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.InputType;
@@ -31,6 +32,7 @@ import com.elgabo45.multikeyboard.ui.CandidatePanel;
 import com.elgabo45.multikeyboard.ui.ClipboardPanel;
 import com.elgabo45.multikeyboard.ui.EditTextPanel;
 import com.elgabo45.multikeyboard.ui.EmojiPanel;
+import com.elgabo45.multikeyboard.ui.GifPanel;
 import com.elgabo45.multikeyboard.ui.KeyboardView;
 import com.elgabo45.multikeyboard.ui.LanguagePanel;
 import com.elgabo45.multikeyboard.ui.OverlayView;
@@ -55,6 +57,9 @@ public class MultiKeyboardService extends InputMethodService
         CandidatePanel.Listener, ToolbarMenuPanel.Listener, EditTextPanel.Listener,
         ResizePanel.Listener, SuggestionEngine.Listener {
 
+    private static MultiKeyboardService instance;
+    public static MultiKeyboardService getInstance() { return instance; }
+
     private static final long DOUBLE_TAP_MS = 360;
     private static final long DOUBLE_SPACE_MS = 750;
     private static final long CYCLE_WAIT_MS = 800;
@@ -71,6 +76,7 @@ public class MultiKeyboardService extends InputMethodService
     private FrameLayout keyboardContainer;
     private KeyboardView keyboardView;
     private EmojiPanel emojiPanel;
+    private GifPanel gifPanel;
     private ClipboardPanel clipboardPanel;
     private CandidatePanel candidatePanel;
     private ToolbarMenuPanel toolbarMenuPanel;
@@ -344,6 +350,9 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public void onCreate() {
         super.onCreate();
+        instance = this;
+        try { java.security.Security.insertProviderAt(org.conscrypt.Conscrypt.newProvider(), 1); } catch (Throwable ignored) {}
+        instance = this;
         engine = new SuggestionEngine(this);
         engine.setListener(this);
         engine.setLearningEnabled(Prefs.getLearning(this));
@@ -394,7 +403,28 @@ public class MultiKeyboardService extends InputMethodService
         emojiPanel.setTheme(theme);
         emojiPanel.setListener(this);
         emojiPanel.setVisibility(View.GONE);
+        if (gifPanel != null) gifPanel.setVisibility(View.GONE);
         keyboardContainer.addView(emojiPanel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        gifPanel = new GifPanel(this);
+        gifPanel.setTheme(theme);
+        gifPanel.setListener(new GifPanel.Listener() {
+            @Override
+            public void onGifSelected(String url, String previewUrl) {
+                commitGifUrl(url);
+            }
+            @Override
+            public void onBackToKeyboard() {
+                showKeyboardPanel();
+            }
+            @Override
+            public void onBackspace() {
+                MultiKeyboardService.this.onBackspace();
+            }
+        });
+        gifPanel.setVisibility(View.GONE);
+        keyboardContainer.addView(gifPanel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         clipboardPanel = new ClipboardPanel(this);
@@ -1831,6 +1861,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         emojiPanel.setVisibility(View.GONE);
+        if (gifPanel != null) gifPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
         toolbarMenuPanel.setVisibility(View.GONE);
         suggestionBar.setToolbarEditMode(false);
@@ -2062,6 +2093,110 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public void onAbc() {
         showKeyboardPanel();
+    }
+
+    @Override
+    public void onGif() {
+        if (!viewsReady) return;
+        hideAuxPanels();
+        keyboardView.setVisibility(View.GONE);
+        emojiPanel.setVisibility(View.GONE);
+        if (gifPanel != null) gifPanel.setVisibility(View.GONE);
+        gifPanel.setVisibility(View.VISIBLE);
+        gifPanel.refresh();
+    }
+
+    private void commitGifUrl(String url) {
+        if (url == null) return;
+        // Try to download and commit as image content (API 25+)
+        final String gifUrl = url;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
+                            new java.net.URL(gifUrl).openConnection();
+                    if (conn instanceof javax.net.ssl.HttpsURLConnection) {
+                        try {
+                            javax.net.ssl.SSLContext sc = javax.net.ssl.SSLContext.getInstance("TLSv1.3");
+                            sc.init(null, null, null);
+                            ((javax.net.ssl.HttpsURLConnection) conn).setSSLSocketFactory(sc.getSocketFactory());
+                        } catch (Exception e1) {
+                            try {
+                                javax.net.ssl.SSLContext sc = javax.net.ssl.SSLContext.getInstance("TLSv1.2");
+                                sc.init(null, null, null);
+                                ((javax.net.ssl.HttpsURLConnection) conn).setSSLSocketFactory(sc.getSocketFactory());
+                            } catch (Exception ignored) {}
+                        }
+                    }
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+                    conn.setRequestProperty("User-Agent", "MultiKeyboard/1.0");
+                    java.io.InputStream is = conn.getInputStream();
+                    java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[4096]; int n;
+                    while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                    try { is.close(); } catch (Exception ignored) {}
+                    conn.disconnect();
+                    byte[] bytes = bos.toByteArray();
+                    final java.io.File f = new java.io.File(getCacheDir(), "gif_" + System.currentTimeMillis() + ".gif");
+                    java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                    fos.write(bytes);
+                    fos.close();
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                        @Override
+                        public void run() {
+                            Uri uri = Uri.fromFile(f);
+                            boolean ok = commitImageUri(uri, "image/gif");
+                            if (!ok) {
+                                InputConnection ic = getCurrentInputConnection();
+                                if (ic != null) ic.commitText(gifUrl, 1);
+                            }
+                        }
+                    });
+                } catch (final Exception e) {
+                    new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                        @Override
+                        public void run() {
+                            InputConnection ic = getCurrentInputConnection();
+                            if (ic != null) ic.commitText(gifUrl, 1);
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    public boolean commitImageUri(Uri uri, String mime) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null || uri == null) return false;
+        try {
+            if (Build.VERSION.SDK_INT >= 25) {
+                android.view.inputmethod.EditorInfo ei = getCurrentInputEditorInfo();
+                String authority = (ei != null && ei.packageName != null) ? ei.packageName : null;
+                android.content.ClipDescription desc = new android.content.ClipDescription(
+                        "image", new String[]{mime != null ? mime : "image/*"});
+                android.view.inputmethod.InputContentInfo info =
+                        new android.view.inputmethod.InputContentInfo(uri, desc);
+                int flags = 0;
+                if (authority != null) {
+                    try {
+                        grantUriPermission(authority, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        flags = 1; // InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION
+                    } catch (Exception ignored) { }
+                }
+                android.os.Bundle opts = new android.os.Bundle();
+                return (boolean) ic.getClass().getMethod("commitContent",
+                        android.view.inputmethod.InputContentInfo.class, int.class, android.os.Bundle.class)
+                        .invoke(ic, info, Integer.valueOf(flags), opts);
+            }
+        } catch (Throwable ignored) { }
+        // Fallback: insert URI as text
+        try {
+            ic.commitText(uri.toString(), 1);
+            return true;
+        } catch (Throwable ignored) { }
+        return false;
     }
 
     // ---------------------------------------------------------------------
@@ -2410,6 +2545,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         overlay.hide();
         emojiPanel.setVisibility(View.GONE);
+        if (gifPanel != null) gifPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
         toolbarMenuPanel.cancelDrag();
         toolbarMenuPanel.setVisibility(View.GONE);
@@ -2447,6 +2583,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         keyboardView.setVisibility(View.VISIBLE);
         emojiPanel.setVisibility(View.GONE);
+        if (gifPanel != null) gifPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
         editTextPanel.setVisibility(View.GONE);
         resizePanel.setVisibility(View.GONE);
@@ -2465,6 +2602,7 @@ public class MultiKeyboardService extends InputMethodService
         overlay.hide();
         languagePanel.setVisibility(View.GONE);
         emojiPanel.setVisibility(View.GONE);
+        if (gifPanel != null) gifPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
         toolbarMenuPanel.setVisibility(View.GONE);
         editTextPanel.setVisibility(View.GONE);

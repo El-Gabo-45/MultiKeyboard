@@ -332,11 +332,10 @@ public final class KeyboardLayout {
                     extra = new String[]{hint};
                 }
 
-                // Add symbol hint/subLabel when appropriate.
-                if (showHints && hint != null && (key.subLabel == null || key.subLabel.length() == 0)) {
-                    // Don't override alphabet keypad labels.
+                // Add symbol hint when appropriate.
+                if (showHints && hint != null && (key.hintRight == null || key.hintRight.length() == 0)) {
                     if (!(key.label != null && key.label.length() > 1)) {
-                        key.subLabel = hint;
+                        key.hintRight = hint;
                     }
                 }
                 if (showHints && leftHints != null && key.hintLeft == null) {
@@ -349,9 +348,18 @@ public final class KeyboardLayout {
                 }
 
                 // Complement long-press with symbol (e.g. parentheses) without
-                // removing existing variants.
-                if (options.longPressSymbols && extra != null && extra.length > 0) {
-                    key.longPress = mergeLongPress(key.longPress, extra);
+                // removing existing variants. Include all 3 hint symbols.
+                if (options.longPressSymbols) {
+                    java.util.ArrayList<String> extrasList = new java.util.ArrayList<String>();
+                    if (extra != null) {
+                        for (String s : extra) if (s != null && s.length() > 0) extrasList.add(s);
+                    }
+                    if (key.hintLeft != null && key.hintLeft.length() > 0) extrasList.add(key.hintLeft);
+                    if (key.hintBottom != null && key.hintBottom.length() > 0) extrasList.add(key.hintBottom);
+                    if (!extrasList.isEmpty()) {
+                        key.longPress = mergeLongPress(key.longPress,
+                                extrasList.toArray(new String[extrasList.size()]));
+                    }
                 }
             }
         }

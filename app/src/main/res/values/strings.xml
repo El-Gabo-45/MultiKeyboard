@@ -255,4 +255,11 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="enable_keyboard_summary">Open system settings to enable this keyboard.</string>
     <string name="choose_keyboard_summary">Pick MultiKeyboard as the active keyboard.</string>
     <string name="try_keyboard_summary">Open a test field to try typing.</string>
+    <string name="languages_layout_preview">Layout preview</string>
+    <string name="gif_not_supported">GIF/sticker not supported by this app</string>
+    <string name="gif_search_hint">Search GIFs and stickers</string>
+    <string name="gif_loading">Loading GIFs…</string>
+    <string name="gif_empty">No results</string>
+    <string name="gif_error">Could not load GIFs</string>
+    <string name="gif_powered">GIFs/Stickers</string>
 </resources>

@@ -781,11 +781,105 @@ public class SettingsActivity extends Activity {
             }
             content.addView(flow, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            addLayoutPreview(content, base, selected);
             return;
         }
         addGroupLabel(content, getString(R.string.languages_layout_label));
         addParagraph(content, getString(R.string.languages_layout_fixed,
                 layoutLabel(base)));
+        addLayoutPreview(content, base, base.layout);
+    }
+
+    private void addLayoutPreview(LinearLayout content, Language base, int layout) {
+        TextView label = new TextView(this);
+        label.setText(R.string.languages_layout_preview);
+        label.setTextSize(13);
+        label.setTextColor(Util.withAlpha(theme.keyText, 160));
+        label.setPadding(dp(24), dp(6), dp(24), dp(8));
+        content.addView(label);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(8), dp(8), dp(8), dp(8));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(theme.keyboardBg);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(1), theme.divider);
+        box.setBackgroundDrawable(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(24), 0, dp(24), dp(16));
+        content.addView(box, lp);
+
+        String[] rows;
+        if (layout == Language.LAYOUT_AZERTY) {
+            rows = new String[]{"a z e r t y u i o p", "q s d f g h j k l m", "SHIFT z x c v b n DEL"};
+        } else if (layout == Language.LAYOUT_QWERTZ) {
+            rows = new String[]{"q w e r t z u i o p ü", "a s d f g h j k l ö ä", "SHIFT y x c v b n m DEL"};
+        } else if (layout == Language.LAYOUT_CYRILLIC) {
+            rows = new String[]{"й ц у к е н г ш щ з х", "ф ы в а п р о л д ж э", "SHIFT я ч с м и т ь б ю DEL"};
+        } else if (layout == Language.LAYOUT_GREEK) {
+            rows = new String[]{"; ς ε ρ τ υ θ ι ο π", "α σ δ φ γ η ξ κ λ", "SHIFT ζ χ ψ ω β ν μ DEL"};
+        } else if (layout == Language.LAYOUT_HANGUL) {
+            rows = new String[]{"ㅂ ㅈ ㄷ ㄱ ㅅ ㅛ ㅕ ㅑ ㅐ ㅔ", "ㅁ ㄴ ㅇ ㄹ ㅎ ㅗ ㅓ ㅏ ㅣ", "SHIFT ㅋ ㅌ ㅊ ㅍ ㅠ ㅜ ㅡ DEL"};
+        } else if (layout == Language.LAYOUT_JAPANESE) {
+            rows = new String[]{"あ か さ DEL", "た な は SPC", "ま や ら ENT", "☆  わ  、。?!"};
+        } else {
+            rows = new String[]{"q w e r t y u i o p", "a s d f g h j k l", "SHIFT z x c v b n m DEL"};
+        }
+        for (String r : rows) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rlp.setMargins(0, dp(2), 0, dp(2));
+            box.addView(row, rlp);
+            String[] keys = r.split(" ");
+            for (String k : keys) {
+                if (k.length() == 0) continue;
+                TextView tv = new TextView(this);
+                tv.setText(k);
+                tv.setTextSize(12);
+                tv.setGravity(android.view.Gravity.CENTER);
+                tv.setTextColor(theme.keyText);
+                tv.setPadding(dp(2), dp(7), dp(2), dp(7));
+                GradientDrawable kbg = new GradientDrawable();
+                boolean special = "SHIFT".equals(k) || "DEL".equals(k) || "SPC".equals(k) || "ENT".equals(k);
+                kbg.setColor(special ? theme.specialKeyBg : theme.keyBg);
+                kbg.setCornerRadius(dp(6));
+                tv.setBackgroundDrawable(kbg);
+                LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                klp.setMargins(dp(2), 0, dp(2), 0);
+                row.addView(tv, klp);
+            }
+        }
+        // space bar row
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.setMargins(0, dp(2), 0, dp(2));
+        box.addView(bottom, blp);
+        String[] bkeys = new String[]{"?123", ",", "space", ".", "↵"};
+        float[] weights = new float[]{1.2f, 0.8f, 3f, 0.8f, 1.4f};
+        for (int i = 0; i < bkeys.length; i++) {
+            TextView tv = new TextView(this);
+            tv.setText(bkeys[i]);
+            tv.setTextSize(11);
+            tv.setGravity(android.view.Gravity.CENTER);
+            tv.setTextColor(theme.keyText);
+            tv.setPadding(dp(2), dp(7), dp(2), dp(7));
+            GradientDrawable kbg = new GradientDrawable();
+            boolean space = "space".equals(bkeys[i]);
+            kbg.setColor(space ? theme.keyBg : theme.specialKeyBg);
+            kbg.setCornerRadius(dp(6));
+            tv.setBackgroundDrawable(kbg);
+            LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weights[i]);
+            klp.setMargins(dp(2), 0, dp(2), 0);
+            bottom.addView(tv, klp);
+        }
     }
 
     private void buildPreferencesPage(LinearLayout content) {

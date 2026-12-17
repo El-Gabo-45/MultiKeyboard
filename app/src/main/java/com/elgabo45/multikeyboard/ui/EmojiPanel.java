@@ -36,6 +36,8 @@ public class EmojiPanel extends LinearLayout {
         void onAbc();
 
         void onSpace();
+
+        void onGif();
     }
 
     private final Context context;
@@ -49,6 +51,7 @@ public class EmojiPanel extends LinearLayout {
     private final HorizontalScrollView recentScroll;
     private final LinearLayout recentRow;
     private final TextView abc;
+    private final TextView gif;
     private final TextView space;
     private final IconButton backspace;
     private int category = EmojiData.CATEGORY_SMILEYS;
@@ -137,7 +140,21 @@ public class EmojiPanel extends LinearLayout {
                 }
             }
         });
-        bottom.addView(abc, new LinearLayout.LayoutParams(0, dp(40), 1.5f));
+        bottom.addView(abc, new LinearLayout.LayoutParams(0, dp(40), 1.2f));
+
+        gif = new TextView(context);
+        gif.setText("GIF");
+        gif.setTextSize(13);
+        gif.setGravity(Gravity.CENTER);
+        gif.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (listener != null) {
+                    listener.onGif();
+                }
+            }
+        });
+        bottom.addView(gif, new LinearLayout.LayoutParams(0, dp(40), 1.0f));
 
         space = new TextView(context);
         space.setText(R.string.emoji_space);
@@ -181,8 +198,10 @@ public class EmojiPanel extends LinearLayout {
         }
         applyTabStyles();
         abc.setTextColor(theme.specialKeyText);
+        gif.setTextColor(theme.specialKeyText);
         space.setTextColor(theme.specialKeyText);
         StyleDrawable.apply(abc, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
+        StyleDrawable.apply(gif, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
         StyleDrawable.apply(space, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
         StyleDrawable.apply(backspace, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
         backspace.setColor(theme.specialKeyText);
