@@ -92,7 +92,20 @@ public class SettingsActivity extends Activity {
             currentPage = savedInstanceState.getInt(STATE_PAGE, PAGE_MAIN);
             selectedLanguageCode = savedInstanceState.getString(STATE_LANGUAGE);
         }
-        render(false);
+        // Show window first, build heavy view tree next frame to reduce open lag.
+        applyTheme();
+        View placeholder = new View(this);
+        placeholder.setBackgroundColor(theme.keyboardBg);
+        setContentView(placeholder);
+        final ScrollView dummy = null;
+        placeholder.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing()) {
+                    render(false);
+                }
+            }
+        });
     }
 
     @Override
