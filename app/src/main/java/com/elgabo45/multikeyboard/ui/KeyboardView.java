@@ -837,9 +837,9 @@ public class KeyboardView extends View {
 
     private void handleDown(float x, float y) {
         // If a previous key is still pending (fast typing), commit it instead of dropping it.
-        if (pressedKey != null && !longPressTriggered && !alternativeMode && !cursorDrag && !flickActive
-                && !repeating) {
-            performKey(pressedKey.key);
+        // This also covers a pending flick or accent selection.
+        if (pressedKey != null) {
+            handleUp(downX, downY);
         }
         cancelPress(false);
         downX = x;
@@ -1003,7 +1003,8 @@ public class KeyboardView extends View {
             invalidate();
             return;
         }
-        if (!longPressTriggered && pressedKey.rect.contains(x, y)) {
+        // Small slides are allowed; handleMove() already cancels the large ones.
+        if (!longPressTriggered) {
             performKey(pressedKey.key);
         }
         hideOverlay();
@@ -1140,7 +1141,20 @@ public class KeyboardView extends View {
                 return keyRect;
             }
         }
-        return null;
+        // The touch fell in a gap or margin: use the closest key instead of losing it.
+        KeyRect closest = null;
+        float best = Float.MAX_VALUE;
+        for (KeyRect keyRect : keyRects) {
+            RectF r = keyRect.rect;
+            float dx = Math.max(0, Math.max(r.left - x, x - r.right));
+            float dy = Math.max(0, Math.max(r.top - y, y - r.bottom));
+            float distance = dx * dx + dy * dy;
+            if (distance < best) {
+                best = distance;
+                closest = keyRect;
+            }
+        }
+        return closest;
     }
 
     private void cancelPress() { cancelPress(true); }

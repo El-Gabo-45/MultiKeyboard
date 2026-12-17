@@ -97,6 +97,8 @@ public class MultiKeyboardService extends InputMethodService
     private String enterLabel = "";
 
     private String currentWord = "";
+    private String lastAutoCorrectOriginal = null;
+    private String lastAutoCorrectReplacement = null;
     private String koreanWord = "";
     private String japaneseKana = "";
     private String romajiRaw = "";
@@ -1121,6 +1123,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onText(String text) {
+        lastWasSpace = false;
         if (text == null || text.length() == 0) {
             return;
         }
@@ -1177,7 +1180,7 @@ public class MultiKeyboardService extends InputMethodService
                 }
                 updatePhoneticComposing();
                 updateSuggestions();
-                if (!capsLock) {
+                if (!capsLock && shift) {
                     shift = false;
                     applyKeyboardState(false);
                 }
@@ -1201,7 +1204,7 @@ public class MultiKeyboardService extends InputMethodService
             }
             ic.setComposingText(koreanWord + composer.currentText(), 1);
             updateSuggestions();
-            if (!capsLock) {
+            if (!capsLock && shift) {
                 shift = false;
                 applyKeyboardState(false);
             }
@@ -1222,7 +1225,7 @@ public class MultiKeyboardService extends InputMethodService
             currentWord += text;
             ic.setComposingText(currentWord, 1);
             updateSuggestions();
-            if (!capsLock) {
+            if (!capsLock && shift) {
                 shift = false;
                 applyKeyboardState(false);
             }
@@ -1269,6 +1272,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onAlternatives(String text) {
+        lastWasSpace = false;
         if (isJapanese()) {
             cycleDisabled = true;
             try {
@@ -1368,10 +1372,37 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onBackspace() {
+        lastWasSpace = false;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
             return;
         }
+        // Undo last autocorrect (when user presses backspace right after correction)
+        if (lastAutoCorrectOriginal != null && lastAutoCorrectReplacement != null) {
+            if (currentWord.equals(lastAutoCorrectReplacement)) {
+                String original = lastAutoCorrectOriginal;
+                lastAutoCorrectOriginal = null;
+                lastAutoCorrectReplacement = null;
+                currentWord = original;
+                ic.setComposingText(currentWord, 1);
+                updateSuggestions();
+                return;
+            }
+            if (currentWord.length() == 0) {
+                CharSequence before = ic.getTextBeforeCursor(lastAutoCorrectReplacement.length() + 1, 0);
+                String beforeStr = before == null ? null : before.toString();
+                if (beforeStr != null && beforeStr.equals(lastAutoCorrectReplacement + " ")) {
+                    ic.deleteSurroundingText(lastAutoCorrectReplacement.length() + 1, 0);
+                    ic.commitText(lastAutoCorrectOriginal, 1);
+                    lastAutoCorrectOriginal = null;
+                    lastAutoCorrectReplacement = null;
+                    updateSuggestions();
+                    return;
+                }
+            }
+        }
+        lastAutoCorrectOriginal = null;
+        lastAutoCorrectReplacement = null;
         pushUndoSnapshot();
         if (isJapanese()) {
             resetCycle();
@@ -1577,17 +1608,31 @@ public class MultiKeyboardService extends InputMethodService
         if (Prefs.isSpellCheckEnabled(this) && engine.isKnownWord(language, currentWord)) {
             return;
         }
-        List<String> suggestions = engine.getSuggestions(language, currentWord, 1);
-        if (!suggestions.isEmpty()) {
-            String top = suggestions.get(0);
-            if (top != null && top.length() > 0 && !top.equals(currentWord)) {
-                currentWord = top;
-                InputConnection ic = getCurrentInputConnection();
-                if (ic != null) {
-                    ic.setComposingText(currentWord, 1);
-                }
+        String correction = engine.getCorrection(language, currentWord, null);
+        if (correction != null && correction.length() > 0 && !correction.equalsIgnoreCase(currentWord)) {
+            String original = currentWord;
+            correction = matchCase(correction, original);
+            currentWord = correction;
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                ic.setComposingText(currentWord, 1);
             }
+            lastAutoCorrectOriginal = original;
+            lastAutoCorrectReplacement = correction;
         }
+    }
+
+    private String matchCase(String correction, String original) {
+        if (original == null || original.length() == 0) return correction;
+        boolean allUpper = true;
+        for (int i = 0; i < original.length(); i++) {
+            if (!Character.isUpperCase(original.charAt(i))) { allUpper = false; break; }
+        }
+        if (allUpper) return correction.toUpperCase(java.util.Locale.getDefault());
+        if (Character.isUpperCase(original.charAt(0))) {
+            return correction.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + correction.substring(1);
+        }
+        return correction.toLowerCase(java.util.Locale.getDefault());
     }
 
     @Override
@@ -2674,10 +2719,38 @@ public class MultiKeyboardService extends InputMethodService
                 candidatesStart, candidatesEnd);
         if (viewsReady && (isJapaneseComposing() || isPhoneticComposing() || currentWord.length() > 0
                 || composer.hasComposing() || koreanWord.length() > 0)
-                && candidatesStart < 0 && newSelStart != oldSelStart) {
+                && candidatesStart < 0 && newSelStart != oldSelStart
+                && !composingStillAtCursor()) {
             resetComposing();
             updateSuggestions();
         }
+    }
+
+    /**
+     * Selection updates arrive asynchronously, so while typing fast one can describe
+     * the editor as it was before the current word was started. Ask the editor for
+     * its present state before discarding that word.
+     */
+    private boolean composingStillAtCursor() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return false;
+        }
+        String composing;
+        if (isJapanese()) {
+            composing = japaneseDisplay();
+        } else if (isPhonetic()) {
+            composing = phoneticBuffer;
+        } else if (isKorean()) {
+            composing = koreanWord + composer.currentText();
+        } else {
+            composing = currentWord;
+        }
+        if (composing.length() == 0) {
+            return false;
+        }
+        CharSequence before = ic.getTextBeforeCursor(composing.length(), 0);
+        return before != null && composing.contentEquals(before);
     }
 
     @Override

@@ -175,6 +175,78 @@ public class SuggestionEngine {
         }
     }
 
+    /** Best autocorrect candidate (edit distance aware), or null. */
+    public String getCorrection(Language language, String word, String previousWord) {
+        if (language == null || word == null || word.length() < 2) return null;
+        if (Language.JA.equals(language.code) || Language.isPhonetic(language.code)) return null;
+        String lower = word.toLowerCase(Locale.ROOT);
+        // Don't "correct" a word that is already known.
+        if (isKnownWord(language, lower)) return null;
+        ensureResources(language);
+        Dictionary dictionary = peekDictionary(language);
+        if (dictionary == null) return null;
+
+        String best = null;
+        int bestScore = Integer.MIN_VALUE;
+        int maxDist = lower.length() <= 4 ? 1 : 2;
+        // Scan user words first
+        for (String uw : getUserWords(language.code)) {
+            int score = scoreCorrection(lower, uw.toLowerCase(Locale.ROOT), maxDist);
+            if (score > bestScore) { bestScore = score; best = uw; }
+        }
+        // Scan frequent dictionary words (limited for performance)
+        List<String> pool = dictionary.getTopWords(3000);
+        for (String cand : pool) {
+            if (cand == null) continue;
+            String c = cand.toLowerCase(Locale.ROOT);
+            int lenDiff = Math.abs(c.length() - lower.length());
+            if (lenDiff > maxDist) continue;
+            if (maxDist == 1 && c.charAt(0) != lower.charAt(0)) continue;
+            int score = scoreCorrection(lower, c, maxDist);
+            if (score > bestScore) { bestScore = score; best = cand; }
+        }
+        if (bestScore < 0) return null;
+        return best;
+    }
+
+    private int scoreCorrection(String typed, String cand, int maxDist) {
+        if (typed.equals(cand)) return Integer.MIN_VALUE;
+        int dist = editDistance(typed, cand, maxDist);
+        if (dist < 0 || dist > maxDist) return Integer.MIN_VALUE;
+        int score = 100 - dist * 25;
+        if (cand.charAt(0) == typed.charAt(0)) score += 10;
+        // common prefix bonus
+        int p = 0; while (p < typed.length() && p < cand.length() && typed.charAt(p) == cand.charAt(p)) p++;
+        score += p * 2;
+        return score;
+    }
+
+    private int editDistance(String a, String b, int limit) {
+        int la = a.length(), lb = b.length();
+        if (Math.abs(la - lb) > limit) return limit + 1;
+        int[] prev = new int[lb + 1];
+        int[] cur = new int[lb + 1];
+        for (int j = 0; j <= lb; j++) prev[j] = j;
+        for (int i = 1; i <= la; i++) {
+            cur[0] = i;
+            int rowMin = cur[0];
+            char ca = a.charAt(i - 1);
+            for (int j = 1; j <= lb; j++) {
+                int cost = (ca == b.charAt(j - 1)) ? 0 : 1;
+                int v = prev[j - 1] + cost;
+                int ins = cur[j - 1] + 1;
+                int del = prev[j] + 1;
+                if (ins < v) v = ins;
+                if (del < v) v = del;
+                cur[j] = v;
+                if (v < rowMin) rowMin = v;
+            }
+            if (rowMin > limit) return limit + 1;
+            int[] tmp = prev; prev = cur; cur = tmp;
+        }
+        return prev[lb];
+    }
+
     /** Prefix completions for the word currently being typed. */
     public List<String> getSuggestions(Language language, String prefix, int max) {
         List<String> result = new ArrayList<String>();
