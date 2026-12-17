@@ -27,8 +27,8 @@ public class SuggestionEngine {
         void onDictionaryReady(Language language);
     }
 
-    private static final int MAX_CACHED_DICTIONARIES = 4;
-    private static final int MAX_CACHED_ENTRIES = 260000;
+    private static final int MAX_CACHED_DICTIONARIES = 8;
+    private static final int MAX_CACHED_ENTRIES = 600000;
     private static final int MAX_CACHED_BIGRAMS = 64;
 
     private final Context context;

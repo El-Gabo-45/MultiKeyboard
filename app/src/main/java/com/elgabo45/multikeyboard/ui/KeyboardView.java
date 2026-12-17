@@ -110,7 +110,10 @@ public class KeyboardView extends View {
     // The unpressed keyboard is rendered once into a bitmap and reused on every
     // key press. Only the pressed key and the swipe trail are redrawn per frame.
     private Bitmap baseBitmap;
+    private Canvas baseCanvas;
     private boolean baseCacheDirty = true;
+    private long perfBgNs;
+    private long perfContentNs;
 
     private Theme theme;
     private Listener listener;
@@ -361,10 +364,6 @@ public class KeyboardView extends View {
     private void computeKeyRects(int width, int height) {
         keyRects.clear();
         baseCacheDirty = true;
-        if (baseBitmap != null) {
-            baseBitmap.recycle();
-            baseBitmap = null;
-        }
         if (width <= 0 || height <= 0 || rows.isEmpty()) {
             return;
         }
@@ -435,26 +434,34 @@ public class KeyboardView extends View {
 
     private void rebuildBaseBitmap(int width, int height) {
         long t0 = android.os.SystemClock.uptimeMillis();
+        perfBgNs = 0;
+        perfContentNs = 0;
         baseCacheDirty = false;
-        if (baseBitmap != null) {
-            baseBitmap.recycle();
-            baseBitmap = null;
-        }
-        try {
-            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            Canvas cacheCanvas = new Canvas(bitmap);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(theme.keyboardBg);
-            cacheCanvas.drawRect(0, 0, width, height, paint);
-            for (KeyRect keyRect : keyRects) {
-                drawKey(cacheCanvas, keyRect, false);
+        if (baseBitmap == null || baseBitmap.isRecycled()
+                || baseBitmap.getWidth() != width || baseBitmap.getHeight() != height) {
+            if (baseBitmap != null) {
+                baseBitmap.recycle();
             }
-            baseBitmap = bitmap;
-        } catch (Throwable t) {
             baseBitmap = null;
+            baseCanvas = null;
+            try {
+                baseBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                baseCanvas = new Canvas(baseBitmap);
+            } catch (Throwable t) {
+                baseBitmap = null;
+                baseCanvas = null;
+            }
+        }
+        if (baseBitmap != null && theme != null) {
+            // Reuse the same backing bitmap across layout/shift changes: a
+            // fresh 600x335 ARGB bitmap can trigger a 300ms+ GC pause on API 19.
+            baseBitmap.eraseColor(theme.keyboardBg);
+            for (KeyRect keyRect : keyRects) {
+                drawKey(baseCanvas, keyRect, false);
+            }
         }
         long ms = android.os.SystemClock.uptimeMillis() - t0;
-        if (ms >= 2) android.util.Log.d("MKPerf", "rebuildBaseBitmap " + ms + "ms " + width + "x" + height);
+        if (ms >= 2) android.util.Log.d("MKPerf", "rebuildBaseBitmap " + ms + "ms " + width + "x" + height + " bg=" + (perfBgNs/1000000) + " content=" + (perfContentNs/1000000));
     }
 
     private void drawSwipeTrail(Canvas canvas) {
@@ -510,6 +517,7 @@ public class KeyboardView extends View {
             tempRect.offset(0, dp(1.5f));
             canvas.drawRoundRect(tempRect, radius, radius, paint);
         }
+        long tBg0 = System.nanoTime();
         paint.setColor(background);
         canvas.drawRoundRect(rect, radius, radius, paint);
 
@@ -519,8 +527,12 @@ public class KeyboardView extends View {
             paint.setColor(theme.keyBorder);
             canvas.drawRoundRect(rect, radius, radius, paint);
         }
-
+        long tContent0 = System.nanoTime();
         drawKeyContent(canvas, key, rect, textColor, special);
+        if (baseCanvas != null && canvas == baseCanvas) {
+            perfBgNs += tContent0 - tBg0;
+            perfContentNs += System.nanoTime() - tContent0;
+        }
     }
 
     private void drawKeyContent(Canvas canvas, Key key, RectF rect, int textColor,
