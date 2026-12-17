@@ -1,7 +1,6 @@
 package com.elgabo45.multikeyboard.input;
 
 import android.content.Context;
-import android.content.res.AssetManager;
 
 import com.elgabo45.multikeyboard.util.Util;
 
@@ -9,6 +8,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,13 +17,16 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * A compact, frequency-ranked word list loaded from an asset.
+ * A compact, frequency-ranked word list loaded from a binary asset.
  *
- * <p>Words and readings are stored in flat primitive arrays instead of one
- * object per entry. The Japanese asset has >200k entries, and on Dalvik a
- * large object graph makes every GC pause hundreds of milliseconds long while
- * switching languages or editing text. Flat arrays keep the heap small and
- * make collection effectively free.</p>
+ * <p>All word/reading characters, offsets and frequencies live in a single
+ * off-heap ByteBuffer (and small index metadata). The Japanese asset has
+ * >200k entries; keeping it off the Dalvik heap avoids multi-megabyte
+ * allocations and the long stop-the-world GC pauses they cause while
+ * switching languages on old Android devices.</p>
+ *
+ * <p>Text dictionaries are still supported through {@link #fromReader} for
+ * unit tests and as a fallback if the generated binary asset is absent.</p>
  */
 public class Dictionary {
 
@@ -39,25 +43,25 @@ public class Dictionary {
         }
     }
 
-    private static final char[] EMPTY_CHARS = new char[0];
-    private static final int[] EMPTY_INTS = new int[0];
+    private static final int MAGIC = 0x4D4B4442; // "MKDB"
+    private static final int VERSION = 1;
+    private static final int HEADER_BYTES = AssetBuffers.HEADER_BYTES;
+    private static final int MAX_BINARY_BYTES = 64 * 1024 * 1024;
 
     private final String languageCode;
     private final SymSpellIndex symSpell = new SymSpellIndex();
 
-    private char[] wordChars = EMPTY_CHARS;
-    private int[] wordOff = EMPTY_INTS;
-    private int[] wordLen = EMPTY_INTS;
-    private char[] normChars = EMPTY_CHARS;
-    private int[] normOff = EMPTY_INTS;
-    private int[] normLen = EMPTY_INTS;
-    private int[] freq = EMPTY_INTS;
+    private ByteBuffer data;
     private int count;
-
-    // Sorted permutations over the primary arrays. Omitted for Japanese
-    // dictionaries, which only use reading-indexed lookups.
-    private int[] wordOrder;
-    private int[] freqOrder;
+    private int orderCount;
+    private int freqOrderCount;
+    private int wordCharsOff;
+    private int wordOffOff;
+    private int normCharsOff;
+    private int normOffOff;
+    private int freqOff;
+    private int wordOrderOff;
+    private int freqOrderOff;
 
     private Dictionary(String languageCode) {
         this.languageCode = languageCode;
@@ -72,61 +76,132 @@ public class Dictionary {
     }
 
     public static Dictionary load(Context context, Language language) {
-        AssetManager assets = context.getAssets();
-        Reader reader = null;
+        if (language == null) {
+            return new Dictionary(null);
+        }
+        String code = language.code;
+        String base = stripExtension(language.dictionaryAsset);
+        InputStream in = null;
         try {
-            InputStream stream = assets.open("dict/" + language.dictionaryAsset);
-            reader = new InputStreamReader(stream, "UTF-8");
-            int[] caps = capacityHints(language.code);
-            return fromReader(language.code, reader, caps[0], caps[1], caps[2]);
-        } catch (Exception ignored) {
-            // A missing dictionary simply means no predictions; typing still works.
-            return new Dictionary(language.code);
+            in = context.getAssets().open("dict/" + base + ".bin");
+            ByteBuffer buffer = AssetBuffers.readDirect(in, MAGIC, VERSION, MAX_BINARY_BYTES);
+            Dictionary dictionary = new Dictionary(code);
+            if (dictionary.bind(buffer)) {
+                return dictionary;
+            }
+        } catch (Throwable ignored) {
+            // Fall through to the text asset if present (or an empty dictionary).
         } finally {
-            if (reader != null) {
-                try {
-                    reader.close();
-                } catch (Exception ignored) {
-                }
+            closeQuietly(in);
+        }
+        in = null;
+        try {
+            in = context.getAssets().open("dict/" + language.dictionaryAsset);
+            Reader reader = new InputStreamReader(in, "UTF-8");
+            return fromReader(code, reader);
+        } catch (Throwable ignored) {
+            // A missing dictionary simply means no predictions; typing still works.
+            return new Dictionary(code);
+        } finally {
+            closeQuietly(in);
+        }
+    }
+
+    private static String stripExtension(String asset) {
+        if (asset == null) {
+            return "";
+        }
+        int dot = asset.lastIndexOf('.');
+        return dot > 0 ? asset.substring(0, dot) : asset;
+    }
+
+    private static void closeQuietly(InputStream in) {
+        if (in != null) {
+            try {
+                in.close();
+            } catch (Throwable ignored) {
             }
         }
     }
 
-    /**
-     * Initial capacities for bundled dictionary assets. Keeping these close to
-     * the real asset sizes avoids repeated array growth/copies (and the GC
-     * pauses they cause) while loading large Japanese/Chinese dictionaries.
-     */
-    private static int[] capacityHints(String code) {
-        if ("ja".equals(code)) {
-            return new int[]{218000, 850000, 1120000};
+    static Dictionary fromBinary(String languageCode, byte[] bytes) {
+        Dictionary dictionary = new Dictionary(languageCode);
+        if (bytes != null) {
+            ByteBuffer buffer = ByteBuffer.wrap(bytes).order(ByteOrder.BIG_ENDIAN);
+            if (!dictionary.bind(buffer)) {
+                return new Dictionary(languageCode);
+            }
         }
-        if ("zh".equals(code)) {
-            return new int[]{135000, 335000, 1030000};
+        return dictionary;
+    }
+
+    private boolean bind(ByteBuffer buffer) {
+        if (buffer == null || buffer.limit() < HEADER_BYTES) {
+            return false;
         }
-        if ("yue".equals(code)) {
-            return new int[]{159000, 372000, 1160000};
+        buffer.order(ByteOrder.BIG_ENDIAN);
+        if (buffer.getInt(0) != MAGIC || buffer.getInt(4) != VERSION) {
+            return false;
         }
-        if ("zh_bpmf".equals(code)) {
-            return new int[]{64, 128, 128};
+        int total = buffer.getInt(8);
+        if (total < HEADER_BYTES || total > buffer.limit()) {
+            return false;
         }
-        if ("ko".equals(code)) {
-            return new int[]{20500, 62000, 62000};
+        int n = buffer.getInt(12);
+        int oc = buffer.getInt(16);
+        int fc = buffer.getInt(20);
+        if (n < 0 || oc < 0 || fc < 0) {
+            return false;
         }
-        return new int[]{20500, 160000, 160000};
+        int wc = buffer.getInt(24);
+        int wo = buffer.getInt(28);
+        int nc = buffer.getInt(32);
+        int no = buffer.getInt(36);
+        int f = buffer.getInt(40);
+        int wordOrd = buffer.getInt(44);
+        int freqOrd = buffer.getInt(48);
+        if (wc < HEADER_BYTES || nc < HEADER_BYTES
+                || wo < HEADER_BYTES || no < HEADER_BYTES
+                || f < HEADER_BYTES
+                || wo + (n + 1) * 4 > total
+                || no + (n + 1) * 4 > total
+                || f + n * 4 > total
+                || (oc > 0 && wordOrd + oc * 4 > total)
+                || (fc > 0 && freqOrd + fc * 4 > total)) {
+            return false;
+        }
+        data = buffer;
+        count = n;
+        orderCount = oc;
+        freqOrderCount = fc;
+        wordCharsOff = wc;
+        wordOffOff = wo;
+        normCharsOff = nc;
+        normOffOff = no;
+        freqOff = f;
+        wordOrderOff = wordOrd;
+        freqOrderOff = freqOrd;
+        return true;
+    }
+
+    /** Package-visible for tests: serialise the current packed buffer. */
+    byte[] toBinary() {
+        if (data == null) {
+            return new byte[0];
+        }
+        byte[] out = new byte[data.limit()];
+        ByteBuffer duplicate = data.duplicate();
+        duplicate.position(0);
+        duplicate.get(out, 0, out.length);
+        return out;
     }
 
     /** Parses and indexes dictionary entries; package-visible for unit tests. */
     static Dictionary fromReader(String languageCode, Reader reader) {
-        return fromReader(languageCode, reader, 0, 0, 0);
-    }
-
-    private static Dictionary fromReader(String languageCode, Reader reader,
-                                         int entryCap, int wordCap, int normCap) {
         Dictionary dictionary = new Dictionary(languageCode);
         boolean japaneseFamily = Language.JA.equals(languageCode)
                 || Language.isPhonetic(languageCode);
-        Builder builder = new Builder(entryCap, wordCap, normCap);
+        Builder builder = new Builder();
         try {
             if (japaneseFamily) {
                 loadJapanese(reader, builder);
@@ -148,30 +223,118 @@ public class Dictionary {
         // index/temp arrays and no reallocation).
         heapSortPrimary(n, b.normPool, b.wordOff, b.wordLen, b.normOff, b.normLen, b.freq);
 
-        wordChars = b.wordPool;
-        normChars = b.normPool;
-        wordOff = b.wordOff;
-        wordLen = b.wordLen;
-        normOff = b.normOff;
-        normLen = b.normLen;
-        freq = b.freq;
-        count = n;
-
+        int[] byWord = null;
+        int[] byFrequency = null;
         if (!japaneseFamily) {
-            int[] byWord = new int[n];
+            byWord = new int[n];
             for (int i = 0; i < n; i++) {
                 byWord[i] = i;
             }
-            heapSortWord(byWord, n, wordChars, wordOff, wordLen);
-            wordOrder = byWord;
+            heapSortWord(byWord, n, b.wordPool, b.wordOff, b.wordLen);
 
-            int[] byFrequency = new int[n];
+            byFrequency = new int[n];
             for (int i = 0; i < n; i++) {
                 byFrequency[i] = i;
             }
-            heapSortFrequency(byFrequency, n, freq, wordLen, wordChars, wordOff);
-            freqOrder = byFrequency;
+            heapSortFrequency(byFrequency, n, b.freq, b.wordLen, b.wordPool, b.wordOff);
         }
+
+        int wordCharsTotal = 0;
+        int normCharsTotal = 0;
+        for (int i = 0; i < n; i++) {
+            wordCharsTotal += b.wordLen[i];
+            normCharsTotal += b.normLen[i];
+        }
+        int orderCount = japaneseFamily ? 0 : n;
+        int freqOrderCount = japaneseFamily ? 0 : n;
+
+        int offset = HEADER_BYTES;
+        int wordCharsOff = offset;
+        offset = align4(offset + wordCharsTotal * 2);
+        int normCharsOff = offset;
+        offset = align4(offset + normCharsTotal * 2);
+        int wordOffOff = offset;
+        offset += (n + 1) * 4;
+        int normOffOff = offset;
+        offset += (n + 1) * 4;
+        int freqOff = offset;
+        offset += n * 4;
+        int wordOrderOff = offset;
+        offset += orderCount * 4;
+        int freqOrderOff = offset;
+        offset += freqOrderCount * 4;
+        int total = offset;
+
+        ByteBuffer buf = ByteBuffer.allocate(total).order(ByteOrder.BIG_ENDIAN);
+        int[] wordOff = new int[n + 1];
+        int wordPos = 0;
+        buf.position(wordCharsOff);
+        for (int i = 0; i < n; i++) {
+            wordOff[i] = wordPos;
+            int src = b.wordOff[i];
+            int len = b.wordLen[i];
+            for (int j = 0; j < len; j++) {
+                buf.putChar(b.wordPool[src + j]);
+            }
+            wordPos += len;
+        }
+        wordOff[n] = wordPos;
+        buf.position(normCharsOff);
+        int[] normOff = new int[n + 1];
+        int normPos = 0;
+        for (int i = 0; i < n; i++) {
+            normOff[i] = normPos;
+            int src = b.normOff[i];
+            int len = b.normLen[i];
+            for (int j = 0; j < len; j++) {
+                buf.putChar(b.normPool[src + j]);
+            }
+            normPos += len;
+        }
+        normOff[n] = normPos;
+        buf.position(wordOffOff);
+        for (int i = 0; i <= n; i++) {
+            buf.putInt(wordOff[i]);
+        }
+        buf.position(normOffOff);
+        for (int i = 0; i <= n; i++) {
+            buf.putInt(normOff[i]);
+        }
+        buf.position(freqOff);
+        for (int i = 0; i < n; i++) {
+            buf.putInt(b.freq[i]);
+        }
+        if (!japaneseFamily) {
+            buf.position(wordOrderOff);
+            for (int i = 0; i < n; i++) {
+                buf.putInt(byWord[i]);
+            }
+            buf.position(freqOrderOff);
+            for (int i = 0; i < n; i++) {
+                buf.putInt(byFrequency[i]);
+            }
+        }
+        buf.putInt(0, MAGIC);
+        buf.putInt(4, VERSION);
+        buf.putInt(8, total);
+        buf.putInt(12, n);
+        buf.putInt(16, orderCount);
+        buf.putInt(20, freqOrderCount);
+        buf.putInt(24, wordCharsOff);
+        buf.putInt(28, wordOffOff);
+        buf.putInt(32, normCharsOff);
+        buf.putInt(36, normOffOff);
+        buf.putInt(40, freqOff);
+        buf.putInt(44, wordOrderOff);
+        buf.putInt(48, freqOrderOff);
+        buf.putInt(52, 0);
+        buf.putInt(56, 0);
+        buf.putInt(60, 0);
+        bind(buf);
+    }
+
+    private static int align4(int value) {
+        return (value + 3) & ~3;
     }
 
     /**
@@ -181,7 +344,7 @@ public class Dictionary {
      */
     public void ensureCorrectionIndex() {
         if (Language.JA.equals(languageCode) || Language.isPhonetic(languageCode)
-                || freqOrder == null || freqOrder.length == 0) {
+                || freqOrderCount == 0 || data == null) {
             return;
         }
         ensureDeletes();
@@ -199,27 +362,56 @@ public class Dictionary {
     }
 
     int frequencyOrderCount() {
-        return freqOrder == null ? 0 : freqOrder.length;
+        return freqOrderCount;
     }
 
     int frequencyIndexAt(int rank) {
-        return freqOrder[rank];
+        return data.getInt(freqOrderOff + (rank << 2));
     }
 
     String wordAt(int index) {
-        return new String(wordChars, wordOff[index], wordLen[index]);
+        int off = data.getInt(wordOffOff + (index << 2));
+        int end = data.getInt(wordOffOff + ((index + 1) << 2));
+        return charsToString(wordCharsOff, off, end - off);
     }
 
     String normalizedAt(int index) {
-        return new String(normChars, normOff[index], normLen[index]);
+        int off = data.getInt(normOffOff + (index << 2));
+        int end = data.getInt(normOffOff + ((index + 1) << 2));
+        return charsToString(normCharsOff, off, end - off);
     }
 
     int frequencyAt(int index) {
-        return freq[index];
+        return data.getInt(freqOff + (index << 2));
+    }
+
+    private String charsToString(int base, int charOff, int len) {
+        char[] chars = new char[Math.max(0, len)];
+        int byteOff = base + (charOff << 1);
+        for (int i = 0; i < len; i++) {
+            chars[i] = data.getChar(byteOff + (i << 1));
+        }
+        return new String(chars);
+    }
+
+    private int wordOffAt(int index) {
+        return data.getInt(wordOffOff + (index << 2));
+    }
+
+    private int wordLenAt(int index) {
+        return data.getInt(wordOffOff + ((index + 1) << 2)) - wordOffAt(index);
+    }
+
+    private int normOffAt(int index) {
+        return data.getInt(normOffOff + (index << 2));
+    }
+
+    private int normLenAt(int index) {
+        return data.getInt(normOffOff + ((index + 1) << 2)) - normOffAt(index);
     }
 
     // ---------------------------------------------------------------------
-    // Asset parsing
+    // Asset parsing (fallback/test path)
     // ---------------------------------------------------------------------
 
     /** Allocation-light line reader: reuses one char[] for every line. */
@@ -300,8 +492,8 @@ public class Dictionary {
             if (!valid) {
                 continue;
             }
-            int count = parseInt(line, cStart, cEnd);
-            if (count == Integer.MIN_VALUE) {
+            int freq = parseInt(line, cStart, cEnd);
+            if (freq == Integer.MIN_VALUE) {
                 continue;
             }
             boolean ascii = true;
@@ -312,10 +504,10 @@ public class Dictionary {
                 }
             }
             if (ascii) {
-                b.addLatinAscii(line, wStart, wLen, count);
+                b.addLatinAscii(line, wStart, wLen, freq);
             } else {
                 String raw = new String(line, wStart, wLen);
-                b.addLatinNormalized(line, wStart, wLen, Util.normalize(raw), count);
+                b.addLatinNormalized(line, wStart, wLen, Util.normalize(raw), freq);
             }
         }
     }
@@ -414,29 +606,16 @@ public class Dictionary {
     }
 
     private static final class Builder {
-        char[] wordPool;
-        char[] normPool;
+        char[] wordPool = new char[8192];
+        char[] normPool = new char[4096];
         int wordPos;
         int normPos;
-        int[] wordOff;
-        int[] wordLen;
-        int[] normOff;
-        int[] normLen;
-        int[] freq;
+        int[] wordOff = new int[1024];
+        int[] wordLen = new int[1024];
+        int[] normOff = new int[1024];
+        int[] normLen = new int[1024];
+        int[] freq = new int[1024];
         int count;
-
-        Builder(int entryCap, int wordCap, int normCap) {
-            if (entryCap <= 0) entryCap = 1024;
-            if (wordCap <= 0) wordCap = 8192;
-            if (normCap <= 0) normCap = 4096;
-            wordPool = new char[wordCap];
-            normPool = new char[normCap];
-            wordOff = new int[entryCap];
-            wordLen = new int[entryCap];
-            normOff = new int[entryCap];
-            normLen = new int[entryCap];
-            freq = new int[entryCap];
-        }
 
         void ensure(int wordAdd, int normAdd) {
             if (wordPos + wordAdd > wordPool.length) {
@@ -523,7 +702,7 @@ public class Dictionary {
     }
 
     // ---------------------------------------------------------------------
-    // Primitive index sorting (no boxing, no temporary Entry objects)
+    // Primitive index sorting (builder/test path)
     // ---------------------------------------------------------------------
 
     private static int compareSlices(char[] chars, int aOff, int aLen, int bOff, int bLen) {
@@ -670,16 +849,17 @@ public class Dictionary {
     }
 
     // ---------------------------------------------------------------------
-    // Lookups over the flat arrays
+    // Lookups over the compact binary buffer
     // ---------------------------------------------------------------------
 
     private int compareNormTo(int index, String key) {
-        int off = normOff[index];
-        int len = normLen[index];
+        int off = normOffAt(index);
+        int len = normLenAt(index);
         int keyLen = key.length();
         int min = Math.min(len, keyLen);
+        int base = normCharsOff + (off << 1);
         for (int i = 0; i < min; i++) {
-            char a = normChars[off + i];
+            char a = data.getChar(base + (i << 1));
             char b = key.charAt(i);
             if (a != b) {
                 return a - b;
@@ -704,12 +884,13 @@ public class Dictionary {
 
     private boolean startsWithNormalized(int index, String key) {
         int keyLen = key.length();
-        if (normLen[index] < keyLen) {
+        if (normLenAt(index) < keyLen) {
             return false;
         }
-        int off = normOff[index];
+        int off = normOffAt(index);
+        int base = normCharsOff + (off << 1);
         for (int i = 0; i < keyLen; i++) {
-            if (normChars[off + i] != key.charAt(i)) {
+            if (data.getChar(base + (i << 1)) != key.charAt(i)) {
                 return false;
             }
         }
@@ -717,12 +898,13 @@ public class Dictionary {
     }
 
     private int compareWordTo(int index, String key) {
-        int off = wordOff[index];
-        int len = wordLen[index];
+        int off = wordOffAt(index);
+        int len = wordLenAt(index);
         int keyLen = key.length();
         int min = Math.min(len, keyLen);
+        int base = wordCharsOff + (off << 1);
         for (int i = 0; i < min; i++) {
-            char a = wordChars[off + i];
+            char a = data.getChar(base + (i << 1));
             char b = key.charAt(i);
             if (a != b) {
                 return a - b;
@@ -733,12 +915,13 @@ public class Dictionary {
 
     private boolean startsWithWord(int index, String key) {
         int keyLen = key.length();
-        if (wordLen[index] < keyLen) {
+        if (wordLenAt(index) < keyLen) {
             return false;
         }
-        int off = wordOff[index];
+        int off = wordOffAt(index);
+        int base = wordCharsOff + (off << 1);
         for (int i = 0; i < keyLen; i++) {
-            if (wordChars[off + i] != key.charAt(i)) {
+            if (data.getChar(base + (i << 1)) != key.charAt(i)) {
                 return false;
             }
         }
@@ -746,13 +929,14 @@ public class Dictionary {
     }
 
     private boolean wordEqualsIgnoreCase(int index, String word) {
-        int len = wordLen[index];
+        int len = wordLenAt(index);
         if (len != word.length()) {
             return false;
         }
-        int off = wordOff[index];
+        int off = wordOffAt(index);
+        int base = wordCharsOff + (off << 1);
         for (int i = 0; i < len; i++) {
-            char a = wordChars[off + i];
+            char a = data.getChar(base + (i << 1));
             char b = word.charAt(i);
             if (a == b) {
                 continue;
@@ -791,13 +975,13 @@ public class Dictionary {
     }
 
     private int compareMatchFrequency(int ia, int ib) {
-        int fa = freq[ia];
-        int fb = freq[ib];
+        int fa = frequencyAt(ia);
+        int fb = frequencyAt(ib);
         if (fa != fb) {
             return fa > fb ? -1 : 1;
         }
-        int la = wordLen[ia];
-        int lb = wordLen[ib];
+        int la = wordLenAt(ia);
+        int lb = wordLenAt(ib);
         if (la != lb) {
             return la < lb ? -1 : 1;
         }
@@ -833,11 +1017,11 @@ public class Dictionary {
 
     public List<String> getTopWords(int max) {
         List<String> result = new ArrayList<String>();
-        if (max <= 0 || freqOrder == null) {
+        if (max <= 0 || freqOrderCount == 0 || data == null) {
             return result;
         }
-        for (int rank = 0; rank < freqOrder.length && result.size() < max; rank++) {
-            String word = wordAt(freqOrder[rank]);
+        for (int rank = 0; rank < freqOrderCount && result.size() < max; rank++) {
+            String word = wordAt(frequencyIndexAt(rank));
             boolean seen = false;
             for (String existing : result) {
                 if (existing.equals(word)) {
@@ -853,26 +1037,27 @@ public class Dictionary {
     }
 
     public List<String> lookup(String prefix, int max) {
-        if (prefix == null || prefix.length() == 0 || max <= 0) {
+        if (prefix == null || prefix.length() == 0 || max <= 0 || data == null || count == 0) {
             return Collections.emptyList();
         }
         String lower = prefix.toLowerCase(Locale.ROOT);
         String normalizedPrefix = Util.normalize(prefix);
         IntList matches = new IntList(16);
-        if (wordOrder != null) {
+        if (orderCount > 0) {
             int low = 0;
-            int high = wordOrder.length;
+            int high = orderCount;
             while (low < high) {
                 int mid = (low + high) >>> 1;
-                if (compareWordTo(wordOrder[mid], lower) < 0) {
+                int idx = data.getInt(wordOrderOff + (mid << 2));
+                if (compareWordTo(idx, lower) < 0) {
                     low = mid + 1;
                 } else {
                     high = mid;
                 }
             }
             int collected = 0;
-            for (int i = low; i < wordOrder.length && collected < 120; i++) {
-                int idx = wordOrder[i];
+            for (int i = low; i < orderCount && collected < 120; i++) {
+                int idx = data.getInt(wordOrderOff + (i << 2));
                 if (!startsWithWord(idx, lower)) {
                     break;
                 }
@@ -918,7 +1103,8 @@ public class Dictionary {
 
     /** Exact kanji conversion lookup by hiragana reading, best ranked first. */
     public List<String> lookupJapaneseExact(String reading, int max) {
-        if (reading == null || reading.length() == 0 || max <= 0) {
+        if (reading == null || reading.length() == 0 || max <= 0
+                || data == null || count == 0) {
             return Collections.emptyList();
         }
         String key = toHiragana(reading);
@@ -945,7 +1131,7 @@ public class Dictionary {
 
     /** True when the dictionary already contains this word (used by spell check). */
     public boolean containsWord(String word) {
-        if (word == null || word.length() == 0) {
+        if (word == null || word.length() == 0 || data == null || count == 0) {
             return false;
         }
         String key = Util.normalize(word);
@@ -963,7 +1149,8 @@ public class Dictionary {
 
     /** Predictive kanji conversion: words whose reading starts with the input. */
     public List<String> lookupJapanesePredictive(String reading, int max) {
-        if (reading == null || reading.length() == 0 || max <= 0) {
+        if (reading == null || reading.length() == 0 || max <= 0
+                || data == null || count == 0) {
             return Collections.emptyList();
         }
         String key = toHiragana(reading);
@@ -974,7 +1161,7 @@ public class Dictionary {
             if (!startsWithNormalized(i, key)) {
                 break;
             }
-            if (normLen[i] > keyLen) {
+            if (normLenAt(i) > keyLen) {
                 prefixes.add(i);
             }
         }
