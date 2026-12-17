@@ -45,23 +45,19 @@ public class Dictionary {
     }
 
     public int size() {
-        return byWord.size();
+        return byWord.isEmpty() ? byNormalized.size() : byWord.size();
     }
 
     public static Dictionary load(Context context, Language language) {
-        Dictionary dictionary = new Dictionary(language.code);
         AssetManager assets = context.getAssets();
         BufferedReader reader = null;
         try {
             InputStream stream = assets.open("dict/" + language.dictionaryAsset);
             reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"), 8192);
-            if (Language.JA.equals(language.code) || Language.isPhonetic(language.code)) {
-                loadJapanese(reader, dictionary);
-            } else {
-                loadLatin(reader, dictionary);
-            }
+            return fromReader(language.code, reader);
         } catch (Exception ignored) {
             // A missing dictionary simply means no predictions; typing still works.
+            return new Dictionary(language.code);
         } finally {
             if (reader != null) {
                 try {
@@ -70,12 +66,21 @@ public class Dictionary {
                 }
             }
         }
-        Collections.sort(dictionary.byWord, new Comparator<Entry>() {
-            @Override
-            public int compare(Entry a, Entry b) {
-                return a.word.compareTo(b.word);
+    }
+
+    /** Parses and indexes dictionary entries; package-visible for unit tests. */
+    static Dictionary fromReader(String languageCode, BufferedReader reader) {
+        Dictionary dictionary = new Dictionary(languageCode);
+        boolean japaneseFamily = Language.JA.equals(languageCode)
+                || Language.isPhonetic(languageCode);
+        try {
+            if (japaneseFamily) {
+                loadJapanese(reader, dictionary);
+            } else {
+                loadLatin(reader, dictionary);
             }
-        });
+        } catch (Exception ignored) {
+        }
         Collections.sort(dictionary.byNormalized, new Comparator<Entry>() {
             @Override
             public int compare(Entry a, Entry b) {
@@ -84,6 +89,17 @@ public class Dictionary {
                     result = b.frequency - a.frequency;
                 }
                 return result;
+            }
+        });
+        if (japaneseFamily) {
+            // Japanese/Chinese only use reading-indexed lookups; avoid keeping
+            // duplicate word/frequency lists and a huge unused correction index.
+            return dictionary;
+        }
+        Collections.sort(dictionary.byWord, new Comparator<Entry>() {
+            @Override
+            public int compare(Entry a, Entry b) {
+                return a.word.compareTo(b.word);
             }
         });
         dictionary.byFrequency.addAll(dictionary.byWord);
@@ -96,9 +112,24 @@ public class Dictionary {
                 return a.word.length() - b.word.length();
             }
         });
-        // Build correction index off the UI thread (Dictionary.load runs in background).
-        dictionary.ensureDeletes();
         return dictionary;
+    }
+
+    /**
+     * Builds the SymSpell correction index. Call from a background thread (or
+     * lazily when only a small dictionary needs it); never build it for CJK
+     * dictionaries that do not use autocorrection.
+     */
+    public void ensureCorrectionIndex() {
+        if (Language.JA.equals(languageCode) || Language.isPhonetic(languageCode)
+                || byFrequency.isEmpty()) {
+            return;
+        }
+        ensureDeletes();
+    }
+
+    public boolean hasCorrectionIndex() {
+        return symSpell.isBuilt();
     }
 
     private static void loadLatin(BufferedReader reader, Dictionary dictionary) throws Exception {
@@ -164,7 +195,6 @@ public class Dictionary {
             }
             // word = written surface, normalized = hiragana reading.
             Entry entry = new Entry(surface, toHiragana(reading), score);
-            dictionary.byWord.add(entry);
             dictionary.byNormalized.add(entry);
         }
     }
@@ -337,7 +367,8 @@ public class Dictionary {
 
     private void ensureDeletes() {
         if (!symSpell.isBuilt()) {
-            symSpell.build(byFrequency, 8000);
+            // Keep the correction index compact for low-memory API 19 devices.
+            symSpell.build(byFrequency, 3500);
         }
     }
 

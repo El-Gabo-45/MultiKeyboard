@@ -516,6 +516,7 @@ public class MultiKeyboardService extends InputMethodService
         candidateExpanded = false;
         resetCycle();
         undoStack.clear();
+        undoThrottle.reset();
         if (viewsReady && keyboardView != null) {
             keyboardView.setJapaneseComposing(false);
             keyboardView.setUndoAvailable(false);
@@ -555,7 +556,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         engine.setLearningEnabled(Prefs.getLearning(this));
         engine.setFilterOffensive(Prefs.isFilterOffensiveEnabled(this));
-        engine.invalidateUserCache();
+        engine.setAutoCorrectEnabled(Prefs.isAutoCorrectEnabled(this));
         chooseLanguageForStart();
         engine.preload(language);
         applyTheme();
@@ -715,6 +716,7 @@ public class MultiKeyboardService extends InputMethodService
         if (!viewsReady) {
             return;
         }
+        long t0 = android.os.SystemClock.uptimeMillis();
         if (autoShift && !capsLock) {
             shift = shouldAutoShift();
         }
@@ -729,7 +731,8 @@ public class MultiKeyboardService extends InputMethodService
         keyboardView.setKeyboard(language, mode, effectiveShift, capsLock,
                 useNumberRow(), jpQwerty, jpNumber, jpAlphabet, jpAlphabetKeypad);
         keyboardView.setEnterLabel(enterLabel);
-        keyboardView.invalidate();
+        long ms = android.os.SystemClock.uptimeMillis() - t0;
+        if (ms >= 2) android.util.Log.d("MKPerf", "applyKeyboardState " + ms + "ms lang=" + (language == null ? "null" : language.code) + " mode=" + mode);
     }
 
     private boolean shouldAutoShift() {
@@ -882,9 +885,30 @@ public class MultiKeyboardService extends InputMethodService
         }
     }
 
+    private final com.elgabo45.multikeyboard.util.UndoThrottle undoThrottle =
+            new com.elgabo45.multikeyboard.util.UndoThrottle();
+
+    private void pushTypingUndoSnapshot() {
+        pushUndoSnapshot(true);
+    }
+
     private void pushUndoSnapshot() {
+        pushUndoSnapshot(false);
+    }
+
+    private void pushUndoSnapshot(boolean throttledTyping) {
         if (undoApplying || !viewsReady) {
             return;
+        }
+        long now = SystemClock.uptimeMillis();
+        if (throttledTyping) {
+            if (!undoThrottle.shouldSnapshotTyping(now)) {
+                return;
+            }
+        } else {
+            // A discrete action (space, enter, suggestion...) may snapshot
+            // again; the next typed burst starts with its own snapshot.
+            undoThrottle.onDiscreteAction();
         }
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
@@ -1301,7 +1325,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
-        pushUndoSnapshot();
+        pushTypingUndoSnapshot();
         if (isJapanese() && jpAlphabetMode()) {
             commitJapaneseRaw();
             InputConnection alphaIc = getCurrentInputConnection();
@@ -1457,6 +1481,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onLayoutToggle() {
+        long t0 = android.os.SystemClock.uptimeMillis();
         if (!isJapanese()) {
             return;
         }
@@ -1486,6 +1511,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         applyKeyboardState(false);
         updateSuggestions();
+        android.util.Log.d("MKPerf", "onLayoutToggle total=" + (android.os.SystemClock.uptimeMillis() - t0) + "ms jpMode=" + japaneseMode);
     }
 
     @Override
@@ -2732,6 +2758,7 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private void setLanguage(Language newLanguage) {
+        long tStart = android.os.SystemClock.uptimeMillis();
         if (newLanguage == null) {
             return;
         }
@@ -2749,14 +2776,19 @@ public class MultiKeyboardService extends InputMethodService
         phoneticBuffer = "";
         language = newLanguage;
         Prefs.setLastLanguage(this, language.code);
+        long tPre = android.os.SystemClock.uptimeMillis();
         engine.preload(language);
         mode = KeyboardLayout.MODE_LETTERS;
         capsLock = false;
         shift = shouldAutoShift();
         showKeyboardPanel();
+        long tShow = android.os.SystemClock.uptimeMillis();
         applyKeyboardState(false);
+        long tApply = android.os.SystemClock.uptimeMillis();
         updateSuggestions();
         Toast.makeText(this, language.nativeName, Toast.LENGTH_SHORT).show();
+        long tEnd = android.os.SystemClock.uptimeMillis();
+        android.util.Log.d("MKPerf", "setLanguage " + language.code + " total=" + (tEnd - tStart) + " start=" + (tPre - tStart) + " preload=" + (tShow - tPre) + " show=" + (tApply - tShow) + " apply=" + (tEnd - tApply));
     }
 
     private void showLanguagePanel() {
@@ -2939,6 +2971,7 @@ public class MultiKeyboardService extends InputMethodService
         if (viewsReady) {
             engine.setLearningEnabled(Prefs.getLearning(this));
             engine.setFilterOffensive(Prefs.isFilterOffensiveEnabled(this));
+            engine.setAutoCorrectEnabled(Prefs.isAutoCorrectEnabled(this));
             applyTheme();
             refreshCurrentLanguageLayout();
             suggestionBar.reloadToolbar();
@@ -2956,6 +2989,7 @@ public class MultiKeyboardService extends InputMethodService
         commitCurrentWord(false);
         resetComposing();
         undoStack.clear();
+        undoThrottle.reset();
         updateUndoUi();
         if (viewsReady) {
             overlay.hide();

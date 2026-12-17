@@ -123,6 +123,10 @@ public class SuggestionBar extends View {
     private Listener listener;
     private final List<String> suggestions = new ArrayList<String>();
     private final List<RectF> suggestionRects = new ArrayList<RectF>();
+    private final List<String> suggestionLabels = new ArrayList<String>();
+    private final float[] suggestionWidths = new float[MAX_SUGGESTIONS];
+    private final RectF scrollTrackRect = new RectF();
+    private final RectF scrollThumbRect = new RectF();
     private final RectF[] toolbarRects = new RectF[Prefs.TOOLBAR_ALL.length];
     private final RectF menuRect = new RectF();
     private final RectF actionRect = new RectF();
@@ -268,6 +272,9 @@ public class SuggestionBar extends View {
     }
 
     public void setSuggestions(List<String> values) {
+        if (sameSuggestions(values)) {
+            return;
+        }
         suggestions.clear();
         if (values != null) {
             for (int i = 0; i < values.size() && i < MAX_SUGGESTIONS; i++) {
@@ -291,6 +298,25 @@ public class SuggestionBar extends View {
             layoutRects(getWidth(), getHeight());
         }
         invalidate();
+    }
+
+    /** Avoids relayout/invalidate churn when the strip content did not change. */
+    private boolean sameSuggestions(List<String> values) {
+        int matched = 0;
+        if (values != null) {
+            for (int i = 0; i < values.size() && matched < MAX_SUGGESTIONS; i++) {
+                String value = values.get(i);
+                if (value == null || value.length() == 0) {
+                    continue;
+                }
+                if (matched >= suggestions.size()
+                        || !value.equals(suggestions.get(matched))) {
+                    return false;
+                }
+                matched++;
+            }
+        }
+        return matched == suggestions.size();
     }
 
     public void setExpandable(boolean value) {
@@ -341,6 +367,7 @@ public class SuggestionBar extends View {
     private void layoutRects(int w, int h) {
         clearRects();
         suggestionRects.clear();
+        suggestionLabels.clear();
         maxScrollX = 0;
         if (editMode) {
             suggestionViewport.setEmpty();
@@ -384,22 +411,30 @@ public class SuggestionBar extends View {
         float available = Math.max(0, end - start);
         suggestionViewport.set(start, 0, Math.max(start, end), h);
 
-        final int count = suggestions.size();
+        final int count = Math.min(suggestions.size(), suggestionWidths.length);
         textPaint.setTextSize(dp(15));
-        float[] widths = new float[count];
         float contentWidth = 0;
         for (int i = 0; i < count; i++) {
             float natural = textPaint.measureText(suggestions.get(i)) + dp(30);
-            widths[i] = Math.max(dp(60), natural);
-            contentWidth += widths[i];
+            suggestionWidths[i] = Math.max(dp(60), natural);
+            contentWidth += suggestionWidths[i];
         }
         boolean fits = contentWidth <= available || available <= 0;
         float x = start;
         for (int i = 0; i < count; i++) {
-            float width = fits ? available / count : widths[i];
-            RectF rect = new RectF();
+            float width = fits ? available / count : suggestionWidths[i];
+            RectF rect;
+            if (i < suggestionRects.size()) {
+                rect = suggestionRects.get(i);
+            } else {
+                rect = new RectF();
+                suggestionRects.add(rect);
+            }
             rect.set(x, dp(2), x + width, h - dp(2));
-            suggestionRects.add(rect);
+            float labelWidth = Math.max(0, width - dp(18));
+            CharSequence label = TextUtils.ellipsize(suggestions.get(i), textPaint,
+                    labelWidth, TextUtils.TruncateAt.END);
+            suggestionLabels.add(label == null ? "" : label.toString());
             x += width;
         }
         if (fits) {
@@ -501,7 +536,7 @@ public class SuggestionBar extends View {
         canvas.translate(-stripScrollX, 0);
         int firstVisible = stripScrollX + (int) suggestionViewport.left;
         int lastVisible = stripScrollX + (int) suggestionViewport.right;
-        for (int i = 0; i < suggestionRects.size(); i++) {
+        for (int i = 0; i < suggestionRects.size() && i < suggestionLabels.size(); i++) {
             RectF rect = suggestionRects.get(i);
             if (rect.right < firstVisible || rect.left > lastVisible) {
                 continue;
@@ -515,8 +550,7 @@ public class SuggestionBar extends View {
                 canvas.drawRect(rect.left, rect.top + dp(8), rect.left + dp(1),
                         rect.bottom - dp(8), paint);
             }
-            String text = TextUtils.ellipsize(suggestions.get(i), textPaint,
-                    Math.max(0, rect.width() - dp(18)), TextUtils.TruncateAt.END).toString();
+            String text = suggestionLabels.get(i);
             float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
             canvas.drawText(text, rect.centerX(), baseline, textPaint);
         }
@@ -536,11 +570,11 @@ public class SuggestionBar extends View {
                 float thumbLeft = trackLeft + (trackWidth - thumbWidth) * fraction;
                 float y = getHeight() - dp(3);
                 paint.setColor(Util.withAlpha(theme.dark ? 0xFFFFFFFF : theme.barText, 45));
-                canvas.drawRoundRect(new RectF(trackLeft, y, trackRight, y + dp(2)),
-                        dp(1), dp(1), paint);
+                scrollTrackRect.set(trackLeft, y, trackRight, y + dp(2));
+                canvas.drawRoundRect(scrollTrackRect, dp(1), dp(1), paint);
                 paint.setColor(Util.withAlpha(theme.accent, 190));
-                canvas.drawRoundRect(new RectF(thumbLeft, y, thumbLeft + thumbWidth, y + dp(2)),
-                        dp(1), dp(1), paint);
+                scrollThumbRect.set(thumbLeft, y, thumbLeft + thumbWidth, y + dp(2));
+                canvas.drawRoundRect(scrollThumbRect, dp(1), dp(1), paint);
             }
         }
     }

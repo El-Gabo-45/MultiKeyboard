@@ -4,9 +4,11 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -25,6 +27,10 @@ public class SuggestionEngine {
         void onDictionaryReady(Language language);
     }
 
+    private static final int MAX_CACHED_DICTIONARIES = 4;
+    private static final int MAX_CACHED_ENTRIES = 260000;
+    private static final int MAX_CACHED_BIGRAMS = 64;
+
     private final Context context;
     private final UserDictionary userDictionary;
     private final Object dictionaryLock = new Object();
@@ -32,22 +38,35 @@ public class SuggestionEngine {
             new LinkedHashMap<String, Dictionary>(8, 0.75f, true) {
                 @Override
                 protected boolean removeEldestEntry(Map.Entry<String, Dictionary> eldest) {
-                    return size() > 6;
+                    if (size() > MAX_CACHED_DICTIONARIES
+                            || SuggestionEngine.this.cachedEntryCount > MAX_CACHED_ENTRIES) {
+                        SuggestionEngine.this.cachedEntryCount -= eldest.getValue().size();
+                        SuggestionEngine.this.nextWordModels.remove(eldest.getKey());
+                        return true;
+                    }
+                    return false;
                 }
             };
+    private int cachedEntryCount;
     private final Map<String, NextWordModel> nextWordModels =
-            new LinkedHashMap<String, NextWordModel>(8, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, NextWordModel> eldest) {
-                    return size() > 6;
-                }
-            };
+            new LinkedHashMap<String, NextWordModel>(8, 0.75f, true);
     private final Set<String> loading = new HashSet<String>();
+    private final Set<String> correctionPreparing = new HashSet<String>();
     private final Object userLock = new Object();
     private final Map<String, List<String>> userCache = new HashMap<String, List<String>>();
+    private final Set<String> loadingUserWords = new HashSet<String>();
+    private final Map<String, List<String>> bigramCache =
+            new LinkedHashMap<String, List<String>>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, List<String>> eldest) {
+                    return size() > MAX_CACHED_BIGRAMS;
+                }
+            };
+    private final Set<String> loadingBigrams = new HashSet<String>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile boolean closed;
+    private volatile boolean autoCorrectEnabled;
     private boolean learningEnabled = true;
     private volatile boolean filterOffensive = false;
     private Listener listener;
@@ -60,10 +79,25 @@ public class SuggestionEngine {
     public SuggestionEngine(Context context) {
         this.context = context.getApplicationContext();
         this.userDictionary = new UserDictionary(this.context);
+        this.autoCorrectEnabled = Prefs.isAutoCorrectEnabled(this.context);
     }
 
     public void setLearningEnabled(boolean enabled) {
         this.learningEnabled = enabled;
+    }
+
+    public void setAutoCorrectEnabled(boolean enabled) {
+        this.autoCorrectEnabled = enabled;
+        if (!enabled) {
+            return;
+        }
+        List<Dictionary> snapshot;
+        synchronized (dictionaryLock) {
+            snapshot = new ArrayList<Dictionary>(dictionaries.values());
+        }
+        for (Dictionary dictionary : snapshot) {
+            scheduleCorrectionIndex(dictionary);
+        }
     }
 
     public void setListener(Listener listener) {
@@ -125,13 +159,21 @@ public class SuggestionEngine {
             @Override
             public void run() {
                 Dictionary loaded = Dictionary.load(context, language);
+                if (autoCorrectEnabled) {
+                    loaded.ensureCorrectionIndex();
+                }
                 NextWordModel model = NextWordModel.load(context, language);
                 boolean notify;
                 synchronized (dictionaryLock) {
                     loading.remove(language.code);
                     notify = !closed;
                     if (!closed) {
-                        dictionaries.put(language.code, loaded);
+                        Dictionary previous = dictionaries.put(language.code, loaded);
+                        if (previous != null) {
+                            cachedEntryCount -= previous.size();
+                        }
+                        cachedEntryCount += loaded.size();
+                        nextWordModels.remove(language.code);
                         nextWordModels.put(language.code, model);
                     }
                 }
@@ -164,15 +206,107 @@ public class SuggestionEngine {
         }
     }
 
-    private List<String> getUserWords(String languageCode) {
+    private void scheduleCorrectionIndex(final Dictionary dictionary) {
+        if (dictionary == null || !autoCorrectEnabled || closed
+                || dictionary.hasCorrectionIndex()) {
+            return;
+        }
+        final String code = dictionary.getLanguageCode();
+        if (Language.JA.equals(code) || Language.isPhonetic(code)) {
+            return;
+        }
+        synchronized (dictionaryLock) {
+            if (closed || !correctionPreparing.add(code)) {
+                return;
+            }
+        }
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    dictionary.ensureCorrectionIndex();
+                } finally {
+                    synchronized (dictionaryLock) {
+                        correctionPreparing.remove(code);
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Personal dictionary reads happen on the background executor. The UI
+     * thread always gets an immediately-available snapshot (possibly empty
+     * while the first load is still running) instead of blocking on SQLite.
+     */
+    private List<String> getUserWords(final String languageCode) {
+        boolean schedule = false;
         synchronized (userLock) {
             List<String> words = userCache.get(languageCode);
-            if (words == null) {
-                words = userDictionary.getWords(languageCode);
-                userCache.put(languageCode, words);
+            if (words != null) {
+                return words;
             }
-            return words;
+            if (loadingUserWords.add(languageCode)) {
+                schedule = true;
+            }
         }
+        if (schedule && !closed) {
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    List<String> loaded = new ArrayList<String>();
+                    try {
+                        loaded = userDictionary.getWords(languageCode);
+                    } catch (Throwable ignored) {
+                    }
+                    synchronized (userLock) {
+                        loadingUserWords.remove(languageCode);
+                        if (!closed && !userCache.containsKey(languageCode)) {
+                            userCache.put(languageCode, loaded);
+                        }
+                    }
+                }
+            });
+        }
+        return Collections.emptyList();
+    }
+
+    private List<String> getUserBigrams(final String languageCode, final String previous,
+                                        final int max) {
+        if (previous == null || previous.length() == 0) {
+            return Collections.emptyList();
+        }
+        final String key = languageCode + '\u0000' + previous.toLowerCase(Locale.ROOT);
+        boolean schedule = false;
+        synchronized (userLock) {
+            List<String> cached = bigramCache.get(key);
+            if (cached != null) {
+                return cached;
+            }
+            if (loadingBigrams.add(key)) {
+                schedule = true;
+            }
+        }
+        if (schedule && !closed) {
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    List<String> loaded = new ArrayList<String>();
+                    try {
+                        loaded = userDictionary.getBigrams(languageCode, previous,
+                                Math.max(32, max));
+                    } catch (Throwable ignored) {
+                    }
+                    synchronized (userLock) {
+                        loadingBigrams.remove(key);
+                        if (!closed && !bigramCache.containsKey(key)) {
+                            bigramCache.put(key, loaded);
+                        }
+                    }
+                }
+            });
+        }
+        return Collections.emptyList();
     }
 
     /** Best autocorrect candidate (edit distance aware), or null. */
@@ -183,12 +317,17 @@ public class SuggestionEngine {
         ensureResources(language);
         Dictionary dictionary = peekDictionary(language);
         if (dictionary == null) return null; // wait for async load
+        if (!dictionary.hasCorrectionIndex()) {
+            scheduleCorrectionIndex(dictionary);
+            return null;
+        }
         // Don't "correct" a word that is already known.
         if (dictionary.containsWord(lower)) return null;
-        for (String uw : getUserWords(language.code)) {
+        List<String> userWords = getUserWords(language.code);
+        for (String uw : userWords) {
             if (uw != null && uw.equalsIgnoreCase(lower)) return null;
         }
-        return AutoCorrector.correct(lower, dictionary, getUserWords(language.code));
+        return AutoCorrector.correct(lower, dictionary, userWords);
     }
 
     /** Prefix completions for the word currently being typed. */
@@ -237,7 +376,7 @@ public class SuggestionEngine {
         String previous2 = previousPreviousWord == null
                 ? "" : previousPreviousWord.toLowerCase(Locale.ROOT);
 
-        List<String> learned = userDictionary.getBigrams(language.code, previous, max);
+        List<String> learned = getUserBigrams(language.code, previous, max);
         for (String word : learned) {
             addUnique(result, word, max);
         }
@@ -434,7 +573,22 @@ public class SuggestionEngine {
             return;
         }
         synchronized (userLock) {
-            userCache.remove(code);
+            List<String> cached = userCache.get(code);
+            if (cached != null) {
+                boolean known = false;
+                for (String existing : cached) {
+                    if (existing != null && existing.equalsIgnoreCase(lower)) {
+                        known = true;
+                        break;
+                    }
+                }
+                if (!known) {
+                    List<String> updated = new ArrayList<String>(cached.size() + 1);
+                    updated.add(lower);
+                    updated.addAll(cached);
+                    userCache.put(code, updated);
+                }
+            }
         }
         executor.execute(new Runnable() {
             @Override
@@ -461,6 +615,19 @@ public class SuggestionEngine {
             return;
         }
         final String code = language.code;
+        synchronized (userLock) {
+            List<String> cached = bigramCache.get(code + '\u0000' + prev);
+            if (cached != null) {
+                List<String> updated = new ArrayList<String>(cached.size() + 1);
+                updated.add(word);
+                for (String existing : cached) {
+                    if (existing != null && !existing.equalsIgnoreCase(word)) {
+                        updated.add(existing);
+                    }
+                }
+                bigramCache.put(code + '\u0000' + prev, updated);
+            }
+        }
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -474,6 +641,7 @@ public class SuggestionEngine {
     public void invalidateUserCache() {
         synchronized (userLock) {
             userCache.clear();
+            bigramCache.clear();
         }
     }
 
@@ -485,6 +653,7 @@ public class SuggestionEngine {
         userDictionary.clear();
         synchronized (userLock) {
             userCache.clear();
+            bigramCache.clear();
         }
     }
 
