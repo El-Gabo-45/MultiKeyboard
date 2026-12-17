@@ -38,6 +38,8 @@ public class Key {
     public final int type;
     public String label;
     public String subLabel;
+    public String hintLeft;
+    public String hintBottom;
     public String output;
     public String base;
     public float weight;
@@ -78,6 +80,13 @@ public class Key {
 
     public Key withSubLabel(String subLabel) {
         this.subLabel = subLabel;
+        return this;
+    }
+
+    public Key withHints(String left, String right, String bottom) {
+        this.hintLeft = left;
+        this.subLabel = right;
+        this.hintBottom = bottom;
         return this;
     }
 

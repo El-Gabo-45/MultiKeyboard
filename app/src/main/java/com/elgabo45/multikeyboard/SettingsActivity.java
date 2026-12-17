@@ -450,17 +450,54 @@ public class SettingsActivity extends Activity {
 
     private void buildSetupPage(LinearLayout content) {
         addPageTitle(content, getString(R.string.setup_title));
-        imeStatus = new TextView(this);
-        imeStatus.setTextSize(15);
-        imeStatus.setPadding(dp(24), 0, dp(24), dp(18));
-        refreshImeStatus();
-        content.addView(imeStatus, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        addActionButton(content, R.string.enable_keyboard, theme.accent, theme.accentText,
-                new View.OnClickListener() {
+        // Status card
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(20), dp(16), dp(20), dp(16));
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(theme.barBg);
+        cardBg.setCornerRadius(dp(16));
+        cardBg.setStroke(dp(1), theme.divider);
+        card.setBackgroundDrawable(cardBg);
+
+        final IconView statusIcon = new IconView(this, IconView.KEYBOARD);
+        statusIcon.setColor(theme.accent);
+        card.addView(statusIcon, new LinearLayout.LayoutParams(dp(28), dp(28)));
+
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        textLp.setMargins(dp(14), 0, 0, 0);
+        card.addView(textCol, textLp);
+
+        imeStatus = new TextView(this);
+        imeStatus.setTextSize(16);
+        imeStatus.setTextColor(theme.keyText);
+        imeStatus.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                android.graphics.Typeface.NORMAL));
+        textCol.addView(imeStatus);
+
+        TextView statusHint = new TextView(this);
+        statusHint.setText(R.string.setup_hint);
+        statusHint.setTextSize(13);
+        statusHint.setTextColor(theme.divider);
+        statusHint.setPadding(0, dp(4), 0, 0);
+        textCol.addView(statusHint);
+
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cardLp.setMargins(dp(16), 0, dp(16), dp(18));
+        content.addView(card, cardLp);
+        refreshImeStatus();
+
+        addGroupLabel(content, getString(R.string.setup_steps));
+        addActionRow(content, IconView.KEYBOARD, getString(R.string.enable_keyboard),
+                getString(R.string.enable_keyboard_summary), new Runnable() {
                     @Override
-                    public void onClick(View v) {
+                    public void run() {
                         try {
                             startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
                         } catch (Exception e) {
@@ -469,10 +506,10 @@ public class SettingsActivity extends Activity {
                         }
                     }
                 });
-        addActionButton(content, R.string.choose_keyboard, theme.specialKeyBg, theme.keyText,
-                new View.OnClickListener() {
+        addActionRow(content, IconView.GLOBE, getString(R.string.choose_keyboard),
+                getString(R.string.choose_keyboard_summary), new Runnable() {
                     @Override
-                    public void onClick(View v) {
+                    public void run() {
                         InputMethodManager imm = (InputMethodManager)
                                 getSystemService(Context.INPUT_METHOD_SERVICE);
                         if (imm != null) {
@@ -480,10 +517,10 @@ public class SettingsActivity extends Activity {
                         }
                     }
                 });
-        addActionButton(content, R.string.try_keyboard, theme.specialKeyBg, theme.keyText,
-                new View.OnClickListener() {
+        addActionRow(content, IconView.CHECK, getString(R.string.try_keyboard),
+                getString(R.string.try_keyboard_summary), new Runnable() {
                     @Override
-                    public void onClick(View v) {
+                    public void run() {
                         startActivity(new Intent(SettingsActivity.this, TestActivity.class));
                     }
                 });
@@ -1442,6 +1479,50 @@ public class SettingsActivity extends Activity {
                         confirmReset();
                     }
                 });
+    }
+
+    private void addActionRow(LinearLayout parent, int iconType, String title,
+                              String summary, final Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(24), dp(14), dp(24), dp(14));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setBackgroundDrawable(rowBackground());
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) { if (action != null) action.run(); }
+        });
+
+        IconView icon = new IconView(this, iconType);
+        icon.setColor(theme.keyText);
+        row.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        colLp.setMargins(dp(18), 0, 0, 0);
+        row.addView(col, colLp);
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(16);
+        t.setTextColor(theme.keyText);
+        col.addView(t);
+
+        if (summary != null && summary.length() > 0) {
+            TextView s = new TextView(this);
+            s.setText(summary);
+            s.setTextSize(13);
+            s.setTextColor(Util.withAlpha(theme.keyText, 160));
+            s.setPadding(0, dp(2), 0, 0);
+            col.addView(s);
+        }
+
+        parent.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private void addActionButton(LinearLayout parent, int labelRes, int background,

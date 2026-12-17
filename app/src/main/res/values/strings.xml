@@ -250,4 +250,9 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="chinese_hint">Type pinyin (Mandarin) or Jyutping (Cantonese) without tones; candidates appear in the suggestion strip. Tap the top candidate or space to insert, and use the arrow to expand all candidates.</string>
     <string name="chinese_pinyin">Mandarin Pinyin</string>
     <string name="chinese_jyutping">Cantonese Jyutping</string>
+    <string name="setup_hint">Enable MultiKeyboard and select it as your input method.</string>
+    <string name="setup_steps">Setup steps</string>
+    <string name="enable_keyboard_summary">Open system settings to enable this keyboard.</string>
+    <string name="choose_keyboard_summary">Pick MultiKeyboard as the active keyboard.</string>
+    <string name="try_keyboard_summary">Open a test field to try typing.</string>
 </resources>

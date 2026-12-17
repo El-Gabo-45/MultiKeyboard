@@ -505,33 +505,61 @@ public class KeyboardView extends View {
         drawCenteredText(canvas, key.displayLabel(), cx, cy, defaultSize, textColor);
     }
 
-    /** Draws the first long-press alternative in the top-right corner, like Gboard. */
+    /** Draws small hints (top-right/top-left/bottom) like Gboard-style labels. */
     private void drawLongPressHint(Canvas canvas, Key key, RectF rect, int textColor) {
-        if (language == null || language.layout == Language.LAYOUT_JAPANESE) {
+        if (key == null) {
             return;
         }
-        if (key == null || key.longPress == null || key.longPress.length == 0) {
+        if (language != null && language.layout == Language.LAYOUT_JAPANESE && key.flick) {
             return;
         }
-        String hint = key.longPress[0];
-        if (hint == null || hint.length() == 0) {
-            return;
+        boolean alphabetGroup = key.type == Key.TYPE_CHAR && key.label != null && key.label.length() > 1;
+        String right = null;
+        if (!alphabetGroup && key.subLabel != null && key.subLabel.length() > 0) {
+            right = key.subLabel;
+            int space = right.indexOf(' ');
+            if (space > 0) right = right.substring(0, space);
         }
-        int cp = hint.codePointAt(0);
-        hint = new String(Character.toChars(cp));
-        float size = Math.max(dp(8), Math.min(dp(11), rect.height() * 0.19f));
-        float margin = dp(5);
-        if (rect.width() < dp(24)) {
-            margin = dp(3);
+        if ((right == null || right.length() == 0)
+                && !(language != null && language.layout == Language.LAYOUT_JAPANESE)
+                && key.longPress != null && key.longPress.length > 0) {
+            right = key.longPress[0];
+            if (right != null && right.length() > 0) {
+                int cp = right.codePointAt(0);
+                right = new String(Character.toChars(cp));
+            }
         }
+        String left = alphabetGroup ? null : key.hintLeft;
+        String bottom = alphabetGroup ? null : key.hintBottom;
+
+        float size = Math.max(dp(7), Math.min(dp(10), rect.height() * 0.17f));
+        float margin = dp(4);
+        if (rect.width() < dp(24)) margin = dp(2);
         textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
                 android.graphics.Typeface.NORMAL));
         textPaint.setTextSize(size);
-        textPaint.setTextAlign(Paint.Align.RIGHT);
-        textPaint.setColor(Util.withAlpha(textColor, 155));
+        textPaint.setColor(Util.withAlpha(textColor, 145));
         Paint.FontMetrics fm = textPaint.getFontMetrics();
-        float baseline = rect.top + dp(3) - fm.ascent;
-        canvas.drawText(hint, rect.right - margin, baseline, textPaint);
+        float topBaseline = rect.top + dp(2) - fm.ascent;
+
+        if (right != null && right.length() > 0 && !right.equals(key.label) && !right.equals(key.output)) {
+            textPaint.setTextAlign(Paint.Align.RIGHT);
+            canvas.drawText(right, rect.right - margin, topBaseline, textPaint);
+        }
+        if (left != null && left.length() > 0 && !left.equals(key.label) && !left.equals(key.output)
+                && !left.equals(right)) {
+            textPaint.setTextAlign(Paint.Align.LEFT);
+            canvas.drawText(left, rect.left + margin, topBaseline, textPaint);
+        }
+        if (bottom != null && bottom.length() > 0 && !bottom.equals(key.label) && !bottom.equals(key.output)
+                && !bottom.equals(right) && !bottom.equals(left)) {
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            float bottomBaseline = rect.bottom - dp(2) - fm.descent;
+            // Keep bottom hint out of the main label area on small keys.
+            if (bottomBaseline > rect.centerY() + dp(8)) {
+                canvas.drawText(bottom, rect.centerX(), bottomBaseline, textPaint);
+            }
+        }
         textPaint.setTextAlign(Paint.Align.CENTER);
     }
 
@@ -632,9 +660,9 @@ public class KeyboardView extends View {
         canvas.drawRoundRect(b1, dp(1.5f), dp(1.5f), paint);
         canvas.drawRoundRect(b2, dp(1.5f), dp(1.5f), paint);
         float smallSize = Math.max(dp(11), h * 0.29f);
-        drawCenteredText(canvas, "\u3002", b1.left + box * 0.18f, b1.bottom - box * 0.05f,
+        drawCenteredText(canvas, "\u3001", b1.left + box * 0.18f, b1.bottom - box * 0.05f,
                 smallSize, primary);
-        drawCenteredText(canvas, "\u3001", b2.left + box * 0.18f, b2.bottom - box * 0.05f,
+        drawCenteredText(canvas, "\u3002", b2.left + box * 0.18f, b2.bottom - box * 0.05f,
                 smallSize, primary);
         drawCenteredText(canvas, "!", cx + w * 0.28f, midY, bigSize * 0.95f, primary);
         float dotsSize = Math.max(dp(10), h * 0.22f);
@@ -1048,7 +1076,7 @@ public class KeyboardView extends View {
                 listener.onCursorMove(1);
                 break;
             case Key.TYPE_JP_PUNCT:
-                listener.onText("\u3002");
+                listener.onText("\u3001");
                 break;
             default:
                 break;

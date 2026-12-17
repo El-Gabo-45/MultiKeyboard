@@ -55,6 +55,12 @@ public final class KeyboardLayout {
     private static final Map<Character, String[]> EXTRA_LONGPRESS_QWERTY = new HashMap<Character, String[]>();
     private static final Map<Character, String[]> EXTRA_LONGPRESS_AZERTY = new HashMap<Character, String[]>();
     private static final Map<Character, String[]> EXTRA_LONGPRESS_QWERTZ = new HashMap<Character, String[]>();
+    private static final Map<Character, String> LEFT_QWERTY = new HashMap<Character, String>();
+    private static final Map<Character, String> BOTTOM_QWERTY = new HashMap<Character, String>();
+    private static final Map<Character, String> LEFT_AZERTY = new HashMap<Character, String>();
+    private static final Map<Character, String> BOTTOM_AZERTY = new HashMap<Character, String>();
+    private static final Map<Character, String> LEFT_QWERTZ = new HashMap<Character, String>();
+    private static final Map<Character, String> BOTTOM_QWERTZ = new HashMap<Character, String>();
 
     static {
         // QWERTY hints/symbols (also used for Japanese romaji QWERTY raw)
@@ -77,6 +83,34 @@ public final class KeyboardLayout {
         putHintSimple(HINT_CYRILLIC, "йцукенгшщзх", "1234567890-");
         putHintSimple(HINT_CYRILLIC, "фывапролджэ", "@#$%&-+()'");
         putHintSimple(HINT_CYRILLIC, "ячсмитьбю", "*\"':;!?/");
+
+        // Extra corner/bottom hints (useful for normal writing). Keep different from right hint.
+        fillHints(LEFT_QWERTY,   "qwertyuiop", "`~€£¥^{}[]");
+        fillHints(BOTTOM_QWERTY, "qwertyuiop", "\\|=/_<>«»");
+        fillHints(LEFT_QWERTY,   "asdfghjkl",  "~ß°÷×±=§");
+        fillHints(BOTTOM_QWERTY, "asdfghjkl",  "…·\\|/[]—");
+        fillHints(LEFT_QWERTY,   "zxcvbnm",   "|«©»¿¡…");
+        fillHints(BOTTOM_QWERTY, "zxcvbnm",   "~<>'.,;:"); 
+
+        fillHints(LEFT_AZERTY,   "azertyuiop", "`~€£¥^{}[]");
+        fillHints(BOTTOM_AZERTY, "azertyuiop", "\\|=/_<>«»");
+        fillHints(LEFT_AZERTY,   "qsdfghjklm", "~ß°÷×±=§[]");
+        fillHints(BOTTOM_AZERTY, "qsdfghjklm", "…·\\|/—_«»");
+        fillHints(LEFT_AZERTY,   "wxcvbn",     "|«©»¿¡");
+        fillHints(BOTTOM_AZERTY, "wxcvbn",     "~<>'.,");
+
+        fillHints(LEFT_QWERTZ,   "qwertzuiop", "`~€£¥^{}[]");
+        fillHints(BOTTOM_QWERTZ, "qwertzuiop", "\\|=/_<>«»");
+        fillHints(LEFT_QWERTZ,   "asdfghjkl",  "~ß°÷×±=§");
+        fillHints(BOTTOM_QWERTZ, "asdfghjkl",  "…·\\|/[]—");
+        fillHints(LEFT_QWERTZ,   "yxcvbnm",    "|«©»¿¡…");
+        fillHints(BOTTOM_QWERTZ, "yxcvbnm",    "~<>'.,;:");
+    }
+
+    private static void fillHints(Map<Character, String> map, String chars, String values) {
+        for (int i = 0; i < chars.length() && i < values.length(); i++) {
+            map.put(Character.valueOf(chars.charAt(i)), String.valueOf(values.charAt(i)));
+        }
     }
 
     private static void putHint(Map<Character, String> hints, Map<Character, String[]> extras, String... pairs) {
@@ -243,6 +277,7 @@ public final class KeyboardLayout {
             buildNumbers(rows);
             rows.add(bottomRow(true, language, options));
         }
+        applyLetterHintsAndSymbols(rows, language, mode, options);
         if (!options.longPressSymbols && language.layout != Language.LAYOUT_JAPANESE) {
             for (Row row : rows) {
                 for (Key key : row.keys) {
@@ -251,6 +286,91 @@ public final class KeyboardLayout {
             }
         }
         return rows;
+    }
+
+    private static void applyLetterHintsAndSymbols(List<Row> rows, Language language,
+                                                   int mode, Options options) {
+        if (mode != MODE_LETTERS) return;
+        boolean japaneseQwerty = language.layout == Language.LAYOUT_JAPANESE
+                && (options.japaneseQwerty || options.japaneseAlphabet);
+        boolean showHints = japaneseQwerty || !options.numberRow;
+        if (!showHints && !options.longPressSymbols) return;
+
+        Map<Character, String> hints = null;
+        Map<Character, String[]> extras = null;
+        Map<Character, String> leftHints = null;
+        Map<Character, String> bottomHints = null;
+        if (language.layout == Language.LAYOUT_AZERTY) {
+            hints = HINT_AZERTY; extras = EXTRA_LONGPRESS_AZERTY;
+            leftHints = LEFT_AZERTY; bottomHints = BOTTOM_AZERTY;
+        } else if (language.layout == Language.LAYOUT_QWERTZ) {
+            hints = HINT_QWERTZ; extras = EXTRA_LONGPRESS_QWERTZ;
+            leftHints = LEFT_QWERTZ; bottomHints = BOTTOM_QWERTZ;
+        } else if (language.layout == Language.LAYOUT_GREEK) {
+            hints = HINT_GREEK; extras = null;
+        } else if (language.layout == Language.LAYOUT_CYRILLIC) {
+            hints = HINT_CYRILLIC; extras = null;
+        } else if (language.layout == Language.LAYOUT_LATIN
+                || language.layout == Language.LAYOUT_JAPANESE) {
+            // Japanese QWERTY raw uses qwerty physical positions.
+            hints = HINT_QWERTY; extras = EXTRA_LONGPRESS_QWERTY;
+            leftHints = LEFT_QWERTY; bottomHints = BOTTOM_QWERTY;
+        } else {
+            // Hangul/Pinyin/Jyutping: no qwerty number hints.
+            hints = null; extras = null;
+        }
+
+        for (Row row : rows) {
+            for (Key key : row.keys) {
+                if (key == null || key.type != Key.TYPE_CHAR) continue;
+                if (key.flick) continue; // Japanese 12-key flick keys
+                if (key.base == null || key.base.length() != 1) continue;
+                char base = Character.toLowerCase(key.base.charAt(0));
+                String hint = (hints != null) ? hints.get(Character.valueOf(base)) : null;
+                String[] extra = (extras != null) ? extras.get(Character.valueOf(base)) : null;
+                if (extra == null && hint != null) {
+                    extra = new String[]{hint};
+                }
+
+                // Add symbol hint/subLabel when appropriate.
+                if (showHints && hint != null && (key.subLabel == null || key.subLabel.length() == 0)) {
+                    // Don't override alphabet keypad labels.
+                    if (!(key.label != null && key.label.length() > 1)) {
+                        key.subLabel = hint;
+                    }
+                }
+                if (showHints && leftHints != null && key.hintLeft == null) {
+                    String lh = leftHints.get(Character.valueOf(base));
+                    if (lh != null && !lh.equals(hint)) key.hintLeft = lh;
+                }
+                if (showHints && bottomHints != null && key.hintBottom == null) {
+                    String bh = bottomHints.get(Character.valueOf(base));
+                    if (bh != null && !bh.equals(hint)) key.hintBottom = bh;
+                }
+
+                // Complement long-press with symbol (e.g. parentheses) without
+                // removing existing variants.
+                if (options.longPressSymbols && extra != null && extra.length > 0) {
+                    key.longPress = mergeLongPress(key.longPress, extra);
+                }
+            }
+        }
+    }
+
+    private static String[] mergeLongPress(String[] existing, String[] extra) {
+        if (extra == null || extra.length == 0) return existing == null ? new String[0] : existing;
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<String>();
+        // Put symbol extras first so they are easy to discover, but keep them
+        // after the base character is not in list; existing variants follow.
+        for (String s : extra) {
+            if (s != null && s.length() > 0) set.add(s);
+        }
+        if (existing != null) {
+            for (String s : existing) {
+                if (s != null && s.length() > 0) set.add(s);
+            }
+        }
+        return set.toArray(new String[set.size()]);
     }
 
     private static Key letterKey(Language language, char base, boolean shift) {
@@ -455,8 +575,8 @@ public final class KeyboardLayout {
         fourth.add(Key.special(Key.TYPE_LAYOUT_TOGGLE, "\u3042a1", 1f));
         fourth.add(Key.special(Key.TYPE_LANG, "", 1f));
         fourth.add(japaneseFlickKey(flick[9], JP_FLICK_EXTRAS[9]));
-        Key punct = Key.special(Key.TYPE_JP_PUNCT, "\u3002", 1f)
-                .withLongPress("\u3002", "\u3001", "\uff1f", "\uff01", "\u2026",
+        Key punct = Key.special(Key.TYPE_JP_PUNCT, "\u3001", 1f)
+                .withLongPress("\u3001", "\u3002", "\uff1f", "\uff01", "\u2026",
                         "\u30fb", "\u300c", "\u300d", "\uff08", "\uff09",
                         "\u3010", "\u3011", "\u301c", "\uff1a");
         punct.flick = true;

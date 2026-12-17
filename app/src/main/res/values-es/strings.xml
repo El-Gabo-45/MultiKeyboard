@@ -251,4 +251,9 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="subtype_uk">Українська</string>
     <string name="subtype_zh">简体中文</string>
     <string name="subtype_yue">粵語</string>
+    <string name="setup_hint">Activa MultiKeyboard y selecciónalo como tu método de entrada.</string>
+    <string name="setup_steps">Pasos de configuración</string>
+    <string name="enable_keyboard_summary">Abre los ajustes del sistema para activar este teclado.</string>
+    <string name="choose_keyboard_summary">Elige MultiKeyboard como teclado activo.</string>
+    <string name="try_keyboard_summary">Abre un campo de prueba para escribir.</string>
 </resources>
