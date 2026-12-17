@@ -33,6 +33,7 @@ public class Dictionary {
     private final List<Entry> byWord = new ArrayList<Entry>();
     private final List<Entry> byNormalized = new ArrayList<Entry>();
     private final List<Entry> byFrequency = new ArrayList<Entry>();
+    private final SymSpellIndex symSpell = new SymSpellIndex();
     private final String languageCode;
 
     private Dictionary(String languageCode) {
@@ -95,6 +96,8 @@ public class Dictionary {
                 return a.word.length() - b.word.length();
             }
         });
+        // Build correction index off the UI thread (Dictionary.load runs in background).
+        dictionary.ensureDeletes();
         return dictionary;
     }
 
@@ -330,6 +333,17 @@ public class Dictionary {
             }
         }
         return result;
+    }
+
+    private void ensureDeletes() {
+        if (!symSpell.isBuilt()) {
+            symSpell.build(byFrequency, 8000);
+        }
+    }
+
+    public List<String> lookupCorrection(String word, int maxDist, int max) {
+        ensureDeletes();
+        return symSpell.lookup(word, maxDist, max);
     }
 
     private void collect(List<Entry> entries, String prefix, boolean normalized,

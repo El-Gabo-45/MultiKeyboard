@@ -1,0 +1,35 @@
+package com.elgabo45.multikeyboard.input;
+
+import android.text.InputType;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class InputSecurityPolicyTest {
+
+    @Test
+    public void password_disablesSuggestionsAndLearning() {
+        int type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        InputSecurityPolicy p = new InputSecurityPolicy(type);
+        assertTrue(p.password);
+        assertTrue(p.noSuggestions);
+        assertTrue(p.noLearning);
+    }
+
+    @Test
+    public void noSuggestionsFlag_blocksLearningOnly() {
+        int type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        InputSecurityPolicy p = new InputSecurityPolicy(type);
+        assertFalse(p.password);
+        assertFalse(p.noSuggestions); // we keep suggestions for normal text fields
+        assertTrue(p.noLearning);
+    }
+
+    @Test
+    public void normalText_allowsBoth() {
+        int type = InputType.TYPE_CLASS_TEXT;
+        InputSecurityPolicy p = new InputSecurityPolicy(type);
+        assertFalse(p.password);
+        assertFalse(p.noSuggestions);
+        assertFalse(p.noLearning);
+    }
+}

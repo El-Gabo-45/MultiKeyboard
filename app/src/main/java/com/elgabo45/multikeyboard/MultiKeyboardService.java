@@ -71,6 +71,9 @@ public class MultiKeyboardService extends InputMethodService
     private static final int SUGGESTION_MAX = 18;
 
     private SuggestionEngine engine;
+    private dev.dettmer.swipetype.android.SwipeTypeEngine swipeEngine;
+    private boolean swipeEngineReady;
+    private String swipeDictLang;
     private Theme theme;
     private FrameLayout root;
     private LinearLayout column;
@@ -530,21 +533,11 @@ public class MultiKeyboardService extends InputMethodService
         int inputType = attribute == null ? InputType.TYPE_CLASS_TEXT : attribute.inputType;
         int variation = inputType & InputType.TYPE_MASK_VARIATION;
         int typeClass = inputType & InputType.TYPE_MASK_CLASS;
-        password = typeClass == InputType.TYPE_CLASS_TEXT
-                && (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
-                || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD);
-        boolean noSuggestFlag = (inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
-        boolean sensitive = password
-                || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
-                || typeClass == InputType.TYPE_CLASS_NUMBER
-                || typeClass == InputType.TYPE_CLASS_PHONE
-                || typeClass == InputType.TYPE_CLASS_DATETIME;
-        // Keep predictions hidden for passwords/sensitive fields.
-        noSuggestions = password || (typeClass != InputType.TYPE_CLASS_TEXT && sensitive);
-        // Never learn from passwords or fields that opt out of suggestions.
-        noLearning = password || noSuggestFlag || sensitive;
+        com.elgabo45.multikeyboard.input.InputSecurityPolicy sec =
+                new com.elgabo45.multikeyboard.input.InputSecurityPolicy(inputType);
+        password = sec.password;
+        noSuggestions = sec.noSuggestions;
+        noLearning = sec.noLearning;
         mode = (typeClass == InputType.TYPE_CLASS_NUMBER
                 || typeClass == InputType.TYPE_CLASS_PHONE
                 || typeClass == InputType.TYPE_CLASS_DATETIME)
@@ -1128,6 +1121,177 @@ public class MultiKeyboardService extends InputMethodService
     // KeyboardView.Listener
     // ---------------------------------------------------------------------
 
+    private dev.dettmer.swipetype.android.KeyboardLayoutDescriptor swipeLayout;
+
+    private void ensureSwipeEngine() {
+        if (swipeEngine != null) return;
+        try {
+            swipeEngine = new dev.dettmer.swipetype.android.SwipeTypeEngine();
+            final android.os.Handler h = new android.os.Handler(getMainLooper());
+            swipeEngine.init(this, new dev.dettmer.swipetype.android.SwipeTypeAdapter() {
+                @Override
+                public void onInit(dev.dettmer.swipetype.android.SwipeTypeEngine engine) { }
+
+                @Override
+                public dev.dettmer.swipetype.android.KeyboardLayoutDescriptor getKeyboardLayout() {
+                    if (swipeLayout != null) return swipeLayout;
+                    // fallback empty layout
+                    return new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor("en-US",
+                            new java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo>(), 1f, 1f);
+                }
+
+                @Override
+                public void onCandidatesReady(final java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
+                    h.post(new Runnable() {
+                        @Override public void run() { onSwipeCandidates(candidates); }
+                    });
+                }
+
+                @Override
+                public void onError(dev.dettmer.swipetype.android.SwipeTypeError error) {
+                    android.util.Log.w("MultiKeyboard", "SwipeType error: " + (error == null ? "" : String.valueOf(error)));
+                }
+            });
+            swipeEngineReady = true;
+        } catch (Throwable t) {
+            android.util.Log.w("MultiKeyboard", "SwipeType init failed", t);
+            swipeEngine = null;
+            swipeEngineReady = false;
+        }
+    }
+
+    private void ensureSwipeDictionary() {
+        ensureSwipeEngine();
+        if (swipeEngine == null || language == null || keyboardView == null) return;
+        if (language.code.equals(swipeDictLang)) return;
+        try {
+            buildSwipeLayout();
+            String name = "dict/" + language.dictionaryAsset;
+            String glide = name.endsWith(".txt") ? name.substring(0, name.length() - 4) + ".glide" : name + ".glide";
+            java.io.InputStream is = null;
+            try {
+                is = getAssets().open(glide);
+            } catch (Exception ignored) {
+                return; // No .glide dictionary for this language yet.
+            }
+            boolean ok = swipeEngine.loadDictionary(language.code, is);
+            if (ok) swipeDictLang = language.code;
+        } catch (Throwable t) {
+            android.util.Log.w("MultiKeyboard", "SwipeType dict load failed", t);
+        }
+    }
+
+    private void buildSwipeLayout() {
+        if (keyboardView == null || language == null) return;
+        java.util.List<KeyboardView.KeyInfo> keys = keyboardView.getLetterKeyInfos();
+        if (keys.isEmpty()) return;
+        float density = getResources().getDisplayMetrics().density;
+        java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo> infos =
+                new java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo>();
+        float maxX = 0, maxY = 0;
+        for (KeyboardView.KeyInfo k : keys) {
+            float cx = k.cx / density;
+            float cy = k.cy / density;
+            float w = k.w / density;
+            float h2 = k.h / density;
+            int cp = (k.label != null && k.label.length() > 0) ? k.label.codePointAt(0) : -1;
+            infos.add(new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo(k.label, cp, cx, cy, w, h2));
+            if (cx + w / 2f > maxX) maxX = cx + w / 2f;
+            if (cy + h2 / 2f > maxY) maxY = cy + h2 / 2f;
+        }
+        swipeLayout = new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor(language.code, infos, Math.max(1f, maxX), Math.max(1f, maxY));
+    }
+
+    private void onSwipeCandidates(java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
+        if (candidates == null || candidates.isEmpty() || noSuggestions || password) return;
+        dev.dettmer.swipetype.android.SwipeTypeCandidate best = candidates.get(0);
+        if (best == null || best.word == null || best.word.trim().length() == 0) return;
+        String word = best.word.trim();
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        ic.beginBatchEdit();
+        try {
+            commitCurrentWord(false);
+            ic.commitText(word + " ", 1);
+            if (!noLearning) {
+                engine.learn(language, word);
+            }
+            recordCommittedWord(word);
+            resetComposing();
+            suggestionsAreNextWord = false;
+            if (suggestionBar != null) suggestionBar.setSuggestions(null);
+            lastWasSpace = true;
+            lastSpaceTap = android.os.SystemClock.uptimeMillis();
+            if (!capsLock) {
+                shift = shouldAutoShift();
+                applyKeyboardState(false);
+            }
+        } finally {
+            ic.endBatchEdit();
+        }
+    }
+
+    @Override
+    public void onSwipe(java.util.List<float[]> path) {
+        if (path == null || path.size() < 4 || keyboardView == null || language == null) return;
+        if (noSuggestions || password) return;
+        if (Language.JA.equals(language.code) || Language.isPhonetic(language.code)) return;
+        try {
+            ensureSwipeDictionary();
+            if (swipeEngine == null || swipeEngineReady == false) {
+                onSwipeFallback(path);
+                return;
+            }
+            buildSwipeLayout();
+            float density = getResources().getDisplayMetrics().density;
+            java.util.ArrayList<dev.dettmer.swipetype.android.GesturePoint> pts =
+                    new java.util.ArrayList<dev.dettmer.swipetype.android.GesturePoint>();
+            long t0 = android.os.SystemClock.uptimeMillis();
+            for (int i = 0; i < path.size(); i++) {
+                float[] p = path.get(i);
+                pts.add(new dev.dettmer.swipetype.android.GesturePoint(p[0] / density, p[1] / density, t0 + i * 10L));
+            }
+            swipeEngine.processGesture(pts);
+        } catch (Throwable t) {
+            android.util.Log.w("MultiKeyboard", "SwipeType failed, using fallback", t);
+            onSwipeFallback(path);
+        }
+    }
+
+    private void onSwipeFallback(java.util.List<float[]> path) {
+        try {
+            if (keyboardView == null || language == null) return;
+            java.util.List<KeyboardView.KeyInfo> keys = keyboardView.getLetterKeyInfos();
+            java.util.ArrayList<com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect> rects = new java.util.ArrayList<com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect>();
+            for (KeyboardView.KeyInfo k : keys) {
+                if (k.label != null && k.label.length() > 0) rects.add(new com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect(k.label.charAt(0), k.cx, k.cy, k.w, k.h));
+            }
+            com.elgabo45.multikeyboard.swipe.SwipeTyper typer = new com.elgabo45.multikeyboard.swipe.SwipeTyper();
+            String seq = typer.pathToLetterSequence(path, rects);
+            if (seq == null || seq.length() < 2) return;
+            java.util.List<String> candidates = engine.getSuggestions(language, String.valueOf(seq.charAt(0)), 400);
+            if (seq.length() >= 2) {
+                java.util.List<String> more = engine.getSuggestions(language, seq.substring(0, Math.min(2, seq.length())), 400);
+                for (String m : more) { if (!candidates.contains(m)) candidates.add(m); }
+            }
+            java.util.List<String> out = typer.suggest(path, rects, candidates, 1);
+            if (out.isEmpty()) return;
+            String word = out.get(0);
+            InputConnection ic = getCurrentInputConnection();
+            if (ic == null) return;
+            ic.beginBatchEdit();
+            try {
+                commitCurrentWord(false);
+                ic.commitText(word + " ", 1);
+                if (!noLearning) { engine.learn(language, word); }
+                recordCommittedWord(word);
+                resetComposing();
+                if (suggestionBar != null) suggestionBar.setSuggestions(null);
+                lastWasSpace = true;
+            } finally { ic.endBatchEdit(); }
+        } catch (Throwable ignored) { }
+    }
+
     @Override
     public void onText(String text) {
         lastWasSpace = false;
@@ -1612,7 +1776,7 @@ public class MultiKeyboardService extends InputMethodService
                 || isPhonetic() || currentWord.length() < 2) {
             return;
         }
-        if (Prefs.isSpellCheckEnabled(this) && engine.isKnownWord(language, currentWord)) {
+        if (Prefs.isSpellCheckEnabled(this) && engine.isDictionaryLoaded(language) && engine.isKnownWord(language, currentWord)) {
             return;
         }
         String correction = engine.getCorrection(language, currentWord, null);

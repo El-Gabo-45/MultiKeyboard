@@ -62,6 +62,9 @@ public class KeyboardView extends View {
         void onClipboard();
 
         void onUndo();
+
+        default void onSwipe(java.util.List<float[]> path) {
+        }
     }
 
     private static class KeyRect {
@@ -111,6 +114,9 @@ public class KeyboardView extends View {
     private boolean flickActive;
     private int flickDirection;
     private int flickIndex = -1;
+    private boolean swipeMode;
+    private final java.util.ArrayList<float[]> swipePath = new java.util.ArrayList<float[]>();
+    private int swipeLastKeyIndex = -1;
 
     private KeyRect pressedKey;
     private float downX;
@@ -309,6 +315,27 @@ public class KeyboardView extends View {
         for (KeyRect keyRect : keyRects) {
             drawKey(canvas, keyRect);
         }
+        drawSwipeTrail(canvas);
+    }
+
+    private void drawSwipeTrail(Canvas canvas) {
+        if (!swipeMode || swipePath.size() < 2) return;
+        int color = theme != null ? theme.accent : 0xFF4A90E2;
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(dp(6));
+        paint.setColor((color & 0x00FFFFFF) | 0x99000000);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        for (int i = 1; i < swipePath.size(); i++) {
+            float[] a = swipePath.get(i - 1);
+            float[] b = swipePath.get(i);
+            canvas.drawLine(a[0], a[1], b[0], b[1], paint);
+        }
+        float[] last = swipePath.get(swipePath.size() - 1);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor((color & 0x00FFFFFF) | 0xCC000000);
+        canvas.drawCircle(last[0], last[1], dp(6), paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
     private void drawKey(Canvas canvas, KeyRect keyRect) {
@@ -783,6 +810,26 @@ public class KeyboardView extends View {
         canvas.drawText(text, cx, baseline, textPaint);
     }
 
+    public static class KeyInfo {
+        public final String label;
+        public final float cx, cy, w, h; // px
+        public KeyInfo(String label, float cx, float cy, float w, float h) {
+            this.label = label; this.cx = cx; this.cy = cy; this.w = w; this.h = h;
+        }
+    }
+
+    public java.util.List<KeyInfo> getLetterKeyInfos() {
+        java.util.ArrayList<KeyInfo> out = new java.util.ArrayList<KeyInfo>();
+        for (KeyRect kr : keyRects) {
+            if (kr == null || kr.key == null || kr.key.type != Key.TYPE_CHAR) continue;
+            String label = kr.key.displayLabel();
+            if (label == null || label.length() != 1 || !Character.isLetter(label.charAt(0))) continue;
+            RectF r = kr.rect;
+            out.add(new KeyInfo(label.toLowerCase(java.util.Locale.ROOT), r.centerX(), r.centerY(), r.width(), r.height()));
+        }
+        return out;
+    }
+
     private boolean needsBopomofoFont(String text) {
         if (text == null) return false;
         for (int i = 0; i < text.length(); i++) {
@@ -844,9 +891,16 @@ public class KeyboardView extends View {
         cancelPress(false);
         downX = x;
         downY = y;
+        swipeMode = false;
+        swipePath.clear();
+        swipeLastKeyIndex = -1;
         pressedKey = findKey(downX, downY);
         if (pressedKey == null) {
             return;
+        }
+        if (isSwipeEligible(pressedKey)) {
+            swipePath.add(new float[] { downX, downY });
+            swipeLastKeyIndex = keyIndexFor(pressedKey);
         }
         longPressTriggered = false;
         alternativeMode = false;
@@ -954,6 +1008,29 @@ public class KeyboardView extends View {
                 return;
             }
         }
+        // Swipe typing: collect path when sliding across letter keys.
+        if (!alternativeMode && !cursorDrag && !flickActive && isSwipeEligible(pressedKey)) {
+            float moveDist = dx * dx + dy * dy;
+            KeyRect current = findKey(x, y);
+            if (swipeMode) {
+                swipePath.add(new float[] { x, y });
+                if (isSwipeEligible(current)) {
+                    int idx = keyIndexFor(current);
+                    if (idx != swipeLastKeyIndex) swipeLastKeyIndex = idx;
+                }
+                invalidate();
+                return;
+            } else if (moveDist > dp(20) * dp(20) && current != null && current != pressedKey && isSwipeEligible(current)) {
+                swipeMode = true;
+                handler.removeCallbacks(longPressRunnable);
+                longPressTriggered = true; // prevent normal key commit
+                hideOverlay();
+                swipePath.add(new float[] { x, y });
+                swipeLastKeyIndex = keyIndexFor(current);
+                invalidate();
+                return;
+            }
+        }
         if (dx * dx + dy * dy > dp(34) * dp(34)
                 && !pressedKey.rect.contains(x, y)) {
             cancelPress();
@@ -1003,12 +1080,26 @@ public class KeyboardView extends View {
             invalidate();
             return;
         }
+        if (swipeMode && swipePath.size() >= 4) {
+            java.util.ArrayList<float[]> path = new java.util.ArrayList<float[]>(swipePath);
+            swipeMode = false;
+            swipePath.clear();
+            hideOverlay();
+            pressedKey = null;
+            invalidate();
+            if (listener != null) {
+                listener.onSwipe(path);
+            }
+            return;
+        }
         // Small slides are allowed; handleMove() already cancels the large ones.
         if (!longPressTriggered) {
             performKey(pressedKey.key);
         }
         hideOverlay();
         pressedKey = null;
+        swipeMode = false;
+        swipePath.clear();
         invalidate();
     }
 
@@ -1133,6 +1224,23 @@ public class KeyboardView extends View {
             default:
                 break;
         }
+    }
+
+    private boolean isSwipeEligible(KeyRect kr) {
+        if (kr == null || kr.key == null) return false;
+        if (japaneseAlphabet || mode != KeyboardLayout.MODE_LETTERS) return false;
+        if (kr.key.type != Key.TYPE_CHAR) return false;
+        String label = kr.key.displayLabel();
+        if (label == null || label.length() != 1) return false;
+        char c = label.charAt(0);
+        return Character.isLetter(c);
+    }
+
+    private int keyIndexFor(KeyRect target) {
+        for (int i = 0; i < keyRects.size(); i++) {
+            if (keyRects.get(i) == target) return i;
+        }
+        return -1;
     }
 
     private KeyRect findKey(float x, float y) {
