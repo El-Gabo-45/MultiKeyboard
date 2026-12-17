@@ -108,6 +108,11 @@ public class MultiKeyboardService extends InputMethodService
     private boolean cycleDisabled;
     private final HangulComposer composer = new HangulComposer();
 
+    private static final int JP_MODE_KANA = 0;
+    private static final int JP_MODE_ALPHABET = 1;
+    private static final int JP_MODE_NUMBER = 2;
+
+    private int japaneseMode = JP_MODE_KANA;
     private long lastShiftTap;
     private long lastSpaceTap;
     private boolean lastWasSpace;
@@ -461,6 +466,7 @@ public class MultiKeyboardService extends InputMethodService
         koreanWord = "";
         japaneseKana = "";
         romajiRaw = "";
+        japaneseMode = JP_MODE_KANA;
         phoneticBuffer = "";
         clipboardSuggestionActive = false;
         previousWord = "";
@@ -654,9 +660,15 @@ public class MultiKeyboardService extends InputMethodService
             shift = shouldAutoShift();
         }
         boolean effectiveShift = shift || capsLock;
+        boolean jp = isJapanese();
+        boolean jpQwerty = jp && japaneseMode == JP_MODE_KANA && Prefs.isJapaneseQwerty(this);
+        boolean jpNumber = jp && japaneseMode == JP_MODE_NUMBER;
+        boolean jpAlphabet = jp && japaneseMode == JP_MODE_ALPHABET
+                && Prefs.getJapaneseQwertyAlphabet(this);
+        boolean jpAlphabetKeypad = jp && japaneseMode == JP_MODE_ALPHABET
+                && !Prefs.getJapaneseQwertyAlphabet(this);
         keyboardView.setKeyboard(language, mode, effectiveShift, capsLock,
-                useNumberRow(), isJapanese() && Prefs.isJapaneseQwerty(this),
-                isJapanese() && Prefs.isJapaneseNumber(this));
+                useNumberRow(), jpQwerty, jpNumber, jpAlphabet, jpAlphabetKeypad);
         keyboardView.setEnterLabel(enterLabel);
         keyboardView.invalidate();
     }
@@ -761,7 +773,20 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private boolean jpQwerty() {
-        return isJapanese() && Prefs.isJapaneseQwerty(this);
+        return isJapanese() && japaneseMode == JP_MODE_KANA
+                && Prefs.isJapaneseQwerty(this);
+    }
+
+    private boolean jpKanaMode() {
+        return isJapanese() && japaneseMode == JP_MODE_KANA;
+    }
+
+    private boolean jpAlphabetMode() {
+        return isJapanese() && japaneseMode == JP_MODE_ALPHABET;
+    }
+
+    private boolean jpNumberMode() {
+        return isJapanese() && japaneseMode == JP_MODE_NUMBER;
     }
 
     private boolean isJapaneseComposing() {
@@ -880,7 +905,7 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private String japaneseDisplay() {
-        if (!isJapanese()) {
+        if (!jpKanaMode()) {
             return "";
         }
         String mode = Prefs.getJapaneseKanaMode(this);
@@ -893,7 +918,7 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private String japaneseRawText() {
-        if (!isJapanese()) {
+        if (!jpKanaMode()) {
             return "";
         }
         String mode = Prefs.getJapaneseKanaMode(this);
@@ -905,7 +930,7 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private String japaneseReadingForSuggestions() {
-        if (!isJapanese()) {
+        if (!jpKanaMode()) {
             return "";
         }
         if (jpQwerty()) {
@@ -1047,6 +1072,15 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         pushUndoSnapshot();
+        if (isJapanese() && jpAlphabetMode()) {
+            commitJapaneseRaw();
+            InputConnection alphaIc = getCurrentInputConnection();
+            if (alphaIc != null) {
+                alphaIc.commitText(text, 1);
+            }
+            updateSuggestions();
+            return;
+        }
         if (isJapanese()) {
             if (text.length() == 1 && JapaneseInput.containsKana(text)) {
                 if (jpQwerty() && JapaneseRomaji.isRomajiLetter(text.charAt(0))) {
@@ -1197,17 +1231,28 @@ public class MultiKeyboardService extends InputMethodService
         }
         commitCurrentWord(false);
         resetJapaneseState();
-        String layout = Prefs.getJapaneseLayout(this);
-        String next;
         boolean triState = Prefs.getJapaneseTriState(this);
-        if (Prefs.JP_LAYOUT_12KEY.equals(layout)) {
-            next = Prefs.JP_LAYOUT_QWERTY;
-        } else if (Prefs.JP_LAYOUT_QWERTY.equals(layout)) {
-            next = triState ? Prefs.JP_LAYOUT_NUMBER : Prefs.JP_LAYOUT_12KEY;
+        if (Prefs.isJapaneseQwerty(this)) {
+            // The romaji QWERTY main layout must still return to the 12-key
+            // layout via this toggle (passing through digits when tri-state
+            // is enabled).
+            if (triState && japaneseMode == JP_MODE_KANA) {
+                japaneseMode = JP_MODE_NUMBER;
+            } else {
+                Prefs.setJapaneseLayout(this, Prefs.JP_LAYOUT_12KEY);
+                japaneseMode = JP_MODE_KANA;
+            }
         } else {
-            next = Prefs.JP_LAYOUT_12KEY;
+            // 12-key: Hiragana -> Alphabet (raw Latin, never romaji
+            // conversion) -> Digit (tri-state) -> Hiragana.
+            if (japaneseMode == JP_MODE_KANA) {
+                japaneseMode = JP_MODE_ALPHABET;
+            } else if (japaneseMode == JP_MODE_ALPHABET) {
+                japaneseMode = triState ? JP_MODE_NUMBER : JP_MODE_KANA;
+            } else {
+                japaneseMode = JP_MODE_KANA;
+            }
         }
-        Prefs.setJapaneseLayout(this, next);
         applyKeyboardState(false);
         updateSuggestions();
     }
@@ -1404,6 +1449,10 @@ public class MultiKeyboardService extends InputMethodService
         if (isJapanese()) {
             if (isJapaneseComposing()) {
                 commitJapaneseConverted();
+            } else if (jpAlphabetMode()) {
+                ic.commitText(" ", 1);
+                lastWasSpace = true;
+                lastSpaceTap = now;
             } else {
                 String space = Prefs.getJapaneseHalfWidthSpace(this) ? " " : "\u3000";
                 ic.commitText(space, 1);
@@ -2052,7 +2101,7 @@ public class MultiKeyboardService extends InputMethodService
             }
             return;
         }
-        if (isJapanese()) {
+        if (isJapanese() && jpKanaMode()) {
             String reading = japaneseReadingForSuggestions();
             if (reading.length() == 0 || !JapaneseInput.containsKana(reading)) {
                 japaneseCandidates.clear();
@@ -2222,6 +2271,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         commitCurrentWord(false);
         resetJapaneseState();
+        japaneseMode = JP_MODE_KANA;
         phoneticBuffer = "";
         language = newLanguage;
         Prefs.setLastLanguage(this, language.code);

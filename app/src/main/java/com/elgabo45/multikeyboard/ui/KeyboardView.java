@@ -92,6 +92,8 @@ public class KeyboardView extends View {
     private boolean numberRow;
     private boolean japaneseQwerty;
     private boolean japaneseNumber;
+    private boolean japaneseAlphabet;
+    private boolean japaneseAlphabetKeypad;
     private boolean hasUndo;
     private String enterLabel = "";
     private List<KeyboardLayout.Row> rows = new ArrayList<KeyboardLayout.Row>();
@@ -171,7 +173,8 @@ public class KeyboardView extends View {
     }
 
     public void setKeyboard(Language language, int mode, boolean shift, boolean capsLock,
-                            boolean numberRow, boolean japaneseQwerty, boolean japaneseNumber) {
+                            boolean numberRow, boolean japaneseQwerty, boolean japaneseNumber,
+                            boolean japaneseAlphabet, boolean japaneseAlphabetKeypad) {
         this.language = language;
         this.mode = mode;
         this.shift = shift;
@@ -179,6 +182,8 @@ public class KeyboardView extends View {
         this.numberRow = numberRow;
         this.japaneseQwerty = japaneseQwerty;
         this.japaneseNumber = japaneseNumber;
+        this.japaneseAlphabet = japaneseAlphabet;
+        this.japaneseAlphabetKeypad = japaneseAlphabetKeypad;
         keyRadius = Prefs.getKeyRadius(getContext());
         keyTextSize = Prefs.getKeyTextSize(getContext());
         longPressMs = Prefs.getLongPressMs(getContext());
@@ -197,6 +202,8 @@ public class KeyboardView extends View {
         options.numberRow = numberRow;
         options.japaneseQwerty = japaneseQwerty;
         options.japaneseNumber = japaneseNumber;
+        options.japaneseAlphabet = japaneseAlphabet;
+        options.japaneseAlphabetKeypad = japaneseAlphabetKeypad;
         options.spaceLabel = spaceLabel;
         options.emojiKey = Prefs.isEmojiKeyEnabled(getContext());
         options.languageKey = Prefs.isLanguageSwitchKeyEnabled(getContext());
@@ -227,7 +234,8 @@ public class KeyboardView extends View {
 
     private boolean japanese12Key() {
         return language != null && language.layout == Language.LAYOUT_JAPANESE
-                && !japaneseQwerty && !japaneseNumber
+                && !japaneseQwerty && !japaneseNumber && !japaneseAlphabet
+                && !japaneseAlphabetKeypad
                 && mode == KeyboardLayout.MODE_LETTERS;
     }
 
@@ -389,7 +397,12 @@ public class KeyboardView extends View {
             return;
         }
         if (key.type == Key.TYPE_EMOJI) {
-            IconDrawer.draw(canvas, Key.TYPE_EMOJI, cx, cy, iconSize, paint, textColor, false);
+            if (japanese12Key()) {
+                drawJapaneseSymbolsContent(canvas, rect, textColor);
+            } else {
+                IconDrawer.draw(canvas, Key.TYPE_EMOJI, cx, cy, iconSize, paint, textColor,
+                        false);
+            }
             return;
         }
         if (key.type == Key.TYPE_CLIPBOARD) {
@@ -623,8 +636,10 @@ public class KeyboardView extends View {
         float h = rect.height();
         float activeSize = Math.min(h * 0.44f, dp(33));
         float inactiveSize = activeSize * 0.76f;
-        // Highlight the active layout: あ = 12-key, a = QWERTY, 1 = number pad.
-        int active = japaneseNumber ? 2 : (japaneseQwerty ? 1 : 0);
+        // Highlight the active input mode: あ = hiragana/kana, a = Latin
+        // alphabet mode, 1 = number pad. The QWERTY romaji layout is still
+        // hiragana input, so it highlights あ until the user toggles to a.
+        int active = japaneseNumber ? 2 : (japaneseAlphabet ? 1 : 0);
         String[] labels = {"\u3042", "a", "1"};
         float gap = Math.max(dp(1), rect.width() * 0.025f);
         float[] widths = new float[labels.length];

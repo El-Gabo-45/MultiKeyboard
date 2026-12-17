@@ -40,6 +40,7 @@ public final class Prefs {
     public static final String KEY_JP_KANA = "jp_kana";
     public static final String KEY_JP_KANA_HINTS = "jp_kana_hints";
     public static final String KEY_JP_TRI_STATE = "jp_tri_state";
+    public static final String KEY_JP_QWERTY_ALPHABET = "jp_qwerty_alphabet";
     public static final String KEY_JP_HALF_SPACE = "jp_half_width_space";
     public static final String KEY_JP_FLICK_SENSITIVITY = "jp_flick_sensitivity";
     public static final String KEY_NEXT_WORD = "next_word_prediction";
@@ -323,27 +324,33 @@ public final class Prefs {
         return JP_LAYOUT_QWERTY.equals(getJapaneseLayout(context));
     }
 
-    public static boolean isJapaneseNumber(Context context) {
-        return JP_LAYOUT_NUMBER.equals(getJapaneseLayout(context));
-    }
-
     public static void setJapaneseQwerty(Context context, boolean qwerty) {
         setJapaneseLayout(context, qwerty ? JP_LAYOUT_QWERTY : JP_LAYOUT_12KEY);
     }
 
     public static String getJapaneseLayout(Context context) {
         String layout = sp(context).getString(KEY_JP_LAYOUT, JP_LAYOUT_12KEY);
-        if (JP_LAYOUT_QWERTY.equals(layout) || JP_LAYOUT_NUMBER.equals(layout)) {
-            return layout;
+        if (JP_LAYOUT_QWERTY.equals(layout)) {
+            return JP_LAYOUT_QWERTY;
         }
+        // Older builds stored "number" as a main layout; the digit keypad is
+        // now a tri-state mode instead of a separate main layout.
         return JP_LAYOUT_12KEY;
     }
 
     public static void setJapaneseLayout(Context context, String layout) {
-        if (!JP_LAYOUT_QWERTY.equals(layout) && !JP_LAYOUT_NUMBER.equals(layout)) {
+        if (!JP_LAYOUT_QWERTY.equals(layout)) {
             layout = JP_LAYOUT_12KEY;
         }
         sp(context).edit().putString(KEY_JP_LAYOUT, layout).apply();
+    }
+
+    public static boolean getJapaneseQwertyAlphabet(Context context) {
+        return sp(context).getBoolean(KEY_JP_QWERTY_ALPHABET, true);
+    }
+
+    public static void setJapaneseQwertyAlphabet(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_JP_QWERTY_ALPHABET, value).apply();
     }
 
     public static boolean getJapaneseTriState(Context context) {

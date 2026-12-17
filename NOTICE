@@ -50,7 +50,11 @@ the Electronic Dictionary Research and Development Group (EDRDG).
 The derived Japanese asset in app/src/main/assets/dict/ja.txt is distributed
 under the same CC BY-SA 4.0 licence, as required by its ShareAlike condition.
 Reading frequency weights are additionally informed by the Japanese list from
-FrequencyWords (MIT, credited above).
+FrequencyWords (MIT, credited above) and wordfreq by Robyn Speer
+(https://github.com/rspeer/wordfreq, Apache-2.0), which aggregates open
+corpora including Wikipedia (CC BY-SA), ParaCrawl, the Leeds Internet Corpus,
+OPUS OpenSubtitles and SUBTLEX wordlists. Common verb and adjective inflections
+in the Japanese asset are generated from JMdict entries.
 
 Chinese and Cantonese dictionary data
 -------------------------------------

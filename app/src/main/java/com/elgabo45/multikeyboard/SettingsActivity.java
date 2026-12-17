@@ -109,17 +109,20 @@ public class SettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         buildHeader(content);
+        // Gboard-like settings order: General (setup/languages/appearance),
+        // Preferences (keys/toolbar/touch), Text correction, Emoji,
+        // Clipboard, language-specific options, Dictionaries, Privacy, About.
         buildSetupCard(content);
-        buildKeysCard(content);
-        buildToolbarCard(content);
         buildLanguagesCard(content);
         buildAppearanceCard(content);
+        buildKeysCard(content);
+        buildToolbarCard(content);
         buildTouchCard(content);
         buildCorrectionsCard(content);
         buildEmojiCard(content);
         buildClipboardCard(content);
-        buildChineseCard(content);
         buildJapaneseCard(content);
+        buildChineseCard(content);
         buildDictionaryCard(content);
         buildPrivacyCard(content);
         buildAboutCard(content);
@@ -413,6 +416,17 @@ public class SettingsActivity extends Activity {
                         Prefs.setNumberRowPasswords(SettingsActivity.this, isChecked);
                     }
                 });
+        addOptionChips(card, getString(R.string.one_handed_label),
+                new int[]{R.string.one_handed_off, R.string.one_handed_left,
+                        R.string.one_handed_right},
+                new String[]{Prefs.ONE_HANDED_OFF, Prefs.ONE_HANDED_LEFT,
+                        Prefs.ONE_HANDED_RIGHT},
+                Prefs.getOneHanded(this), new StringSetter() {
+                    @Override
+                    public void set(String value) {
+                        Prefs.setOneHanded(SettingsActivity.this, value);
+                    }
+                });
         addCheckBox(card, R.string.emoji_key, Prefs.isEmojiKeyEnabled(this),
                 new BoolSetter() {
                     @Override
@@ -439,17 +453,6 @@ public class SettingsActivity extends Activity {
                     @Override
                     public void set(boolean isChecked) {
                         Prefs.setPeriodKeyEnabled(SettingsActivity.this, isChecked);
-                    }
-                });
-        addOptionChips(card, getString(R.string.one_handed_label),
-                new int[]{R.string.one_handed_off, R.string.one_handed_left,
-                        R.string.one_handed_right},
-                new String[]{Prefs.ONE_HANDED_OFF, Prefs.ONE_HANDED_LEFT,
-                        Prefs.ONE_HANDED_RIGHT},
-                Prefs.getOneHanded(this), new StringSetter() {
-                    @Override
-                    public void set(String value) {
-                        Prefs.setOneHanded(SettingsActivity.this, value);
                     }
                 });
     }
@@ -574,6 +577,13 @@ public class SettingsActivity extends Activity {
 
     private void buildTouchCard(LinearLayout parent) {
         LinearLayout card = addCardSection(parent, getString(R.string.touch_title));
+        addCheckBox(card, R.string.popup_keys, Prefs.getPopup(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setPopup(SettingsActivity.this, isChecked);
+                    }
+                });
         addCheckBox(card, R.string.sound, Prefs.getSound(this),
                 new BoolSetter() {
                     @Override
@@ -595,20 +605,6 @@ public class SettingsActivity extends Activity {
                         Prefs.setVibrateMs(SettingsActivity.this, value);
                     }
                 });
-        addSlider(card, getString(R.string.long_press_delay_label), " ms", 200, 900,
-                Prefs.getLongPressMs(this), dp(4), new IntSetter() {
-                    @Override
-                    public void set(int value) {
-                        Prefs.setLongPressMs(SettingsActivity.this, value);
-                    }
-                });
-        addCheckBox(card, R.string.popup_keys, Prefs.getPopup(this),
-                new BoolSetter() {
-                    @Override
-                    public void set(boolean isChecked) {
-                        Prefs.setPopup(SettingsActivity.this, isChecked);
-                    }
-                });
         addCheckBox(card, R.string.long_press_symbols, Prefs.isLongPressSymbolsEnabled(this),
                 new BoolSetter() {
                     @Override
@@ -616,10 +612,31 @@ public class SettingsActivity extends Activity {
                         Prefs.setLongPressSymbolsEnabled(SettingsActivity.this, isChecked);
                     }
                 });
+        addSlider(card, getString(R.string.long_press_delay_label), " ms", 200, 900,
+                Prefs.getLongPressMs(this), dp(4), new IntSetter() {
+                    @Override
+                    public void set(int value) {
+                        Prefs.setLongPressMs(SettingsActivity.this, value);
+                    }
+                });
     }
 
     private void buildCorrectionsCard(LinearLayout parent) {
         LinearLayout card = addCardSection(parent, getString(R.string.corrections_title));
+        addCheckBox(card, R.string.suggestions, Prefs.getSuggestions(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setSuggestions(SettingsActivity.this, isChecked);
+                    }
+                });
+        addCheckBox(card, R.string.auto_correct, Prefs.isAutoCorrectEnabled(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setAutoCorrectEnabled(SettingsActivity.this, isChecked);
+                    }
+                });
         addCheckBox(card, R.string.auto_caps, Prefs.getAutoCaps(this),
                 new BoolSetter() {
                     @Override
@@ -634,32 +651,11 @@ public class SettingsActivity extends Activity {
                         Prefs.setDoubleSpace(SettingsActivity.this, isChecked);
                     }
                 });
-        addCheckBox(card, R.string.auto_space_punctuation, Prefs.isAutoSpaceAfterPunctuation(this),
-                new BoolSetter() {
-                    @Override
-                    public void set(boolean isChecked) {
-                        Prefs.setAutoSpaceAfterPunctuation(SettingsActivity.this, isChecked);
-                    }
-                });
-        addCheckBox(card, R.string.suggestions, Prefs.getSuggestions(this),
-                new BoolSetter() {
-                    @Override
-                    public void set(boolean isChecked) {
-                        Prefs.setSuggestions(SettingsActivity.this, isChecked);
-                    }
-                });
         addCheckBox(card, R.string.next_word, Prefs.isNextWordEnabled(this),
                 new BoolSetter() {
                     @Override
                     public void set(boolean isChecked) {
                         Prefs.setNextWordEnabled(SettingsActivity.this, isChecked);
-                    }
-                });
-        addCheckBox(card, R.string.auto_correct, Prefs.isAutoCorrectEnabled(this),
-                new BoolSetter() {
-                    @Override
-                    public void set(boolean isChecked) {
-                        Prefs.setAutoCorrectEnabled(SettingsActivity.this, isChecked);
                     }
                 });
         addCheckBox(card, R.string.spell_check, Prefs.isSpellCheckEnabled(this),
@@ -683,6 +679,13 @@ public class SettingsActivity extends Activity {
                         Prefs.setLearning(SettingsActivity.this, isChecked);
                     }
                 });
+        addCheckBox(card, R.string.auto_space_punctuation, Prefs.isAutoSpaceAfterPunctuation(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setAutoSpaceAfterPunctuation(SettingsActivity.this, isChecked);
+                    }
+                });
         addCheckBox(card, R.string.space_cursor, Prefs.isSpaceCursorEnabled(this),
                 new BoolSetter() {
                     @Override
@@ -694,13 +697,6 @@ public class SettingsActivity extends Activity {
 
     private void buildEmojiCard(LinearLayout parent) {
         LinearLayout card = addCardSection(parent, getString(R.string.emoji_section_title));
-        addSlider(card, getString(R.string.emoji_size_label), " sp", 16, 36,
-                Prefs.getEmojiSize(this), 0, new IntSetter() {
-                    @Override
-                    public void set(int value) {
-                        Prefs.setEmojiSize(SettingsActivity.this, value);
-                    }
-                });
         addCheckBox(card, R.string.emoji_suggestions, Prefs.isEmojiSuggestionsEnabled(this),
                 new BoolSetter() {
                     @Override
@@ -731,6 +727,13 @@ public class SettingsActivity extends Activity {
                                 R.string.emoji_recents_cleared, Toast.LENGTH_SHORT).show();
                     }
                 }));
+        addSlider(card, getString(R.string.emoji_size_label), " sp", 16, 36,
+                Prefs.getEmojiSize(this), dp(14), new IntSetter() {
+                    @Override
+                    public void set(int value) {
+                        Prefs.setEmojiSize(SettingsActivity.this, value);
+                    }
+                });
     }
 
     private void buildClipboardCard(LinearLayout parent) {
@@ -818,14 +821,19 @@ public class SettingsActivity extends Activity {
         card.addView(hint);
 
         addOptionChips(card, getString(R.string.jp_layout_label),
-                new int[]{R.string.jp_layout_12key, R.string.jp_layout_qwerty,
-                        R.string.jp_layout_number},
-                new String[]{Prefs.JP_LAYOUT_12KEY, Prefs.JP_LAYOUT_QWERTY,
-                        Prefs.JP_LAYOUT_NUMBER},
+                new int[]{R.string.jp_layout_12key, R.string.jp_layout_qwerty},
+                new String[]{Prefs.JP_LAYOUT_12KEY, Prefs.JP_LAYOUT_QWERTY},
                 Prefs.getJapaneseLayout(this), new StringSetter() {
                     @Override
                     public void set(String value) {
                         Prefs.setJapaneseLayout(SettingsActivity.this, value);
+                    }
+                });
+        addCheckBox(card, R.string.jp_qwerty_alphabet, Prefs.getJapaneseQwertyAlphabet(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setJapaneseQwertyAlphabet(SettingsActivity.this, isChecked);
                     }
                 });
         addOptionChips(card, getString(R.string.jp_kana_label),
@@ -1235,7 +1243,7 @@ public class SettingsActivity extends Activity {
         int learned = userDictionary.count(language.code);
         int bundled;
         if (Language.JA.equals(language.code)) {
-            bundled = 18282;
+            bundled = 154845;
         } else if (Language.ZH.equals(language.code)) {
             bundled = 132962;
         } else if (Language.YUE.equals(language.code)) {

@@ -27,8 +27,10 @@
     <string name="jp_layout_number">Number pad</string>
     <string name="jp_tri_state">Tri-state keyboard</string>
     <string name="jp_half_width_space">Use half-width space</string>
+    <string name="jp_qwerty_alphabet">QWERTY for alphabet</string>
+    <string name="jp_qwerty_alphabet_hint">Use QWERTY for the Alphabet input mode.</string>
     <string name="jp_flick_sensitivity_label">Flick sensitivity</string>
-    <string name="japanese_hint">Gboard-style Japanese input built on the original OpenWnn kana tables: 12-key flick layout, romaji QWERTY and number pad. The あa1 key cycles layouts, 変換/space converts kana to kanji using the bundled JMdict dictionary.</string>
+    <string name="japanese_hint">Gboard-style Japanese input built on the original OpenWnn kana tables. The main layout is either the 12-key flick keyboard or the romaji QWERTY keyboard (letters convert to kana and kanji candidates). The あa1 key cycles Hiragana, Alphabet (raw Latin for Latin-script languages) and Digit when tri-state is on. Space converts kana/kanji using the bundled JMdict dictionary.</string>
     <string name="japanese_title">JAPANESE (OPENWNN)</string>
     <string name="space_cursor">Move cursor by sliding space bar</string>
     <string name="auto_correct">Auto-correct on space</string>

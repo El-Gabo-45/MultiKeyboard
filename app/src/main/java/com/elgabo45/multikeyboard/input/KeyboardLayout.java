@@ -18,6 +18,8 @@ public final class KeyboardLayout {
         public boolean numberRow;
         public boolean japaneseQwerty;
         public boolean japaneseNumber;
+        public boolean japaneseAlphabet;
+        public boolean japaneseAlphabetKeypad;
         public String spaceLabel;
         public boolean emojiKey;
         public boolean languageKey = true;
@@ -151,9 +153,15 @@ public final class KeyboardLayout {
             if (language.layout == Language.LAYOUT_JAPANESE) {
                 if (options.japaneseNumber) {
                     buildJapaneseNumberKeypad(rows, language, spaceLabel);
-                } else if (options.japaneseQwerty) {
+                } else if (options.japaneseQwerty || options.japaneseAlphabet) {
+                    // Both the romaji QWERTY layout and the Latin alphabet
+                    // input mode use the same QWERTY key geometry when
+                    // "QWERTY for alphabet" is enabled. The service decides
+                    // whether letters are converted from romaji.
                     rows.add(numberRow());
                     buildJapaneseQwerty(rows, language, spaceLabel, shift, options);
+                } else if (options.japaneseAlphabetKeypad) {
+                    buildJapaneseAlphabetKeypad(rows, language, spaceLabel);
                 } else {
                     buildJapanese12Key(rows, language, spaceLabel);
                 }
@@ -384,7 +392,9 @@ public final class KeyboardLayout {
         rows.add(second);
 
         Row third = new Row();
-        third.add(Key.special(Key.TYPE_SYMBOLS, "\u8a18", 1f)
+        // Gboard-style emoji key: tapping opens the emoji picker; long-press
+        // keeps the punctuation shortcuts.
+        third.add(Key.special(Key.TYPE_EMOJI, "\u8a18", 1f)
                 .withLongPress("？", "！", "・", "…", "「", "」", "（", "）", "【", "】", "〜"));
         third.add(japaneseFlickKey(flick[6], JP_FLICK_EXTRAS[6]));
         third.add(japaneseFlickKey(flick[7], JP_FLICK_EXTRAS[7]));
@@ -404,6 +414,57 @@ public final class KeyboardLayout {
         fourth.add(punct);
         fourth.add(Key.special(Key.TYPE_ENTER, "", 1f));
         rows.add(fourth);
+    }
+
+    /** Gboard-style 12-key alphabet keypad used when "QWERTY for alphabet" is off. */
+    private static void buildJapaneseAlphabetKeypad(List<Row> rows, Language language,
+                                                     String spaceLabel) {
+        Row first = new Row();
+        first.add(Key.special(Key.TYPE_UNDO, "", 1f));
+        first.add(alphabetGroupKey("abc", "ABC"));
+        first.add(alphabetGroupKey("def", "DEF"));
+        first.add(alphabetGroupKey("ghi", "GHI"));
+        first.add(Key.special(Key.TYPE_BACKSPACE, "", 1f));
+        rows.add(first);
+
+        Row second = new Row();
+        second.add(Key.special(Key.TYPE_CURSOR_LEFT, "", 1f));
+        second.add(alphabetGroupKey("jkl", "JKL"));
+        second.add(alphabetGroupKey("mno", "MNO"));
+        second.add(alphabetGroupKey("pqrs", "PQRS"));
+        second.add(Key.special(Key.TYPE_CURSOR_RIGHT, "", 1f));
+        rows.add(second);
+
+        Row third = new Row();
+        third.add(Key.special(Key.TYPE_SYMBOLS, "?123", 1f)
+                .withLongPress("？", "！", "・", "…", "「", "」", "（", "）"));
+        third.add(alphabetGroupKey("tuv", "TUV"));
+        third.add(alphabetGroupKey("wxyz", "WXYZ"));
+        third.add(Key.special(Key.TYPE_COMMA, ",", 1f)
+                .withLongPress(";", ":", "!", "?", "…", "«", "»", "—"));
+        third.add(Key.special(Key.TYPE_PERIOD, ".", 1f)
+                .withLongPress("!", "?", "…", ";", ":", "—", "–", "'", "\""));
+        rows.add(third);
+
+        Row fourth = new Row();
+        fourth.add(Key.special(Key.TYPE_LAYOUT_TOGGLE, "\u3042a1", 1f));
+        fourth.add(Key.special(Key.TYPE_LANG, "", 1f));
+        fourth.add(spaceKey(language, spaceLabel, 2.2f));
+        fourth.add(Key.special(Key.TYPE_ENTER, "", 1.4f));
+        rows.add(fourth);
+    }
+
+    private static Key alphabetGroupKey(String lower, String label) {
+        String[] longPress = new String[lower.length() * 2];
+        for (int i = 0; i < lower.length(); i++) {
+            char c = lower.charAt(i);
+            longPress[i] = String.valueOf(c);
+            longPress[lower.length() + i] = String.valueOf(Character.toUpperCase(c));
+        }
+        Key key = Key.character(String.valueOf(lower.charAt(0)), label,
+                String.valueOf(lower.charAt(0)), longPress, false, 1f);
+        key.subLabel = label;
+        return key;
     }
 
     private static void buildJapaneseNumberKeypad(List<Row> rows, Language language,
