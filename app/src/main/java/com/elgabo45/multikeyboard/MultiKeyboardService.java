@@ -94,6 +94,7 @@ public class MultiKeyboardService extends InputMethodService
     private EditorInfo editorInfo;
     private boolean password;
     private boolean noSuggestions;
+    private boolean noLearning;
     private String enterLabel = "";
 
     private String currentWord = "";
@@ -533,11 +534,17 @@ public class MultiKeyboardService extends InputMethodService
                 && (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
                 || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD);
-        // Always show predictions/candidates in every app, even when the
-        // field advertises TYPE_TEXT_FLAG_NO_SUGGESTIONS (many third-party
-        // apps, WebViews and Android 4.x launchers set it). Password fields
-        // keep predictions disabled.
-        noSuggestions = password;
+        boolean noSuggestFlag = (inputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
+        boolean sensitive = password
+                || variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
+                || typeClass == InputType.TYPE_CLASS_NUMBER
+                || typeClass == InputType.TYPE_CLASS_PHONE
+                || typeClass == InputType.TYPE_CLASS_DATETIME;
+        // Keep predictions hidden for passwords/sensitive fields.
+        noSuggestions = password || (typeClass != InputType.TYPE_CLASS_TEXT && sensitive);
+        // Never learn from passwords or fields that opt out of suggestions.
+        noLearning = password || noSuggestFlag || sensitive;
         mode = (typeClass == InputType.TYPE_CLASS_NUMBER
                 || typeClass == InputType.TYPE_CLASS_PHONE
                 || typeClass == InputType.TYPE_CLASS_DATETIME)
@@ -1865,8 +1872,12 @@ public class MultiKeyboardService extends InputMethodService
         if (isEmojiSuggestion(suggestion)) {
             resetComposing();
         } else {
-            engine.learn(language, suggestion);
-            recordCommittedWord(suggestion);
+            if (!noLearning) {
+                engine.learn(language, suggestion);
+                recordCommittedWord(suggestion);
+            } else {
+                recordCommittedWord(suggestion);
+            }
             resetComposing();
         }
         suggestionsAreNextWord = false;
@@ -2320,7 +2331,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic != null) {
             if (word.length() > 0) {
                 ic.commitText(trailingSpace ? word + " " : word, 1);
-                engine.learn(language, word);
+                if (!noLearning) engine.learn(language, word);
                 recordCommittedWord(word);
             } else if (trailingSpace) {
                 ic.commitText(" ", 1);
