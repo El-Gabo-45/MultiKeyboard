@@ -32,7 +32,7 @@
     <string name="jp_qwerty_alphabet">QWERTY para alfabeto</string>
     <string name="jp_qwerty_alphabet_hint">Usar QWERTY en el modo Alfabeto.</string>
     <string name="jp_flick_sensitivity_label">Sensibilidad del flick</string>
-    <string name="japanese_hint">Entrada japonesa basada en las tablas originales de OpenWnn. El diseño principal puede ser el teclado de 12 teclas con flick o el teclado QWERTY romaji (las letras se convierten en kana con candidatos a kanji). La tecla あa1 alterna entre Hiragana, Alfabeto (latín directo para idiomas con alfabeto latino) y Dígitos si el modo de 3 estados está activo. El espacio convierte kana/kanji con el diccionario JMdict incluido.</string>
+    <string name="japanese_hint">Entrada japonesa basada en las tablas originales de OpenWnn. El diseño principal puede ser el teclado de 12 teclas con flick o el teclado QWERTY romaji (las letras se convierten en kana con candidatos a kanji). La tecla あa1 alterna entre Hiragana, Alfabeto (latín directo para idiomas con alfabeto latino) y Dígitos si el modo de 3 estados está activo. El espacio convierte kana/kanji con el diccionario JMdict + Mozc de código abierto incluido.</string>
     <string name="japanese_title">Japonés (OpenWnn)</string>
     <string name="space_cursor">Mover cursor deslizando la barra espaciadora</string>
     <string name="auto_correct">Autocorrección al pulsar espacio</string>
@@ -64,7 +64,31 @@
     <string name="try_keyboard">Probar teclado</string>
 
     <string name="languages_title">Idiomas</string>
-    <string name="languages_hint">Elige uno o varios idiomas. Toca el globo para cambiar de idioma o mantenlo pulsado para ver la lista.</string>
+    <string name="languages_hint">Elige uno o varios idiomas. Toca el globo para cambiar de idioma o mantenlo pulsado para ver la lista. Toca un idioma para elegir su distribución u opciones.</string>
+    <string name="languages_add_title">Añadir idioma</string>
+    <string name="languages_add">Añadir idioma</string>
+    <string name="languages_add_hint">Elige un idioma para añadirlo a la lista del teclado.</string>
+    <string name="languages_add_action">Añadir</string>
+    <string name="languages_all_added">Todos los idiomas disponibles ya están activados.</string>
+    <string name="languages_added_done">Idioma añadido</string>
+    <string name="languages_removed_done">Idioma quitado</string>
+    <string name="languages_remove">Quitar</string>
+    <string name="languages_keep_one">Mantén al menos un idioma activado</string>
+    <string name="languages_your">Idiomas activados</string>
+    <string name="languages_options_title">Opciones del idioma</string>
+    <string name="languages_layout_label">Distribución de teclas</string>
+    <string name="languages_layout_qwerty">QWERTY</string>
+    <string name="languages_layout_azerty">AZERTY</string>
+    <string name="languages_layout_qwertz">QWERTZ</string>
+    <string name="languages_layout_pinyin">Pinyin</string>
+    <string name="languages_layout_jyutping">Jyutping</string>
+    <string name="languages_layout_cyrillic">Cirílico</string>
+    <string name="languages_layout_greek">Griego</string>
+    <string name="languages_layout_hangul">Hangul</string>
+    <string name="languages_layout_fixed">Distribución: %1$s</string>
+    <string name="languages_latin_hint">Elige la distribución latina que se usará para este idioma.</string>
+    <string name="languages_chinese_hint">Entrada fonética: escribe pinyin sin tonos; los candidatos aparecen en la barra de sugerencias y se insertan con espacio o el primer candidato.</string>
+    <string name="languages_cantonese_hint">Entrada fonética: escribe Jyutping; los candidatos aparecen en la barra de sugerencias y se insertan con espacio o el primer candidato.</string>
 
     <string name="appearance_title">Apariencia</string>
     <string name="theme_label">Tema</string>
@@ -101,7 +125,7 @@
 
     <string name="about_title">Acerca de</string>
     <string name="version_label">Versión %1$s</string>
-    <string name="about_text">MultiKeyboard es un teclado inspirado en Gboard con interfaz dibujada a medida, composición Hangul, japonés basado en OpenWnn (12 teclas y QWERTY con conversión kana/kanji), diseños cirílicos y latinos, diccionarios de frecuencia, diccionario japonés JMdict, emoji Unicode y un modelo estadístico de siguiente palabra. Compatible con Android 4.4 (API 19).
+    <string name="about_text">MultiKeyboard es un teclado inspirado en Gboard con interfaz dibujada a medida, composición Hangul, japonés basado en OpenWnn (12 teclas y QWERTY con conversión kana/kanji), diseños cirílicos y latinos, diccionarios de frecuencia, diccionario japonés JMdict + Mozc de código abierto, emoji Unicode y un modelo estadístico de siguiente palabra. Compatible con Android 4.4 (API 19).
 
 Derivado e inspirado en OpenWnn (© OMRON SOFTWARE Co., Ltd. y colaboradores de AOSP), con licencia Apache 2.0. El código original de OpenWnn se conserva en el directorio legacy/.
 
@@ -131,6 +155,13 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="panel_undo">Deshacer</string>
     <string name="panel_settings">Ajustes</string>
     <string name="panel_hide">Ocultar</string>
+    <string name="panel_one_handed_off">Una mano</string>
+    <string name="panel_one_handed_left">Mano izquierda</string>
+    <string name="panel_one_handed_right">Mano derecha</string>
+    <string name="toolbar_added">Añadido a la barra</string>
+    <string name="toolbar_removed">Quitado de la barra</string>
+    <string name="toast_one_handed">Una mano: %1$s</string>
+    <string name="undo_nothing">Nada que deshacer</string>
     <string name="resize_done">Listo</string>
     <string name="resize_small">Pequeño</string>
     <string name="resize_normal">Normal</string>
@@ -178,6 +209,9 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="toolbar_resize">Tamaño</string>
     <string name="toolbar_settings">Ajustes</string>
     <string name="toolbar_hide">Ocultar teclado</string>
+    <string name="toolbar_languages">Idiomas</string>
+    <string name="toolbar_undo">Deshacer</string>
+    <string name="toolbar_one_handed">Una mano</string>
     <string name="toolbar_keep_one">Mantén al menos un atajo en la barra</string>
     <string name="custom_theme">Color personalizado</string>
     <string name="custom_bg_label">Color de fondo personalizado</string>

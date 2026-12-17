@@ -479,6 +479,7 @@ public class KeyboardView extends View {
             drawCenteredText(canvas, key.subLabel, cx,
                     rect.top + rect.height() * 0.73f, smallSize,
                     Util.withAlpha(textColor, 155));
+            drawLongPressHint(canvas, key, rect, textColor);
             return;
         }
         if (key.type == Key.TYPE_CHAR || key.type == Key.TYPE_COMMA
@@ -491,15 +492,47 @@ public class KeyboardView extends View {
                 size = Math.max(rect.height() * 0.24f, Math.min(dp(30), dp(keyTextSize)));
             }
             drawCenteredText(canvas, label, cx, cy, size, textColor);
+            drawLongPressHint(canvas, key, rect, textColor);
             return;
         }
         if (key.type == Key.TYPE_SMALL_KANA) {
             drawCenteredText(canvas, key.displayLabel(), cx, cy,
                     Math.max(dp(12), rect.height() * 0.25f), textColor);
+            drawLongPressHint(canvas, key, rect, textColor);
             return;
         }
         float defaultSize = Math.max(dp(11), Math.min(dp(22), rect.height() * 0.25f));
         drawCenteredText(canvas, key.displayLabel(), cx, cy, defaultSize, textColor);
+    }
+
+    /** Draws the first long-press alternative in the top-right corner, like Gboard. */
+    private void drawLongPressHint(Canvas canvas, Key key, RectF rect, int textColor) {
+        if (language == null || language.layout == Language.LAYOUT_JAPANESE) {
+            return;
+        }
+        if (key == null || key.longPress == null || key.longPress.length == 0) {
+            return;
+        }
+        String hint = key.longPress[0];
+        if (hint == null || hint.length() == 0) {
+            return;
+        }
+        int cp = hint.codePointAt(0);
+        hint = new String(Character.toChars(cp));
+        float size = Math.max(dp(8), Math.min(dp(11), rect.height() * 0.19f));
+        float margin = dp(5);
+        if (rect.width() < dp(24)) {
+            margin = dp(3);
+        }
+        textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
+                android.graphics.Typeface.NORMAL));
+        textPaint.setTextSize(size);
+        textPaint.setTextAlign(Paint.Align.RIGHT);
+        textPaint.setColor(Util.withAlpha(textColor, 155));
+        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        float baseline = rect.top + dp(3) - fm.ascent;
+        canvas.drawText(hint, rect.right - margin, baseline, textPaint);
+        textPaint.setTextAlign(Paint.Align.CENTER);
     }
 
     private void drawSpaceIcon(Canvas canvas, RectF rect, int textColor) {

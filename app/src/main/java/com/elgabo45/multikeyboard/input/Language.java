@@ -127,6 +127,35 @@ public final class Language {
         return null;
     }
 
+    /** Returns a copy of this language using a per-language layout override. */
+    public Language withLayout(int layoutOverride) {
+        if (layoutOverride == layout) {
+            return this;
+        }
+        return new Language(code, name, nativeName, dictionaryAsset, layoutOverride, locale);
+    }
+
+    /** True when this language supports choosing between Latin-family layouts. */
+    public static boolean supportsLayoutChoice(Language language) {
+        if (language == null) {
+            return false;
+        }
+        return language.layout == LAYOUT_LATIN
+                || language.layout == LAYOUT_AZERTY
+                || language.layout == LAYOUT_QWERTZ;
+    }
+
+    public static boolean isLayoutAllowed(Language language, int layout) {
+        if (language == null) {
+            return false;
+        }
+        if (supportsLayoutChoice(language)) {
+            return layout == LAYOUT_LATIN || layout == LAYOUT_AZERTY
+                    || layout == LAYOUT_QWERTZ;
+        }
+        return layout == language.layout;
+    }
+
     public static Language forLocale(String locale) {
         if (locale == null) {
             return null;

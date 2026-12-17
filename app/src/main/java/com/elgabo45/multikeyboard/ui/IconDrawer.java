@@ -68,6 +68,12 @@ public final class IconDrawer {
             case Key.TYPE_TRASH:
                 drawTrash(canvas, cx, cy, s, paint);
                 break;
+            case Key.TYPE_PIN:
+                drawPin(canvas, cx, cy, s, paint, active);
+                break;
+            case Key.TYPE_ONE_HANDED:
+                drawOneHanded(canvas, cx, cy, s, paint, active);
+                break;
             default:
                 break;
         }
@@ -253,5 +259,29 @@ public final class IconDrawer {
         c.drawRoundRect(clip, s * 0.08f, s * 0.08f, p);
         c.drawLine(cx - s * 0.28f, cy - s * 0.06f, cx + s * 0.28f, cy - s * 0.06f, p);
         c.drawLine(cx - s * 0.28f, cy + s * 0.22f, cx + s * 0.28f, cy + s * 0.22f, p);
+    }
+
+    private static void drawPin(Canvas c, float cx, float cy, float s, Paint p, boolean active) {
+        Path head = new Path();
+        head.moveTo(cx - s * 0.52f, cy - s * 0.46f);
+        head.lineTo(cx + s * 0.52f, cy - s * 0.46f);
+        head.lineTo(cx + s * 0.26f, cy - s * 0.10f);
+        head.lineTo(cx - s * 0.26f, cy - s * 0.10f);
+        head.close();
+        p.setStyle(active ? Paint.Style.FILL : Paint.Style.STROKE);
+        c.drawPath(head, p);
+        p.setStyle(Paint.Style.STROKE);
+        c.drawLine(cx, cy - s * 0.08f, cx, cy + s * 0.72f, p);
+    }
+
+    private static void drawOneHanded(Canvas c, float cx, float cy, float s, Paint p,
+                                      boolean active) {
+        p.setStyle(Paint.Style.STROKE);
+        RectF phone = new RectF(cx - s * 0.56f, cy - s * 0.72f, cx + s * 0.56f, cy + s * 0.72f);
+        c.drawRoundRect(phone, s * 0.16f, s * 0.16f, p);
+        c.drawLine(cx - s * 0.18f, cy - s * 0.56f, cx + s * 0.18f, cy - s * 0.56f, p);
+        RectF keys = new RectF(cx + s * 0.02f, cy + s * 0.02f, cx + s * 0.40f, cy + s * 0.46f);
+        p.setStyle(active ? Paint.Style.FILL : Paint.Style.STROKE);
+        c.drawRoundRect(keys, s * 0.08f, s * 0.08f, p);
     }
 }

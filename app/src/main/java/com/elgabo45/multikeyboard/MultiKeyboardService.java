@@ -353,7 +353,7 @@ public class MultiKeyboardService extends InputMethodService
             List<String> enabled = Prefs.getEnabledLanguages(this);
             last = enabled.get(0);
         }
-        final Language startup = Language.get(last);
+        final Language startup = effectiveLanguage(last);
         if (startup != null) {
             language = startup;
             new Thread(new Runnable() {
@@ -522,8 +522,12 @@ public class MultiKeyboardService extends InputMethodService
         chooseLanguageForStart();
         engine.preload(language);
         applyTheme();
+        refreshCurrentLanguageLayout();
         if (viewsReady) {
             suggestionBar.reloadToolbar();
+            if (toolbarMenuPanel != null) {
+                toolbarMenuPanel.refresh();
+            }
             emojiPanel.updateSettings();
         }
         updateHeight();
@@ -534,15 +538,33 @@ public class MultiKeyboardService extends InputMethodService
         updateSuggestions();
     }
 
+    private Language effectiveLanguage(String code) {
+        Language base = Language.get(code);
+        if (base == null) {
+            return null;
+        }
+        return base.withLayout(Prefs.getLanguageLayout(this, base));
+    }
+
+    private void refreshCurrentLanguageLayout() {
+        if (language == null) {
+            return;
+        }
+        Language base = Language.get(language.code);
+        if (base != null) {
+            language = base.withLayout(Prefs.getLanguageLayout(this, base));
+        }
+    }
+
     private void chooseLanguageForStart() {
         String last = Prefs.getLastLanguage(this);
-        Language candidate = Language.get(last);
+        Language candidate = effectiveLanguage(last);
         if (candidate != null && Prefs.isLanguageEnabled(this, candidate.code)) {
             language = candidate;
             return;
         }
         List<String> enabled = Prefs.getEnabledLanguages(this);
-        language = Language.get(enabled.get(0));
+        language = effectiveLanguage(enabled.get(0));
         if (language == null) {
             language = Language.ENGLISH;
         }
@@ -1641,6 +1663,63 @@ public class MultiKeyboardService extends InputMethodService
         showLanguagePanel();
     }
 
+    @Override
+    public void onOneHanded() {
+        if (!viewsReady) {
+            return;
+        }
+        String mode = Prefs.getOneHanded(this);
+        String next;
+        int labelRes;
+        if (Prefs.ONE_HANDED_OFF.equals(mode)) {
+            next = Prefs.ONE_HANDED_LEFT;
+            labelRes = R.string.panel_one_handed_left;
+        } else if (Prefs.ONE_HANDED_LEFT.equals(mode)) {
+            next = Prefs.ONE_HANDED_RIGHT;
+            labelRes = R.string.panel_one_handed_right;
+        } else {
+            next = Prefs.ONE_HANDED_OFF;
+            labelRes = R.string.one_handed_off;
+        }
+        Prefs.setOneHanded(this, next);
+        applyOneHanded();
+        if (toolbarMenuPanel != null) {
+            toolbarMenuPanel.refresh();
+        }
+        if (suggestionBar != null) {
+            suggestionBar.reloadToolbar();
+        }
+        Toast.makeText(this, getString(R.string.toast_one_handed,
+                getString(labelRes)), Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void onToggleToolbarItem(String item) {
+        if (!Prefs.isToolbarItemKnown(item)) {
+            return;
+        }
+        List<String> enabled = Prefs.getToolbarEnabled(this);
+        boolean wasEnabled = enabled.contains(item);
+        if (wasEnabled) {
+            if (enabled.size() <= 1) {
+                Toast.makeText(this, R.string.toolbar_keep_one, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            enabled.remove(item);
+        } else {
+            enabled.add(item);
+        }
+        Prefs.setToolbarEnabled(this, enabled);
+        if (suggestionBar != null) {
+            suggestionBar.reloadToolbar();
+        }
+        if (toolbarMenuPanel != null) {
+            toolbarMenuPanel.refresh();
+        }
+        Toast.makeText(this, wasEnabled ? R.string.toolbar_removed
+                : R.string.toolbar_added, Toast.LENGTH_SHORT).show();
+    }
+
     // ---------------------------------------------------------------------
     // SuggestionBar.Listener
     // ---------------------------------------------------------------------
@@ -2258,14 +2337,21 @@ public class MultiKeyboardService extends InputMethodService
         }
         int index = enabled.indexOf(language.code);
         int next = (index + 1) % enabled.size();
-        Language nextLanguage = Language.get(enabled.get(next));
+        Language nextLanguage = effectiveLanguage(enabled.get(next));
         if (nextLanguage != null) {
             setLanguage(nextLanguage);
         }
     }
 
     private void setLanguage(Language newLanguage) {
-        if (newLanguage == null || newLanguage.code.equals(language.code)) {
+        if (newLanguage == null) {
+            return;
+        }
+        Language resolved = effectiveLanguage(newLanguage.code);
+        if (resolved != null) {
+            newLanguage = resolved;
+        }
+        if (newLanguage.code.equals(language.code) && newLanguage.layout == language.layout) {
             showKeyboardPanel();
             return;
         }
@@ -2292,7 +2378,7 @@ public class MultiKeyboardService extends InputMethodService
         List<String> enabled = Prefs.getEnabledLanguages(this);
         List<Language> languages = new ArrayList<Language>();
         for (int i = 0; i < enabled.size(); i++) {
-            Language item = Language.get(enabled.get(i));
+            Language item = effectiveLanguage(enabled.get(i));
             if (item != null) {
                 languages.add(item);
             }
@@ -2376,6 +2462,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         hideAuxPanels();
+        toolbarMenuPanel.refresh();
         toolbarMenuPanel.setVisibility(View.VISIBLE);
         keyboardView.setVisibility(View.GONE);
     }
@@ -2418,7 +2505,11 @@ public class MultiKeyboardService extends InputMethodService
             engine.setLearningEnabled(Prefs.getLearning(this));
             engine.setFilterOffensive(Prefs.isFilterOffensiveEnabled(this));
             applyTheme();
+            refreshCurrentLanguageLayout();
             suggestionBar.reloadToolbar();
+            if (toolbarMenuPanel != null) {
+                toolbarMenuPanel.refresh();
+            }
             emojiPanel.updateSettings();
             updateHeight();
             applyKeyboardState(false);

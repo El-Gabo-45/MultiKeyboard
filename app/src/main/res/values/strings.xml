@@ -32,7 +32,7 @@
     <string name="jp_qwerty_alphabet">QWERTY for alphabet</string>
     <string name="jp_qwerty_alphabet_hint">Use QWERTY for the Alphabet input mode.</string>
     <string name="jp_flick_sensitivity_label">Flick sensitivity</string>
-    <string name="japanese_hint">Gboard-style Japanese input built on the original OpenWnn kana tables. The main layout is either the 12-key flick keyboard or the romaji QWERTY keyboard (letters convert to kana and kanji candidates). The あa1 key cycles Hiragana, Alphabet (raw Latin for Latin-script languages) and Digit when tri-state is on. Space converts kana/kanji using the bundled JMdict dictionary.</string>
+    <string name="japanese_hint">Gboard-style Japanese input built on the original OpenWnn kana tables. The main layout is either the 12-key flick keyboard or the romaji QWERTY keyboard (letters convert to kana and kanji candidates). The あa1 key cycles Hiragana, Alphabet (raw Latin for Latin-script languages) and Digit when tri-state is on. Space converts kana/kanji using the bundled JMdict + open source Mozc dictionary.</string>
     <string name="japanese_title">Japanese (OpenWnn)</string>
     <string name="space_cursor">Move cursor by sliding space bar</string>
     <string name="auto_correct">Auto-correct on space</string>
@@ -64,7 +64,31 @@
     <string name="try_keyboard">Try keyboard</string>
 
     <string name="languages_title">Languages</string>
-    <string name="languages_hint">Select one or more languages. Tap the globe key to switch, or long-press it for a list.</string>
+    <string name="languages_hint">Select one or more languages. Tap the globe key to switch, or long-press it for a list. Tap a language to choose its layout or options.</string>
+    <string name="languages_add_title">Add language</string>
+    <string name="languages_add">Add language</string>
+    <string name="languages_add_hint">Choose a language to add to the keyboard list.</string>
+    <string name="languages_add_action">Add</string>
+    <string name="languages_all_added">All available languages are already enabled.</string>
+    <string name="languages_added_done">Language added</string>
+    <string name="languages_removed_done">Language removed</string>
+    <string name="languages_remove">Remove</string>
+    <string name="languages_keep_one">Keep at least one language enabled</string>
+    <string name="languages_your">Enabled languages</string>
+    <string name="languages_options_title">Language options</string>
+    <string name="languages_layout_label">Key layout</string>
+    <string name="languages_layout_qwerty">QWERTY</string>
+    <string name="languages_layout_azerty">AZERTY</string>
+    <string name="languages_layout_qwertz">QWERTZ</string>
+    <string name="languages_layout_pinyin">Pinyin</string>
+    <string name="languages_layout_jyutping">Jyutping</string>
+    <string name="languages_layout_cyrillic">Cyrillic</string>
+    <string name="languages_layout_greek">Greek</string>
+    <string name="languages_layout_hangul">Hangul</string>
+    <string name="languages_layout_fixed">Layout: %1$s</string>
+    <string name="languages_latin_hint">Choose the Latin key layout used for this language.</string>
+    <string name="languages_chinese_hint">Phonetic input: type tone-less pinyin; candidates appear in the suggestion strip and are committed with space or the top candidate.</string>
+    <string name="languages_cantonese_hint">Phonetic input: type Jyutping; candidates appear in the suggestion strip and are committed with space or the top candidate.</string>
 
     <string name="appearance_title">Appearance</string>
     <string name="theme_label">Theme</string>
@@ -101,7 +125,7 @@
 
     <string name="about_title">About</string>
     <string name="version_label">Version %1$s</string>
-    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, OpenWnn-based Japanese (12-key and QWERTY with kana/kanji conversion), Latin, AZERTY, QWERTZ, Cyrillic, Greek, Hangul, Japanese, Mandarin Pinyin and Cantonese Jyutping layouts, frequency dictionaries (JMdict, CC-CEDICT, Unihan, FrequencyWords), Unicode emoji and a statistical next-word model. Android 4.4 (API 19) is fully supported.
+    <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, OpenWnn-based Japanese (12-key and QWERTY with kana/kanji conversion), Latin, AZERTY, QWERTZ, Cyrillic, Greek, Hangul, Japanese, Mandarin Pinyin and Cantonese Jyutping layouts, frequency dictionaries (JMdict + open source Mozc, CC-CEDICT, Unihan, FrequencyWords), Unicode emoji and a statistical next-word model. Android 4.4 (API 19) is fully supported.
 
 Derived from and inspired by OpenWnn (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), licensed under the Apache License 2.0. Upstream OpenWnn sources are preserved in the legacy/ directory.
 
@@ -131,6 +155,13 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="panel_undo">Undo</string>
     <string name="panel_settings">Settings</string>
     <string name="panel_hide">Hide</string>
+    <string name="panel_one_handed_off">One-handed</string>
+    <string name="panel_one_handed_left">Left hand</string>
+    <string name="panel_one_handed_right">Right hand</string>
+    <string name="toolbar_added">Added to toolbar</string>
+    <string name="toolbar_removed">Removed from toolbar</string>
+    <string name="toast_one_handed">One-handed: %1$s</string>
+    <string name="undo_nothing">Nothing to undo</string>
     <string name="resize_done">Done</string>
     <string name="resize_small">Small</string>
     <string name="resize_normal">Normal</string>
@@ -185,6 +216,9 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="toolbar_resize">Resize</string>
     <string name="toolbar_settings">Settings</string>
     <string name="toolbar_hide">Hide keyboard</string>
+    <string name="toolbar_languages">Languages</string>
+    <string name="toolbar_undo">Undo</string>
+    <string name="toolbar_one_handed">One-handed</string>
     <string name="toolbar_keep_one">Keep at least one toolbar shortcut</string>
     <string name="custom_theme">Custom color</string>
     <string name="custom_bg_label">Custom background color</string>

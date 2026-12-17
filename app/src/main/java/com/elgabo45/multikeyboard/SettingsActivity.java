@@ -66,11 +66,15 @@ public class SettingsActivity extends Activity {
     private static final int PAGE_DICTIONARY = 12;
     private static final int PAGE_PRIVACY = 13;
     private static final int PAGE_ABOUT = 14;
+    private static final int PAGE_LANGUAGE_OPTIONS = 15;
+    private static final int PAGE_LANGUAGE_ADD = 16;
+    private static final String STATE_LANGUAGE = "settings_language";
 
     private Theme theme;
     private int secondaryText;
     private float density;
     private int currentPage = PAGE_MAIN;
+    private String selectedLanguageCode;
     private ScrollView scrollView;
     private TextView imeStatus;
     private TextView dictionaryStatus;
@@ -84,6 +88,7 @@ public class SettingsActivity extends Activity {
         userDictionary = new UserDictionary(this);
         if (savedInstanceState != null) {
             currentPage = savedInstanceState.getInt(STATE_PAGE, PAGE_MAIN);
+            selectedLanguageCode = savedInstanceState.getString(STATE_LANGUAGE);
         }
         render(false);
     }
@@ -99,6 +104,7 @@ public class SettingsActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_PAGE, currentPage);
+        outState.putString(STATE_LANGUAGE, selectedLanguageCode);
     }
 
     @Override
@@ -112,11 +118,19 @@ public class SettingsActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (currentPage != PAGE_MAIN) {
-            currentPage = PAGE_MAIN;
-            render(false);
+            goBack();
         } else {
             super.onBackPressed();
         }
+    }
+
+    private void goBack() {
+        if (currentPage == PAGE_LANGUAGE_OPTIONS || currentPage == PAGE_LANGUAGE_ADD) {
+            currentPage = PAGE_LANGUAGES;
+        } else {
+            currentPage = PAGE_MAIN;
+        }
+        render(false);
     }
 
     private int dp(float value) {
@@ -227,8 +241,7 @@ public class SettingsActivity extends Activity {
             @Override
             public void onClick(View v) {
                 if (currentPage != PAGE_MAIN) {
-                    currentPage = PAGE_MAIN;
-                    render(false);
+                    goBack();
                 } else {
                     finish();
                 }
@@ -376,6 +389,12 @@ public class SettingsActivity extends Activity {
             case PAGE_LANGUAGES:
                 buildLanguagesPage(content);
                 break;
+            case PAGE_LANGUAGE_OPTIONS:
+                buildLanguageOptionsPage(content);
+                break;
+            case PAGE_LANGUAGE_ADD:
+                buildLanguageAddPage(content);
+                break;
             case PAGE_PREFERENCES:
                 buildPreferencesPage(content);
                 break;
@@ -473,17 +492,65 @@ public class SettingsActivity extends Activity {
     private void buildLanguagesPage(LinearLayout content) {
         addPageTitle(content, getString(R.string.languages_title));
         addParagraph(content, getString(R.string.languages_hint));
+        addActionButton(content, R.string.languages_add, theme.specialKeyBg, theme.keyText,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        currentPage = PAGE_LANGUAGE_ADD;
+                        render(false);
+                    }
+                });
+        addGroupLabel(content, getString(R.string.languages_your));
         final List<String> enabled = Prefs.getEnabledLanguages(this);
-        for (final Language language : Language.ALL) {
-            addLanguageRow(content, language, enabled.contains(language.code));
+        for (final Language base : Language.ALL) {
+            if (!enabled.contains(base.code)) {
+                continue;
+            }
+            Language effective = base.withLayout(Prefs.getLanguageLayout(this, base));
+            addLanguageRow(content, effective, true);
         }
     }
 
-    private void addLanguageRow(LinearLayout parent, final Language language, boolean checked) {
+    private String layoutLabel(Language language) {
+        if (language == null) {
+            return "";
+        }
+        if (language.layout == Language.LAYOUT_JAPANESE) {
+            return getString(Prefs.JP_LAYOUT_QWERTY.equals(Prefs.getJapaneseLayout(this))
+                    ? R.string.jp_layout_qwerty : R.string.jp_layout_12key);
+        }
+        if (language.layout == Language.LAYOUT_PINYIN) {
+            return getString(R.string.languages_layout_pinyin);
+        }
+        if (language.layout == Language.LAYOUT_JYUTPING) {
+            return getString(R.string.languages_layout_jyutping);
+        }
+        if (language.layout == Language.LAYOUT_AZERTY) {
+            return getString(R.string.languages_layout_azerty);
+        }
+        if (language.layout == Language.LAYOUT_QWERTZ) {
+            return getString(R.string.languages_layout_qwertz);
+        }
+        if (language.layout == Language.LAYOUT_LATIN) {
+            return getString(R.string.languages_layout_qwerty);
+        }
+        if (language.layout == Language.LAYOUT_CYRILLIC) {
+            return getString(R.string.languages_layout_cyrillic);
+        }
+        if (language.layout == Language.LAYOUT_GREEK) {
+            return getString(R.string.languages_layout_greek);
+        }
+        if (language.layout == Language.LAYOUT_HANGUL) {
+            return getString(R.string.languages_layout_hangul);
+        }
+        return "";
+    }
+
+    private void addLanguageRow(LinearLayout parent, final Language language, boolean enabled) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(24), dp(14), dp(24), dp(14));
+        row.setPadding(dp(24), dp(14), dp(12), dp(14));
         row.setClickable(true);
         row.setFocusable(true);
         row.setBackgroundDrawable(rowBackground());
@@ -495,44 +562,111 @@ public class SettingsActivity extends Activity {
         label.setTextSize(17);
         label.setTextColor(theme.keyText);
         column.addView(label);
-        if (!language.nativeName.equalsIgnoreCase(language.name)) {
-            TextView subtitle = new TextView(this);
-            subtitle.setText(language.name);
-            subtitle.setTextSize(14);
-            subtitle.setTextColor(secondaryText);
-            subtitle.setPadding(0, dp(2), 0, 0);
-            column.addView(subtitle);
+        String subtitleText = language.name;
+        String layout = layoutLabel(language);
+        if (layout.length() > 0) {
+            subtitleText = subtitleText + " · " + layout;
         }
+        TextView subtitle = new TextView(this);
+        subtitle.setText(subtitleText);
+        subtitle.setTextSize(14);
+        subtitle.setTextColor(secondaryText);
+        subtitle.setPadding(0, dp(2), 0, 0);
+        column.addView(subtitle);
         LinearLayout.LayoutParams columnParams = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        columnParams.setMargins(0, 0, dp(16), 0);
+        columnParams.setMargins(0, 0, dp(8), 0);
         row.addView(column, columnParams);
 
-        final ToggleSwitch toggle = new ToggleSwitch(this);
-        toggle.setColors(theme.accent, theme.accentText, offTrackColor(), offThumbColor(),
-                theme.divider);
-        toggle.setChecked(checked);
-        row.addView(toggle, new LinearLayout.LayoutParams(dp(52), dp(32)));
-
-        final boolean[] state = new boolean[]{checked};
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (state[0]) {
+                selectedLanguageCode = language.code;
+                currentPage = PAGE_LANGUAGE_OPTIONS;
+                render(false);
+            }
+        });
+
+        if (enabled) {
+            FrameLayout remove = new FrameLayout(this);
+            remove.setClickable(true);
+            remove.setFocusable(true);
+            remove.setBackgroundDrawable(rowBackground());
+            IconView trash = new IconView(this, IconView.TRASH);
+            trash.setColor(theme.keyText);
+            remove.addView(trash, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+            remove.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
                     List<String> current = Prefs.getEnabledLanguages(SettingsActivity.this);
                     if (current.size() <= 1) {
                         Toast.makeText(SettingsActivity.this,
-                                R.string.enable_more_languages, Toast.LENGTH_SHORT).show();
+                                R.string.languages_keep_one, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     current.remove(language.code);
                     Prefs.setEnabledLanguages(SettingsActivity.this, current);
-                    state[0] = false;
-                    toggle.setChecked(false);
-                } else {
+                    Toast.makeText(SettingsActivity.this,
+                            R.string.languages_removed_done, Toast.LENGTH_SHORT).show();
+                    render(true);
+                }
+            });
+            row.addView(remove, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        }
+        parent.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private void buildLanguageAddPage(LinearLayout content) {
+        addPageTitle(content, getString(R.string.languages_add_title));
+        addParagraph(content, getString(R.string.languages_add_hint));
+        final List<String> enabled = Prefs.getEnabledLanguages(this);
+        boolean any = false;
+        for (final Language language : Language.ALL) {
+            if (enabled.contains(language.code)) {
+                continue;
+            }
+            any = true;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(24), dp(14), dp(20), dp(14));
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setBackgroundDrawable(rowBackground());
+
+            LinearLayout column = new LinearLayout(this);
+            column.setOrientation(LinearLayout.VERTICAL);
+            TextView label = new TextView(this);
+            label.setText(language.nativeName);
+            label.setTextSize(17);
+            label.setTextColor(theme.keyText);
+            column.addView(label);
+            if (!language.nativeName.equalsIgnoreCase(language.name)) {
+                TextView subtitle = new TextView(this);
+                subtitle.setText(language.name);
+                subtitle.setTextSize(14);
+                subtitle.setTextColor(secondaryText);
+                subtitle.setPadding(0, dp(2), 0, 0);
+                column.addView(subtitle);
+            }
+            LinearLayout.LayoutParams columnParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            columnParams.setMargins(0, 0, dp(12), 0);
+            row.addView(column, columnParams);
+
+            FrameLayout add = new FrameLayout(this);
+            add.setBackgroundDrawable(rounded(chipBackground(), 20));
+            IconView plus = new IconView(this, IconView.PLUS);
+            plus.setColor(theme.accent);
+            add.addView(plus, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+            row.addView(add, new LinearLayout.LayoutParams(dp(36), dp(36)));
+
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
                     List<String> current = Prefs.getEnabledLanguages(SettingsActivity.this);
                     if (!current.contains(language.code)) {
-                        // Preserve canonical order so the globe cycles predictably.
                         List<String> ordered = new ArrayList<String>();
                         for (Language item : Language.ALL) {
                             if (item.code.equals(language.code) || current.contains(item.code)) {
@@ -540,14 +674,81 @@ public class SettingsActivity extends Activity {
                             }
                         }
                         Prefs.setEnabledLanguages(SettingsActivity.this, ordered);
+                        Toast.makeText(SettingsActivity.this,
+                                R.string.languages_added_done, Toast.LENGTH_SHORT).show();
                     }
-                    state[0] = true;
-                    toggle.setChecked(true);
+                    currentPage = PAGE_LANGUAGES;
+                    render(false);
                 }
+            });
+            content.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (!any) {
+            addParagraph(content, getString(R.string.languages_all_added));
+        }
+    }
+
+    private void buildLanguageOptionsPage(LinearLayout content) {
+        Language base = Language.get(selectedLanguageCode);
+        if (base == null) {
+            currentPage = PAGE_LANGUAGES;
+            buildLanguagesPage(content);
+            return;
+        }
+        addPageTitle(content, base.nativeName);
+        if (!base.nativeName.equalsIgnoreCase(base.name)) {
+            addGroupLabel(content, base.name);
+        }
+        if (Language.JA.equals(base.code)) {
+            addJapaneseOptions(content);
+            return;
+        }
+        if (Language.ZH.equals(base.code)) {
+            addParagraph(content, getString(R.string.languages_chinese_hint));
+            addGroupLabel(content, getString(R.string.languages_layout_label));
+            addParagraph(content, getString(R.string.languages_layout_fixed,
+                    getString(R.string.languages_layout_pinyin)));
+            return;
+        }
+        if (Language.YUE.equals(base.code)) {
+            addParagraph(content, getString(R.string.languages_cantonese_hint));
+            addGroupLabel(content, getString(R.string.languages_layout_label));
+            addParagraph(content, getString(R.string.languages_layout_fixed,
+                    getString(R.string.languages_layout_jyutping)));
+            return;
+        }
+        if (Language.supportsLayoutChoice(base)) {
+            addParagraph(content, getString(R.string.languages_latin_hint));
+            addGroupLabel(content, getString(R.string.languages_layout_label));
+            final int[] layouts = new int[]{Language.LAYOUT_LATIN,
+                    Language.LAYOUT_AZERTY, Language.LAYOUT_QWERTZ};
+            int[] labels = new int[]{R.string.languages_layout_qwerty,
+                    R.string.languages_layout_azerty, R.string.languages_layout_qwertz};
+            FlowLayout flow = new FlowLayout(this);
+            flow.setSpacing(dp(8), dp(8));
+            flow.setPadding(dp(24), 0, dp(24), dp(10));
+            int selected = Prefs.getLanguageLayout(this, base);
+            for (int i = 0; i < layouts.length; i++) {
+                final int layout = layouts[i];
+                TextView chip = makeChip(getString(labels[i]), layout == selected,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                Prefs.setLanguageLayout(SettingsActivity.this,
+                                        base.code, layout);
+                                render(true);
+                            }
+                        });
+                flow.addView(chip);
             }
-        });
-        parent.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            content.addView(flow, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return;
+        }
+        addGroupLabel(content, getString(R.string.languages_layout_label));
+        addParagraph(content, getString(R.string.languages_layout_fixed,
+                layoutLabel(base)));
     }
 
     private void buildPreferencesPage(LinearLayout content) {
@@ -828,17 +1029,6 @@ public class SettingsActivity extends Activity {
                         Prefs.setNumberRowPasswords(SettingsActivity.this, isChecked);
                     }
                 });
-        addOptionChips(content, getString(R.string.one_handed_label),
-                new int[]{R.string.one_handed_off, R.string.one_handed_left,
-                        R.string.one_handed_right},
-                new String[]{Prefs.ONE_HANDED_OFF, Prefs.ONE_HANDED_LEFT,
-                        Prefs.ONE_HANDED_RIGHT},
-                Prefs.getOneHanded(this), new StringSetter() {
-                    @Override
-                    public void set(String value) {
-                        Prefs.setOneHanded(SettingsActivity.this, value);
-                    }
-                });
         addToggleRow(content, R.string.emoji_key, Prefs.isEmojiKeyEnabled(this),
                 new BoolSetter() {
                     @Override
@@ -995,6 +1185,15 @@ public class SettingsActivity extends Activity {
         if (Prefs.TOOLBAR_SETTINGS.equals(id)) {
             return getString(R.string.toolbar_settings);
         }
+        if (Prefs.TOOLBAR_LANGUAGES.equals(id)) {
+            return getString(R.string.toolbar_languages);
+        }
+        if (Prefs.TOOLBAR_UNDO.equals(id)) {
+            return getString(R.string.toolbar_undo);
+        }
+        if (Prefs.TOOLBAR_ONE_HANDED.equals(id)) {
+            return getString(R.string.toolbar_one_handed);
+        }
         return getString(R.string.toolbar_hide);
     }
 
@@ -1077,6 +1276,10 @@ public class SettingsActivity extends Activity {
     private void buildJapanesePage(LinearLayout content) {
         addPageTitle(content, getString(R.string.japanese_title));
         addParagraph(content, getString(R.string.japanese_hint));
+        addJapaneseOptions(content);
+    }
+
+    private void addJapaneseOptions(LinearLayout content) {
         addOptionChips(content, getString(R.string.jp_layout_label),
                 new int[]{R.string.jp_layout_12key, R.string.jp_layout_qwerty},
                 new String[]{Prefs.JP_LAYOUT_12KEY, Prefs.JP_LAYOUT_QWERTY},
@@ -1525,7 +1728,7 @@ public class SettingsActivity extends Activity {
         int learned = userDictionary.count(language.code);
         int bundled;
         if (Language.JA.equals(language.code)) {
-            bundled = 154845;
+            bundled = 214845;
         } else if (Language.ZH.equals(language.code)) {
             bundled = 132962;
         } else if (Language.YUE.equals(language.code)) {

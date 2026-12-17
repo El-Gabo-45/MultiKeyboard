@@ -27,6 +27,8 @@ public class IconView extends View {
     public static final int BACK = 14;
     public static final int UP = 15;
     public static final int DOWN = 16;
+    public static final int TRASH = 17;
+    public static final int PLUS = 18;
 
     private int type;
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -237,6 +239,28 @@ public class IconView extends View {
                 path.lineTo(cx, cy + 0.14f * s);
                 path.lineTo(cx + 0.22f * s, cy - 0.12f * s);
                 canvas.drawPath(path, stroke);
+                break;
+            }
+            case TRASH: {
+                canvas.drawLine(cx - 0.30f * s, cy - 0.22f * s,
+                        cx + 0.30f * s, cy - 0.22f * s, stroke);
+                canvas.drawLine(cx - 0.11f * s, cy - 0.32f * s,
+                        cx + 0.11f * s, cy - 0.32f * s, stroke);
+                Path body = new Path();
+                body.moveTo(cx - 0.23f * s, cy - 0.18f * s);
+                body.lineTo(cx - 0.17f * s, cy + 0.32f * s);
+                body.lineTo(cx + 0.17f * s, cy + 0.32f * s);
+                body.lineTo(cx + 0.23f * s, cy - 0.18f * s);
+                canvas.drawPath(body, stroke);
+                canvas.drawLine(cx - 0.07f * s, cy - 0.05f * s,
+                        cx - 0.05f * s, cy + 0.19f * s, stroke);
+                canvas.drawLine(cx + 0.07f * s, cy - 0.05f * s,
+                        cx + 0.05f * s, cy + 0.19f * s, stroke);
+                break;
+            }
+            case PLUS: {
+                canvas.drawLine(cx - 0.30f * s, cy, cx + 0.30f * s, cy, stroke);
+                canvas.drawLine(cx, cy - 0.30f * s, cx, cy + 0.30f * s, stroke);
                 break;
             }
             default:

@@ -77,9 +77,13 @@ public final class Prefs {
     public static final String TOOLBAR_RESIZE = "resize";
     public static final String TOOLBAR_SETTINGS = "settings";
     public static final String TOOLBAR_HIDE = "hide";
+    public static final String TOOLBAR_LANGUAGES = "languages";
+    public static final String TOOLBAR_UNDO = "undo";
+    public static final String TOOLBAR_ONE_HANDED = "one_handed";
     public static final String[] TOOLBAR_ALL = {
             TOOLBAR_MENU, TOOLBAR_EMOJI, TOOLBAR_CLIPBOARD, TOOLBAR_EDIT,
-            TOOLBAR_RESIZE, TOOLBAR_SETTINGS, TOOLBAR_HIDE
+            TOOLBAR_RESIZE, TOOLBAR_SETTINGS, TOOLBAR_HIDE,
+            TOOLBAR_LANGUAGES, TOOLBAR_UNDO, TOOLBAR_ONE_HANDED
     };
     private static final String TOOLBAR_DEFAULT =
             "menu,emoji,clipboard,edit,resize,settings,hide";
@@ -148,6 +152,41 @@ public final class Prefs {
 
     public static boolean isLanguageEnabled(Context context, String code) {
         return getEnabledLanguages(context).contains(code);
+    }
+
+    private static final String KEY_LANGUAGE_LAYOUT_PREFIX = "language_layout_";
+
+    /** Effective layout for a language, honoring a per-language layout choice. */
+    public static int getLanguageLayout(Context context, Language language) {
+        if (language == null) {
+            return Language.LAYOUT_LATIN;
+        }
+        if (!Language.supportsLayoutChoice(language)) {
+            return language.layout;
+        }
+        int stored = sp(context).getInt(
+                KEY_LANGUAGE_LAYOUT_PREFIX + language.code, language.layout);
+        return Language.isLayoutAllowed(language, stored) ? stored : language.layout;
+    }
+
+    public static void setLanguageLayout(Context context, String code, int layout) {
+        Language language = Language.get(code);
+        if (language == null) {
+            return;
+        }
+        if (!Language.supportsLayoutChoice(language)) {
+            sp(context).edit().remove(KEY_LANGUAGE_LAYOUT_PREFIX + code).apply();
+            return;
+        }
+        if (!Language.isLayoutAllowed(language, layout)) {
+            sp(context).edit().remove(KEY_LANGUAGE_LAYOUT_PREFIX + code).apply();
+            return;
+        }
+        if (layout == language.layout) {
+            sp(context).edit().remove(KEY_LANGUAGE_LAYOUT_PREFIX + code).apply();
+        } else {
+            sp(context).edit().putInt(KEY_LANGUAGE_LAYOUT_PREFIX + code, layout).apply();
+        }
     }
 
     public static String getTheme(Context context) {

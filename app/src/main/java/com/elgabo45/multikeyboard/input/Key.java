@@ -31,6 +31,8 @@ public class Key {
     public static final int TYPE_CHEVRON_UP = 25;
     public static final int TYPE_BACK = 26;
     public static final int TYPE_TRASH = 27;
+    public static final int TYPE_PIN = 28;
+    public static final int TYPE_ONE_HANDED = 29;
 
     public final int type;
     public String label;

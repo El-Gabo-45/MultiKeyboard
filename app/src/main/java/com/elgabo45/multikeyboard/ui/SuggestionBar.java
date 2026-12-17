@@ -35,6 +35,12 @@ public class SuggestionBar extends View {
 
         void onResize();
 
+        void onLanguages();
+
+        void onUndo();
+
+        void onOneHanded();
+
         void onSettings();
 
         void onHide();
@@ -52,6 +58,9 @@ public class SuggestionBar extends View {
     private static final int TARGET_SETTINGS = 105;
     private static final int TARGET_HIDE = 106;
     private static final int TARGET_EXPAND = 107;
+    private static final int TARGET_LANGUAGES = 108;
+    private static final int TARGET_UNDO = 109;
+    private static final int TARGET_ONE_HANDED = 110;
 
     private final Context context;
     private int toolbarCount;
@@ -105,7 +114,10 @@ public class SuggestionBar extends View {
             String id = items.get(i);
             int icon;
             int target;
-            if (Prefs.TOOLBAR_EMOJI.equals(id)) {
+            if (Prefs.TOOLBAR_MENU.equals(id)) {
+                icon = Key.TYPE_MENU;
+                target = TARGET_MENU;
+            } else if (Prefs.TOOLBAR_EMOJI.equals(id)) {
                 icon = Key.TYPE_EMOJI;
                 target = TARGET_EMOJI;
             } else if (Prefs.TOOLBAR_CLIPBOARD.equals(id)) {
@@ -123,6 +135,15 @@ public class SuggestionBar extends View {
             } else if (Prefs.TOOLBAR_HIDE.equals(id)) {
                 icon = Key.TYPE_HIDE;
                 target = TARGET_HIDE;
+            } else if (Prefs.TOOLBAR_LANGUAGES.equals(id)) {
+                icon = Key.TYPE_LANG;
+                target = TARGET_LANGUAGES;
+            } else if (Prefs.TOOLBAR_UNDO.equals(id)) {
+                icon = Key.TYPE_UNDO;
+                target = TARGET_UNDO;
+            } else if (Prefs.TOOLBAR_ONE_HANDED.equals(id)) {
+                icon = Key.TYPE_ONE_HANDED;
+                target = TARGET_ONE_HANDED;
             } else {
                 icon = Key.TYPE_MENU;
                 target = TARGET_MENU;
@@ -414,7 +435,10 @@ public class SuggestionBar extends View {
         }
         int iconColor = theme.dark ? 0xFFAEB1B4 : theme.barText;
         int color = pressedTarget == target ? theme.accent : iconColor;
-        IconDrawer.draw(canvas, type, rect.centerX(), rect.centerY(), size, paint, color, false);
+        boolean active = type == Key.TYPE_ONE_HANDED
+                && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(context));
+        IconDrawer.draw(canvas, type, rect.centerX(), rect.centerY(), size, paint, color,
+                active);
     }
 
     @Override
@@ -533,6 +557,12 @@ public class SuggestionBar extends View {
             listener.onSettings();
         } else if (target == TARGET_HIDE) {
             listener.onHide();
+        } else if (target == TARGET_LANGUAGES) {
+            listener.onLanguages();
+        } else if (target == TARGET_UNDO) {
+            listener.onUndo();
+        } else if (target == TARGET_ONE_HANDED) {
+            listener.onOneHanded();
         } else if (target == TARGET_EXPAND) {
             listener.onExpandCandidates();
         }
