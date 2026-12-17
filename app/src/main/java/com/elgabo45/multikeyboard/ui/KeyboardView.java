@@ -767,26 +767,44 @@ public class KeyboardView extends View {
     private void drawFlickKanaContent(Canvas canvas, Key key, RectF rect, int textColor) {
         String[] kana = key.longPress;
         float cx = rect.centerX();
-        float baseCy = rect.top + rect.height() * 0.40f;
-        float baseSize = Math.max(rect.height() * 0.34f, dp(keyTextSize));
-        drawCenteredText(canvas, kana[0], cx, baseCy, baseSize, textColor);
+        float cy = rect.centerY();
+        float baseSize = Math.max(rect.height() * 0.30f, dp(Math.max(14, keyTextSize - 2)));
+        drawCenteredText(canvas, kana[0], cx, cy, baseSize, textColor);
 
-        int count = Math.min(5, kana.length - 1);
+        int count = Math.min(4, kana.length - 1);
         if (count <= 0) {
             return;
         }
-        textPaint.setTextSize(dp(Math.max(8, keyTextSize - 13)));
-        textPaint.setColor(Util.withAlpha(textColor, 165));
+        float hintSize = dp(Math.max(8, keyTextSize - 14));
+        textPaint.setTextSize(hintSize);
+        textPaint.setColor(Util.withAlpha(textColor, 150));
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTypeface(defaultTypeface);
-        float rowY = rect.top + rect.height() * 0.80f;
-        float inset = Math.max(dp(8), rect.width() * 0.10f);
-        float usable = Math.max(1f, rect.width() - inset * 2f);
+        Paint.FontMetrics m = textPaint.getFontMetrics();
+
+        // Order: 1=left, 2=up, 3=right, 4=down (matches flick directions)
+        float padX = Math.max(dp(6), rect.width() * 0.16f);
+        float padY = Math.max(dp(6), rect.height() * 0.18f);
         for (int i = 0; i < count; i++) {
-            float x = count == 1 ? cx : rect.left + inset + usable * i / (count - 1);
-            Paint.FontMetrics metrics = textPaint.getFontMetrics();
-            float baseline = rowY - (metrics.ascent + metrics.descent) / 2f;
-            canvas.drawText(kana[i + 1], x, baseline, textPaint);
+            String s = kana[i + 1];
+            if (s == null || s.length() == 0) continue;
+            float x = cx;
+            float y = cy;
+            if (i == 0) { // left
+                x = rect.left + padX;
+                y = cy;
+            } else if (i == 1) { // up
+                x = cx;
+                y = rect.top + padY;
+            } else if (i == 2) { // right
+                x = rect.right - padX;
+                y = cy;
+            } else { // down
+                x = cx;
+                y = rect.bottom - padY;
+            }
+            float baseline = y - (m.ascent + m.descent) / 2f;
+            canvas.drawText(s, x, baseline, textPaint);
         }
     }
 

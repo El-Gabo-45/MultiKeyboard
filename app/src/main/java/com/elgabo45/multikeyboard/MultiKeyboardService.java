@@ -1242,7 +1242,6 @@ public class MultiKeyboardService extends InputMethodService
                 onSwipeFallback(path);
                 return;
             }
-            buildSwipeLayout();
             float density = getResources().getDisplayMetrics().density;
             java.util.ArrayList<dev.dettmer.swipetype.android.GesturePoint> pts =
                     new java.util.ArrayList<dev.dettmer.swipetype.android.GesturePoint>();
@@ -1269,9 +1268,9 @@ public class MultiKeyboardService extends InputMethodService
             com.elgabo45.multikeyboard.swipe.SwipeTyper typer = new com.elgabo45.multikeyboard.swipe.SwipeTyper();
             String seq = typer.pathToLetterSequence(path, rects);
             if (seq == null || seq.length() < 2) return;
-            java.util.List<String> candidates = engine.getSuggestions(language, String.valueOf(seq.charAt(0)), 400);
+            java.util.List<String> candidates = engine.getSuggestions(language, String.valueOf(seq.charAt(0)), 120);
             if (seq.length() >= 2) {
-                java.util.List<String> more = engine.getSuggestions(language, seq.substring(0, Math.min(2, seq.length())), 400);
+                java.util.List<String> more = engine.getSuggestions(language, seq.substring(0, Math.min(2, seq.length())), 120);
                 for (String m : more) { if (!candidates.contains(m)) candidates.add(m); }
             }
             java.util.List<String> out = typer.suggest(path, rects, candidates, 1);
@@ -1541,15 +1540,20 @@ public class MultiKeyboardService extends InputMethodService
         sendDownUpKeyEvents(direction < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
     }
 
+    private long lastBackspaceMs = 0;
+
     @Override
     public void onBackspace() {
         lastWasSpace = false;
+        long nowBs = android.os.SystemClock.uptimeMillis();
+        boolean repeat = (nowBs - lastBackspaceMs) < 120;
+        lastBackspaceMs = nowBs;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
             return;
         }
         // Undo last autocorrect (optional; off by default)
-        if (Prefs.isBackspaceUndoAutocorrect(this)
+        if (!repeat && Prefs.isBackspaceUndoAutocorrect(this)
                 && lastAutoCorrectOriginal != null && lastAutoCorrectReplacement != null) {
             if (currentWord.equals(lastAutoCorrectReplacement)) {
                 String original = lastAutoCorrectOriginal;
@@ -1575,7 +1579,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         lastAutoCorrectOriginal = null;
         lastAutoCorrectReplacement = null;
-        pushUndoSnapshot();
+        if (!repeat) pushUndoSnapshot();
         if (isJapanese()) {
             resetCycle();
             if (jpQwerty() && romajiRaw.length() > 0) {

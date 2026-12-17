@@ -10,60 +10,72 @@ A fast, customizable, multilingual keyboard for **Android 4.4+ (API 19)** with a
 
 ## Features
 
-- **Languages**: English, Spanish, Portuguese, Russian (Cyrillic), Korean (Hangul 2-beolsik composition, including double consonants and compound vowels via Shift/long-press) and Japanese.
+- **Languages**: English, Spanish, Portuguese, Russian (Cyrillic), Korean (Hangul 2-beolsik), Japanese, Chinese (Pinyin/Jyutping/Bopomofo), and other bundled layouts/languages.
 - **Japanese (Gboard-style, built on OpenWnn kana tables)**:
-  - 12-key flick keyboard with undo, cursor keys, dynamic globe/dakuten key while composing (tap cycles dakuten, hold toggles small kana), smiley+記 symbols key, 変換/space key and punctuation flick key (`。` center, `、` left, `？` up, `！` right, `…` down).
-  - Tri-state `あa1` pill (enabled by default): 12-key → Japanese QWERTY with number row and romaji-to-kana input → full Japanese number pad with sub-hint flick keys, and back.
-  - Kanji conversion powered by the bundled JMdict dictionary (Space/変換 converts composing kana; candidates appear in the suggestion strip).
-  - Japanese settings: layout (12-key / QWERTY / number pad), kana output (Hiragana / Katakana / half-width), kana hints, tri-state toggle, half-width space and flick sensitivity.
-- **Unicode emoji**: categorized emoji grid with recents, quick categories, and a space/backspace row. Emoji are inserted as standard Unicode characters.
-- **Word suggestions**: frequency-ranked dictionaries bundled for all supported languages (top 20,000 words each from [FrequencyWords](https://github.com/hermitdave/FrequencyWords)), plus the Japanese JMdict conversion dictionary, a personal learned-word dictionary and `.txt` dictionary import.
+  - 12-key flick keyboard and QWERTY romaji mode.
+  - Tri-state `あa1` toggle (12-key / Japanese QWERTY / number pad).
+  - Kanji conversion powered by bundled dictionary data (JMdict/Mozc-derived assets as included in the project notices).
+  - Flick hints shown around the key (left/up/right/down) for better readability.
+- **Swipe typing (integrated)**:
+  - `libswipetype` modules vendored in `swipetype-core/` and `swipetype-android/` (Apache-2.0).
+  - Native engine used when a `.glide` dictionary is available.
+  - Java fallback (`swipe/SwipeTyper.java`) when native dict/engine is unavailable.
+  - Swipe trail drawn on the keyboard while gesturing.
+- **Suggestions & autocorrect**:
+  - Frequency-ranked bundled dictionaries plus personal learned words.
+  - SymSpell-lite correction index (prebuilt in background) for fast typo correction.
+  - Auto-correct on space (optional, off by default).
+  - Optional “Backspace undoes auto-correct” (off by default).
+  - No learning from password/sensitive/NO_SUGGESTIONS fields.
+- **Emoji / GIFs / clipboard**:
+  - Categorized emoji grid with recents.
+  - In-keyboard GIF/sticker panel (Giphy browse/search) with image commit support where available.
+  - Clipboard panel and useful toolbar actions.
 - **Gboard-style interaction**:
   - Long-press accent/symbol picker with slide-to-select.
   - Key preview popups, Shift double-tap for Caps Lock.
-  - Auto-capitalization and double-space period.
-  - Backspace hold-to-repeat.
+  - Cursor control by swiping space bar.
   - Number row and symbols pages (`?123` → `=\<`).
-  - Globe key cycles languages; long-press the space bar for a language chooser.
-  - Selection-aware deletion through the standard `InputConnection` API.
-  - Clipboard panel with paste action and an undo history in the Japanese 12-key layout.
-  - Gboard-inspired dark and light palettes with rounded keys, pill-shaped Enter/あa1 keys and adaptive Japanese typography.
+  - Toolbar edit/organization (pin/reorder tools like Gboard-style toolbar menu).
 - **Personalization**:
-  - Eight themes: Light, Dark, AMOLED, Mint, Lavender, Sunset, Ocean, Rose.
-  - Eight accent colors (Gboard blue default).
-  - Adjustable keyboard height (170–400 dp), key radius and key text size.
-  - Toggle key sounds, vibration and duration, key previews, number row, key borders, word suggestions, auto-caps, double-space period, space cursor, learning and more.
-  - Japanese card with 12-key/QWERTY/number layout, kana output, tri-state keyboard, half-width space and flick sensitivity.
-- **Bundled and offline**: No network access is required; all dictionaries and emoji data ship inside the APK.
+  - Multiple themes and accent colors.
+  - Adjustable keyboard height, key radius and key text size.
+  - Toggles for sounds, vibration, previews, number row, key borders, suggestions, auto-caps, double-space period, space cursor, learning and more.
 
 ## Project layout
 
-```
-app/                      Active Gradle application (Java, minSdk 19, targetSdk 28)
+```text
+app/                      Active Gradle application (Java, minSdk 19)
   src/main/java/com/elgabo45/multikeyboard/
     MultiKeyboardService.java   InputMethodService implementation
     SettingsActivity.java       Custom-drawn settings screen
-    TestActivity.java           "Try keyboard" playground
-    input/                      Languages, layouts, Hangul composer, dictionaries, emoji data
-    ui/                         Custom keyboard view, suggestion bar, overlay, emoji/clipboard panels, themes
+    input/                      Languages, layouts, dictionaries, suggestion/autocorrect, emoji data
+    swipe/                      Java swipe fallback module
+    ui/                         Keyboard view, panels, toolbar, emoji/GIF/clipboard UI, themes
     util/                       Shared preferences and helpers
-  src/main/assets/dict/         Bundled frequency dictionaries (plain UTF-8 text)
-  src/main/res/                 Manifest resources, strings (en/es), launch icons
+  src/main/assets/dict/         Bundled dictionaries (.txt) and generated .glide swipe dicts
+  src/main/res/                 Manifest resources, strings, icons
+swipetype-core/           Vendored libswipetype C++ core (native swipe engine)
+swipetype-android/        Vendored libswipetype Android/JNI wrapper
 legacy/openwnn/           Preserved upstream OpenWnn source tree (Apache 2.0, not compiled)
-docs/screenshots/         Screenshots captured on the test device
+docs/screenshots/         Screenshots
 ```
 
 ## Building
 
 Requirements:
 
-- JDK 17 or newer (tested with JDK 21)
+- JDK 17+ (use a full JDK with `jlink`; AGP 8.5 JDK image transform needs it)
 - Android SDK Platform 34 and Build-Tools 34.0.0
+- Android NDK 25.2.9519653 (needed for `swipetype-android` native build)
 - `local.properties` pointing at your SDK (`sdk.dir=/path/to/Android/Sdk`)
 
 ```bash
-# Build the debug APK
-./gradlew assembleDebug
+# Build debug APK
+JAVA_HOME=/path/to/jdk-17-full ./gradlew assembleDebug
+
+# Run unit tests
+JAVA_HOME=/path/to/jdk-17-full ./gradlew :app:testDebugUnitTest
 
 # Install on a connected device
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -71,38 +83,29 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Enabling on a device
 
-1. Open **MultiKeyboard** from the launcher (or *Settings → Language & input → MultiKeyboard*).
-2. Tap **Enable keyboard**, enable *MultiKeyboard* in the system list, then return.
-3. Tap **Choose keyboard** (or use the system input method picker) and select *MultiKeyboard*.
-4. Tap **Try keyboard** and start typing in any enabled language.
+1. Open **MultiKeyboard** from the launcher.
+2. Tap **Enable keyboard** and enable *MultiKeyboard* in the system list.
+3. Tap **Choose keyboard** and select *MultiKeyboard*.
 
 From adb:
 
 ```bash
 adb shell ime enable com.elgabo45.multikeyboard/.MultiKeyboardService
 adb shell ime set com.elgabo45.multikeyboard/.MultiKeyboardService
-adb shell am start -n com.elgabo45.multikeyboard/.TestActivity
 ```
-
-## Dictionary import
-
-Bundled dictionaries are already included for all five languages. To import a custom word list:
-
-1. Prepare a UTF-8 `.txt` file with one word per line (up to 20,000 lines).
-2. In **Settings → Dictionaries**, import the file for the currently selected language.
-3. Imported and learned words are stored locally on the device; use **Clear learned words** to reset them.
 
 ## Android 4.4 / API 19 notes
 
-- The app deliberately avoids AndroidX, Material components, `java.util.stream`, and API 21+ window APIs so it runs on API 19.
-- Korean composition, Japanese 12-key/QWERTY/number-pad layouts, flick input, dakuten/small kana, conversion, undo, emoji insertion, suggestions and settings were verified on an Android 4.4.2 tablet (Huawei T1 7.0, API 19, 600×1024 mdpi).
-- Emoji are inserted as standard Unicode strings. Older system fonts may render newer emoji as missing glyphs or monochrome/classic glyphs; this is a font limitation of the device, not of the keyboard input logic.
-- Resulting APK is small (~0.8 MB).
+- The app avoids AndroidX/Material and keeps compatibility with API 19.
+- The tablet target is low-memory (API 19 / ~128MB Dalvik class); heavy work is moved off the UI thread where possible.
+- Emoji rendering depends on device fonts; missing glyphs on old Android are a font limitation.
+- Swipe uses libswipetype native engine when available; Java fallback remains for unsupported/missing `.glide` cases.
 
 ## License and attribution
 
 MultiKeyboard is licensed under the **GNU General Public License v3.0** (see [`LICENSE`](LICENSE)).
 
-- Derived from and inspired by **[OpenWnn](https://github.com/changeworld/OpenWnn)** (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), licensed under Apache 2.0. The upstream source is preserved under [`legacy/openwnn/`](legacy/openwnn/), including its original `NOTICE` and `MODULE_LICENSE_APACHE2`.
-- Bundled frequency word lists are derived from **[FrequencyWords](https://github.com/hermitdave/FrequencyWords)** by Hermit Dave, licensed under the MIT License.
-- Full attribution is in [`NOTICE`](NOTICE), which is also bundled in the app and viewable from **Settings → About → View license**.
+- Derived from and inspired by **[OpenWnn](https://github.com/changeworld/OpenWnn)** (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), Apache 2.0. Upstream source preserved under [`legacy/openwnn/`](legacy/openwnn/).
+- Frequency word lists derived from **[FrequencyWords](https://github.com/hermitdave/FrequencyWords)** (MIT).
+- `libswipetype` (vendored) is licensed under Apache-2.0 (see [`third_party_libswipetype_LICENSE`](third_party_libswipetype_LICENSE)).
+- Full attribution is in [`NOTICE`](NOTICE) (also bundled in app assets).

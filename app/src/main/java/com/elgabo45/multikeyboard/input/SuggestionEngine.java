@@ -289,12 +289,10 @@ public class SuggestionEngine {
         List<String> exact = dictionary == null
                 ? new ArrayList<String>() : dictionary.lookupJapaneseExact(reading, max);
         List<String> predictive = dictionary == null
-                ? new ArrayList<String>() : dictionary.lookupJapanesePredictive(reading, max * 2);
+                ? new ArrayList<String>() : dictionary.lookupJapanesePredictive(reading, Math.min(max * 2, 40));
 
         // Short strips prioritise kanji/predictive candidates; the expanded
         // panel also keeps raw kana forms near the end for quick selection.
-        // Wi/we keep both their hiragana (ゐ/ゑ) and katakana (ヰ/ヱ) spellings,
-        // as well as the common うぃ/うぇ and ウィ/ウェ variants.
         int rawReserve = max >= 10 ? 6 : 0;
         int kanjiLimit = Math.max(0, max - rawReserve);
         for (int i = 0; i < exact.size() && result.size() < kanjiLimit; i++) {
@@ -303,16 +301,13 @@ public class SuggestionEngine {
         for (int i = 0; i < predictive.size() && result.size() < kanjiLimit; i++) {
             addUnique(result, predictive.get(i), max);
         }
-        if (max >= 10) {
+        if (result.size() < max) {
             addKanaForms(result, reading, max);
         }
         if (result.size() < max) {
             for (int i = 0; i < predictive.size() && result.size() < max; i++) {
                 addUnique(result, predictive.get(i), max);
             }
-        }
-        if (result.size() < max) {
-            addKanaForms(result, reading, max);
         }
         return result;
     }
