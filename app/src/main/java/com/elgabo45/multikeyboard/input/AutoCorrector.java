@@ -28,17 +28,7 @@ public class AutoCorrector {
             if (score > bestScore) { bestScore = score; best = cand; }
         }
 
-        // Fallback only for very short/unindexed cases.
-        if (best == null && lower.length() <= 4) {
-            List<String> pool = dictionary.getTopWords(400);
-            for (String cand : pool) {
-                if (cand == null) continue;
-                String c = cand.toLowerCase(Locale.ROOT);
-                if (Math.abs(c.length() - lower.length()) > maxDist) continue;
-                int score = score(lower, c, maxDist);
-                if (score > bestScore) { bestScore = score; best = cand; }
-            }
-        }
+        // No expensive fallback scan on UI thread; SymSpell index handles common cases.
         return bestScore < 0 ? null : best;
     }
 

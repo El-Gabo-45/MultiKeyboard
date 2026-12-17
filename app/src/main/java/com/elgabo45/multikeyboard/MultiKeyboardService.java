@@ -1773,7 +1773,7 @@ public class MultiKeyboardService extends InputMethodService
 
     private void maybeAutoCorrect() {
         if (!Prefs.isAutoCorrectEnabled(this) || isKorean() || isJapanese()
-                || isPhonetic() || currentWord.length() < 2) {
+                || isPhonetic() || currentWord.length() < 3 || currentWord.length() > 25) {
             return;
         }
         if (Prefs.isSpellCheckEnabled(this) && engine.isDictionaryLoaded(language) && engine.isKnownWord(language, currentWord)) {

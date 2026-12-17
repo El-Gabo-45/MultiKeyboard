@@ -1273,13 +1273,16 @@ public class KeyboardView extends View {
     private void cancelPress(boolean redraw) {
         handler.removeCallbacks(longPressRunnable);
         handler.removeCallbacks(repeatRunnable);
-        boolean hadState = pressedKey != null || repeating || alternativeMode || cursorDrag || flickActive;
+        boolean hadState = pressedKey != null || repeating || alternativeMode || cursorDrag || flickActive || swipeMode;
         repeating = false;
         alternativeMode = false;
         cursorDrag = false;
         flickActive = false;
         flickIndex = -1;
         flickDirection = 0;
+        swipeMode = false;
+        swipePath.clear();
+        swipeLastKeyIndex = -1;
         pressedKey = null;
         hideOverlay();
         if (redraw && hadState) invalidate();
