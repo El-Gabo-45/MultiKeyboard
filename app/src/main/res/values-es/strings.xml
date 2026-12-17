@@ -36,6 +36,7 @@
     <string name="japanese_title">Japonés (OpenWnn)</string>
     <string name="space_cursor">Mover cursor deslizando la barra espaciadora</string>
     <string name="auto_correct">Autocorrección al pulsar espacio</string>
+    <string name="backspace_undo_autocorrect">Borrar deshace la autocorrección</string>
     <string name="long_press_delay_label">Retardo de pulsación larga</string>
     <string name="vibrate_duration_label">Duración de la vibración</string>
     <string name="space_label_space">Espacio</string>

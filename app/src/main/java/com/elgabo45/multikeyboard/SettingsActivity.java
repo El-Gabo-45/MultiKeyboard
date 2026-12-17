@@ -1124,6 +1124,13 @@ public class SettingsActivity extends Activity {
                         Prefs.setAutoCorrectEnabled(SettingsActivity.this, isChecked);
                     }
                 });
+        addToggleRow(content, R.string.backspace_undo_autocorrect, Prefs.isBackspaceUndoAutocorrect(this),
+                new BoolSetter() {
+                    @Override
+                    public void set(boolean isChecked) {
+                        Prefs.setBackspaceUndoAutocorrect(SettingsActivity.this, isChecked);
+                    }
+                });
         addToggleRow(content, R.string.auto_caps, Prefs.getAutoCaps(this),
                 new BoolSetter() {
                     @Override

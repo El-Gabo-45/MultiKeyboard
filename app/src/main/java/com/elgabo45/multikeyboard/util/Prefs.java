@@ -35,6 +35,7 @@ public final class Prefs {
     public static final String KEY_SPACE_LABEL = "space_label";
     public static final String KEY_SUGGESTION_BAR = "suggestion_bar";
     public static final String KEY_AUTO_CORRECT = "auto_correct";
+    public static final String KEY_BACKSPACE_UNDO_AUTOCORRECT = "backspace_undo_autocorrect";
     public static final String KEY_SPACE_CURSOR = "space_cursor";
     public static final String KEY_JP_LAYOUT = "jp_layout";
     public static final String KEY_JP_KANA = "jp_kana";
@@ -349,6 +350,14 @@ public final class Prefs {
 
     public static void setAutoCorrectEnabled(Context context, boolean value) {
         sp(context).edit().putBoolean(KEY_AUTO_CORRECT, value).apply();
+    }
+
+    public static boolean isBackspaceUndoAutocorrect(Context context) {
+        return sp(context).getBoolean(KEY_BACKSPACE_UNDO_AUTOCORRECT, false);
+    }
+
+    public static void setBackspaceUndoAutocorrect(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_BACKSPACE_UNDO_AUTOCORRECT, value).apply();
     }
 
     public static boolean isSpaceCursorEnabled(Context context) {

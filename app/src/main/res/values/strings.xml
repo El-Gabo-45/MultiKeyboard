@@ -36,6 +36,7 @@
     <string name="japanese_title">Japanese (OpenWnn)</string>
     <string name="space_cursor">Move cursor by sliding space bar</string>
     <string name="auto_correct">Auto-correct on space</string>
+    <string name="backspace_undo_autocorrect">Backspace undoes auto-correct</string>
     <string name="long_press_delay_label">Long-press delay</string>
     <string name="vibrate_duration_label">Vibration duration</string>
     <string name="space_label_space">Space</string>

@@ -1548,8 +1548,9 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
-        // Undo last autocorrect (when user presses backspace right after correction)
-        if (lastAutoCorrectOriginal != null && lastAutoCorrectReplacement != null) {
+        // Undo last autocorrect (optional; off by default)
+        if (Prefs.isBackspaceUndoAutocorrect(this)
+                && lastAutoCorrectOriginal != null && lastAutoCorrectReplacement != null) {
             if (currentWord.equals(lastAutoCorrectReplacement)) {
                 String original = lastAutoCorrectOriginal;
                 lastAutoCorrectOriginal = null;
