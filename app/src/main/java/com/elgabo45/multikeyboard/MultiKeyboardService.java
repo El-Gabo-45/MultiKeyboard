@@ -59,6 +59,8 @@ public class MultiKeyboardService extends InputMethodService
 
     private static MultiKeyboardService instance;
     public static MultiKeyboardService getInstance() { return instance; }
+    private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable suggestionsRunnable = new Runnable() { @Override public void run() { updateSuggestionsNow(); } };
 
     private static final long DOUBLE_TAP_MS = 360;
     private static final long DOUBLE_SPACE_MS = 750;
@@ -2296,6 +2298,11 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private void updateSuggestions() {
+        mainHandler.removeCallbacks(suggestionsRunnable);
+        mainHandler.postDelayed(suggestionsRunnable, 35);
+    }
+
+    private void updateSuggestionsNow() {
         if (!viewsReady) {
             return;
         }

@@ -76,6 +76,7 @@ public class KeyboardView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private android.graphics.Typeface bopomofoTypeface;
+    private final android.graphics.Typeface defaultTypeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL);
     private final float density;
     private final Handler handler = new Handler();
     private final List<KeyRect> keyRects = new ArrayList<KeyRect>();
@@ -117,6 +118,8 @@ public class KeyboardView extends View {
     private boolean longPressTriggered;
     private boolean alternativeMode;
     private boolean repeating;
+    private int activePointerId = -1;
+
     private final Runnable longPressRunnable = new Runnable() {
         @Override
         public void run() {
@@ -539,11 +542,11 @@ public class KeyboardView extends View {
         float size = Math.max(dp(7), Math.min(dp(10), rect.height() * 0.17f));
         float margin = dp(4);
         if (rect.width() < dp(24)) margin = dp(2);
-        textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
-                android.graphics.Typeface.NORMAL));
+        textPaint.setTypeface(defaultTypeface);
         textPaint.setTextSize(size);
         textPaint.setColor(Util.withAlpha(textColor, 145));
-        Paint.FontMetrics fm = textPaint.getFontMetrics();
+        textPaint.getFontMetrics(fontMetrics);
+        Paint.FontMetrics fm = fontMetrics;
         float topBaseline = rect.top + dp(2) - fm.ascent;
 
         if (right != null && right.length() > 0 && !right.equals(key.label) && !right.equals(key.output)) {
@@ -725,13 +728,13 @@ public class KeyboardView extends View {
             textPaint.setTextSize(size);
             textPaint.setColor(i == active ? Util.withAlpha(activeColor, 255)
                     : Util.withAlpha(primaryA, 105));
-            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            textPaint.getFontMetrics(fontMetrics);
+        Paint.FontMetrics fm = fontMetrics;
             float baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f;
             canvas.drawText(labels[i], x, baseline, textPaint);
             x += widths[i] + gap;
         }
-        textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
-                android.graphics.Typeface.NORMAL));
+        textPaint.setTypeface(defaultTypeface);
     }
 
     private void drawFlickKanaContent(Canvas canvas, Key key, RectF rect, int textColor) {
@@ -748,8 +751,7 @@ public class KeyboardView extends View {
         textPaint.setTextSize(dp(Math.max(8, keyTextSize - 13)));
         textPaint.setColor(Util.withAlpha(textColor, 165));
         textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
-                android.graphics.Typeface.NORMAL));
+        textPaint.setTypeface(defaultTypeface);
         float rowY = rect.top + rect.height() * 0.80f;
         float inset = Math.max(dp(8), rect.width() * 0.10f);
         float usable = Math.max(1f, rect.width() - inset * 2f);
@@ -760,6 +762,8 @@ public class KeyboardView extends View {
             canvas.drawText(kana[i + 1], x, baseline, textPaint);
         }
     }
+
+    private final Paint.FontMetrics fontMetrics = new Paint.FontMetrics();
 
     private void drawCenteredText(Canvas canvas, String text, float cx, float cy, float size,
                                   int color) {
@@ -772,11 +776,10 @@ public class KeyboardView extends View {
         if (bopomofoTypeface != null && needsBopomofoFont(text)) {
             textPaint.setTypeface(bopomofoTypeface);
         } else {
-            textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
-                    android.graphics.Typeface.NORMAL));
+            textPaint.setTypeface(defaultTypeface);
         }
-        Paint.FontMetrics metrics = textPaint.getFontMetrics();
-        float baseline = cy - (metrics.ascent + metrics.descent) / 2f;
+        textPaint.getFontMetrics(fontMetrics);
+        float baseline = cy - (fontMetrics.ascent + fontMetrics.descent) / 2f;
         canvas.drawText(text, cx, baseline, textPaint);
     }
 
@@ -793,26 +796,54 @@ public class KeyboardView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                handleDown(event);
-                return pressedKey != null;
-            case MotionEvent.ACTION_MOVE:
-                handleMove(event);
+                activePointerId = event.getPointerId(0);
+                handleDown(event.getX(), event.getY());
                 return true;
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                // Fast typing: new finger down commits previous key and becomes active.
+                int idx = event.getActionIndex();
+                activePointerId = event.getPointerId(idx);
+                handleDown(event.getX(idx), event.getY(idx));
+                return true;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                int idx = event.findPointerIndex(activePointerId);
+                if (idx < 0) return true;
+                handleMove(event.getX(idx), event.getY(idx));
+                return true;
+            }
             case MotionEvent.ACTION_UP:
-                handleUp(event);
+                if (event.getPointerId(0) == activePointerId) {
+                    handleUp(event.getX(0), event.getY(0));
+                    activePointerId = -1;
+                }
                 return true;
+            case MotionEvent.ACTION_POINTER_UP: {
+                int idx = event.getActionIndex();
+                if (event.getPointerId(idx) == activePointerId) {
+                    handleUp(event.getX(idx), event.getY(idx));
+                    activePointerId = -1;
+                }
+                return true;
+            }
             case MotionEvent.ACTION_CANCEL:
-                cancelPress();
+                cancelPress(true);
+                activePointerId = -1;
                 return true;
             default:
                 return super.onTouchEvent(event);
         }
     }
 
-    private void handleDown(MotionEvent event) {
-        cancelPress();
-        downX = event.getX();
-        downY = event.getY();
+    private void handleDown(float x, float y) {
+        // If a previous key is still pending (fast typing), commit it instead of dropping it.
+        if (pressedKey != null && !longPressTriggered && !alternativeMode && !cursorDrag && !flickActive
+                && !repeating) {
+            performKey(pressedKey.key);
+        }
+        cancelPress(false);
+        downX = x;
+        downY = y;
         pressedKey = findKey(downX, downY);
         if (pressedKey == null) {
             return;
@@ -827,28 +858,31 @@ public class KeyboardView extends View {
         flickIndex = -1;
         feedback();
         Key key = pressedKey.key;
-        if (Prefs.getPopup(getContext()) && (key.type == Key.TYPE_CHAR
+        boolean showPopup = Prefs.getPopup(getContext()) && (key.type == Key.TYPE_CHAR
                 || key.type == Key.TYPE_COMMA || key.type == Key.TYPE_PERIOD)
-                && key.displayLabel().length() > 0) {
+                && key.displayLabel().length() > 0;
+        if (showPopup) {
             showPreview();
         }
-        handler.postDelayed(longPressRunnable, longPressMs);
+        if (key.longPress != null && key.longPress.length > 0 || key.type == Key.TYPE_BACKSPACE) {
+            handler.postDelayed(longPressRunnable, longPressMs);
+        }
         invalidate();
     }
 
-    private void handleMove(MotionEvent event) {
+    private void handleMove(float x, float y) {
         if (pressedKey == null) {
             return;
         }
         if (alternativeMode && overlay != null) {
             getLocationOnScreen(location);
             overlay.getLocationOnScreen(overlayLocation);
-            float overlayX = event.getX() + location[0] - overlayLocation[0];
+            float overlayX = x + location[0] - overlayLocation[0];
             overlay.selectAlternative(overlay.alternativeIndexAt(overlayX));
             return;
         }
-        float dx = event.getX() - downX;
-        float dy = event.getY() - downY;
+        float dx = x - downX;
+        float dy = y - downY;
         if (pressedKey.key.flick && pressedKey.key.longPress != null
                 && pressedKey.key.longPress.length >= 5 && !alternativeMode && !cursorDrag) {
             float flickThreshold = dp(Prefs.getJapaneseFlickSensitivity(getContext()));
@@ -895,38 +929,38 @@ public class KeyboardView extends View {
         if (spaceCursor && pressedKey.key.type == Key.TYPE_SPACE && !alternativeMode) {
             if (!cursorDrag && Math.abs(dx) > dp(14) && Math.abs(dx) > Math.abs(dy) * 1.4f) {
                 cursorDrag = true;
-                cursorX = event.getX();
+                cursorX = x;
                 longPressTriggered = true;
                 handler.removeCallbacks(longPressRunnable);
                 hideOverlay();
             }
             if (cursorDrag) {
                 float step = dp(18);
-                float delta = event.getX() - cursorX;
+                float delta = x - cursorX;
                 while (delta >= step) {
                     if (listener != null) {
                         listener.onCursorMove(1);
                     }
                     cursorX += step;
-                    delta = event.getX() - cursorX;
+                    delta = x - cursorX;
                 }
                 while (delta <= -step) {
                     if (listener != null) {
                         listener.onCursorMove(-1);
                     }
                     cursorX -= step;
-                    delta = event.getX() - cursorX;
+                    delta = x - cursorX;
                 }
                 return;
             }
         }
         if (dx * dx + dy * dy > dp(34) * dp(34)
-                && !pressedKey.rect.contains(event.getX(), event.getY())) {
+                && !pressedKey.rect.contains(x, y)) {
             cancelPress();
         }
     }
 
-    private void handleUp(MotionEvent event) {
+    private void handleUp(float x, float y) {
         handler.removeCallbacks(longPressRunnable);
         handler.removeCallbacks(repeatRunnable);
         repeating = false;
@@ -969,7 +1003,7 @@ public class KeyboardView extends View {
             invalidate();
             return;
         }
-        if (!longPressTriggered && pressedKey.rect.contains(event.getX(), event.getY())) {
+        if (!longPressTriggered && pressedKey.rect.contains(x, y)) {
             performKey(pressedKey.key);
         }
         hideOverlay();
@@ -1109,9 +1143,12 @@ public class KeyboardView extends View {
         return null;
     }
 
-    private void cancelPress() {
+    private void cancelPress() { cancelPress(true); }
+
+    private void cancelPress(boolean redraw) {
         handler.removeCallbacks(longPressRunnable);
         handler.removeCallbacks(repeatRunnable);
+        boolean hadState = pressedKey != null || repeating || alternativeMode || cursorDrag || flickActive;
         repeating = false;
         alternativeMode = false;
         cursorDrag = false;
@@ -1120,7 +1157,7 @@ public class KeyboardView extends View {
         flickDirection = 0;
         pressedKey = null;
         hideOverlay();
-        invalidate();
+        if (redraw && hadState) invalidate();
     }
 
     private void hideOverlay() {
