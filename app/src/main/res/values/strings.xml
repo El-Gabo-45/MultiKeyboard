@@ -3,6 +3,8 @@
     <string name="app_name">MultiKeyboard</string>
     <string name="ime_name">MultiKeyboard</string>
     <string name="app_subtitle">Fast, customizable, multilingual keyboard for Android 4.4+</string>
+    <string name="settings_title">MultiKeyboard settings</string>
+    <string name="preferences_title">Preferences</string>
 
     <string name="subtype_en">English</string>
     <string name="subtype_es">Español</string>
@@ -31,7 +33,7 @@
     <string name="jp_qwerty_alphabet_hint">Use QWERTY for the Alphabet input mode.</string>
     <string name="jp_flick_sensitivity_label">Flick sensitivity</string>
     <string name="japanese_hint">Gboard-style Japanese input built on the original OpenWnn kana tables. The main layout is either the 12-key flick keyboard or the romaji QWERTY keyboard (letters convert to kana and kanji candidates). The あa1 key cycles Hiragana, Alphabet (raw Latin for Latin-script languages) and Digit when tri-state is on. Space converts kana/kanji using the bundled JMdict dictionary.</string>
-    <string name="japanese_title">JAPANESE (OPENWNN)</string>
+    <string name="japanese_title">Japanese (OpenWnn)</string>
     <string name="space_cursor">Move cursor by sliding space bar</string>
     <string name="auto_correct">Auto-correct on space</string>
     <string name="long_press_delay_label">Long-press delay</string>
@@ -54,17 +56,17 @@
     <string name="enable_more_languages">Enable more languages in MultiKeyboard settings</string>
     <string name="choose_language">Choose language</string>
 
-    <string name="setup_title">SETUP</string>
+    <string name="setup_title">Keyboard setup</string>
     <string name="ime_enabled">MultiKeyboard is enabled and ready.</string>
     <string name="ime_disabled">MultiKeyboard is not enabled yet.</string>
     <string name="enable_keyboard">Enable keyboard</string>
     <string name="choose_keyboard">Choose keyboard</string>
     <string name="try_keyboard">Try keyboard</string>
 
-    <string name="languages_title">LANGUAGES</string>
+    <string name="languages_title">Languages</string>
     <string name="languages_hint">Select one or more languages. Tap the globe key to switch, or long-press it for a list.</string>
 
-    <string name="appearance_title">APPEARANCE</string>
+    <string name="appearance_title">Appearance</string>
     <string name="theme_label">Theme</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -86,7 +88,7 @@
     <string name="suggestions">Word suggestions</string>
     <string name="learning">Learn new words</string>
 
-    <string name="dictionary_title">DICTIONARIES</string>
+    <string name="dictionary_title">Dictionary</string>
     <string name="dictionary_hint">Bundled frequency dictionaries are included. You can import your own word list (one word per line, .txt) for the current language.</string>
     <string name="dictionary_status">Bundled: %1$d words · Learned: %2$d words (%3$s)</string>
     <string name="import_dictionary">Import dictionary (.txt)</string>
@@ -97,7 +99,7 @@
     <string name="import_empty">No valid words were found</string>
     <string name="learned_cleared">Learned words cleared</string>
 
-    <string name="about_title">ABOUT</string>
+    <string name="about_title">About</string>
     <string name="version_label">Version %1$s</string>
     <string name="about_text">MultiKeyboard is a Gboard-inspired IME with a custom-drawn interface, Hangul composition, OpenWnn-based Japanese (12-key and QWERTY with kana/kanji conversion), Latin, AZERTY, QWERTZ, Cyrillic, Greek, Hangul, Japanese, Mandarin Pinyin and Cantonese Jyutping layouts, frequency dictionaries (JMdict, CC-CEDICT, Unihan, FrequencyWords), Unicode emoji and a statistical next-word model. Android 4.4 (API 19) is fully supported.
 
@@ -146,11 +148,11 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="clipboard_cleared">Clipboard cleared</string>
     <string name="clipboard_removed">Clip removed</string>
     <string name="clipboard_hint">Tap a clip to paste it. Long-press a card to remove it. Clips are kept locally on this device.</string>
-    <string name="clipboard_section_title">CLIPBOARD</string>
+    <string name="clipboard_section_title">Clipboard</string>
     <string name="clipboard_history_enabled">Save clipboard history</string>
     <string name="clipboard_history_clear">Clear clipboard history</string>
     <string name="clipboard_history_cleared">Clipboard history cleared</string>
-    <string name="emoji_section_title">EMOJI</string>
+    <string name="emoji_section_title">Emoji</string>
     <string name="emoji_recents_enabled">Show and save recent emoji</string>
     <string name="emoji_recents_clear">Clear recent emoji</string>
     <string name="emoji_recents_cleared">Recent emoji cleared</string>
@@ -164,7 +166,7 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="subtype_uk">Українська</string>
     <string name="subtype_zh">简体中文</string>
     <string name="subtype_yue">粵語</string>
-    <string name="keys_title">KEYS</string>
+    <string name="keys_title">Keys</string>
     <string name="number_row_passwords">Number row for passwords</string>
     <string name="emoji_key">Emoji key</string>
     <string name="language_switch_key">Language switch key</string>
@@ -174,7 +176,7 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="one_handed_off">Off</string>
     <string name="one_handed_left">Left</string>
     <string name="one_handed_right">Right</string>
-    <string name="toolbar_title">TOOLBAR</string>
+    <string name="toolbar_title">Toolbar</string>
     <string name="toolbar_hint">Customize your toolbar: reorder shortcuts with the arrows and enable or disable each one.</string>
     <string name="toolbar_menu">Toolbar menu</string>
     <string name="toolbar_emoji">Emoji</string>
@@ -191,13 +193,13 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="emoji_on_symbols">Emoji key on symbols keyboard</string>
     <string name="touch_title">TOUCH &amp; HOLD KEYS</string>
     <string name="long_press_symbols">Long-press keys for symbols</string>
-    <string name="corrections_title">CORRECTIONS &amp; SUGGESTIONS</string>
+    <string name="corrections_title">Corrections &amp; suggestions</string>
     <string name="spell_check">Spell check</string>
     <string name="auto_space_punctuation">Auto-space after punctuation</string>
     <string name="filter_offensive">Filter offensive words</string>
     <string name="clipboard_suggestions">Show clipboard in suggestion strip</string>
     <string name="clipboard_addresses">Show addresses and phone numbers</string>
-    <string name="privacy_title">PRIVACY &amp; DATA</string>
+    <string name="privacy_title">Privacy &amp; data</string>
     <string name="privacy_hint">MultiKeyboard works fully offline. Learned words, clipboard history and emoji recents are stored only on this device. Nothing is uploaded or shared.</string>
     <string name="delete_learned_data">Delete learned words and data</string>
     <string name="delete_data_confirm_title">Delete learned data</string>
@@ -208,7 +210,7 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="personal_dict_add_hint">Word</string>
     <string name="personal_dict_added">Word added</string>
     <string name="personal_dict_add_action">Add</string>
-    <string name="chinese_title">CHINESE &amp; CANTONESE</string>
+    <string name="chinese_title">Chinese &amp; Cantonese</string>
     <string name="chinese_hint">Type pinyin (Mandarin) or Jyutping (Cantonese) without tones; candidates appear in the suggestion strip. Tap the top candidate or space to insert, and use the arrow to expand all candidates.</string>
     <string name="chinese_pinyin">Mandarin Pinyin</string>
     <string name="chinese_jyutping">Cantonese Jyutping</string>

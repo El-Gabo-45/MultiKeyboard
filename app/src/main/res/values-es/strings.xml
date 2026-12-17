@@ -3,6 +3,8 @@
     <string name="app_name">MultiKeyboard</string>
     <string name="ime_name">MultiKeyboard</string>
     <string name="app_subtitle">Teclado multilingüe, rápido y personalizable para Android 4.4+</string>
+    <string name="settings_title">Ajustes de MultiKeyboard</string>
+    <string name="preferences_title">Preferencias</string>
 
     <string name="subtype_en">English</string>
     <string name="subtype_es">Español</string>
@@ -31,7 +33,7 @@
     <string name="jp_qwerty_alphabet_hint">Usar QWERTY en el modo Alfabeto.</string>
     <string name="jp_flick_sensitivity_label">Sensibilidad del flick</string>
     <string name="japanese_hint">Entrada japonesa basada en las tablas originales de OpenWnn. El diseño principal puede ser el teclado de 12 teclas con flick o el teclado QWERTY romaji (las letras se convierten en kana con candidatos a kanji). La tecla あa1 alterna entre Hiragana, Alfabeto (latín directo para idiomas con alfabeto latino) y Dígitos si el modo de 3 estados está activo. El espacio convierte kana/kanji con el diccionario JMdict incluido.</string>
-    <string name="japanese_title">JAPONÉS (OPENWNN)</string>
+    <string name="japanese_title">Japonés (OpenWnn)</string>
     <string name="space_cursor">Mover cursor deslizando la barra espaciadora</string>
     <string name="auto_correct">Autocorrección al pulsar espacio</string>
     <string name="long_press_delay_label">Retardo de pulsación larga</string>
@@ -54,17 +56,17 @@
     <string name="enable_more_languages">Activa más idiomas en los ajustes de MultiKeyboard</string>
     <string name="choose_language">Elegir idioma</string>
 
-    <string name="setup_title">CONFIGURACIÓN</string>
+    <string name="setup_title">Configuración del teclado</string>
     <string name="ime_enabled">MultiKeyboard está activado y listo.</string>
     <string name="ime_disabled">MultiKeyboard todavía no está activado.</string>
     <string name="enable_keyboard">Activar teclado</string>
     <string name="choose_keyboard">Elegir teclado</string>
     <string name="try_keyboard">Probar teclado</string>
 
-    <string name="languages_title">IDIOMAS</string>
+    <string name="languages_title">Idiomas</string>
     <string name="languages_hint">Elige uno o varios idiomas. Toca el globo para cambiar de idioma o mantenlo pulsado para ver la lista.</string>
 
-    <string name="appearance_title">APARIENCIA</string>
+    <string name="appearance_title">Apariencia</string>
     <string name="theme_label">Tema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
@@ -86,7 +88,7 @@
     <string name="suggestions">Sugerencias de palabras</string>
     <string name="learning">Aprender palabras nuevas</string>
 
-    <string name="dictionary_title">DICCIONARIOS</string>
+    <string name="dictionary_title">Diccionario</string>
     <string name="dictionary_hint">Incluye diccionarios de frecuencia. Puedes importar tu propia lista de palabras (una por línea, .txt) para el idioma actual.</string>
     <string name="dictionary_status">Incluidas: %1$d palabras · Aprendidas: %2$d palabras (%3$s)</string>
     <string name="import_dictionary">Importar diccionario (.txt)</string>
@@ -97,7 +99,7 @@
     <string name="import_empty">No se encontraron palabras válidas</string>
     <string name="learned_cleared">Palabras aprendidas borradas</string>
 
-    <string name="about_title">ACERCA DE</string>
+    <string name="about_title">Acerca de</string>
     <string name="version_label">Versión %1$s</string>
     <string name="about_text">MultiKeyboard es un teclado inspirado en Gboard con interfaz dibujada a medida, composición Hangul, japonés basado en OpenWnn (12 teclas y QWERTY con conversión kana/kanji), diseños cirílicos y latinos, diccionarios de frecuencia, diccionario japonés JMdict, emoji Unicode y un modelo estadístico de siguiente palabra. Compatible con Android 4.4 (API 19).
 
@@ -146,18 +148,18 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="clipboard_cleared">Portapapeles vaciado</string>
     <string name="clipboard_removed">Recorte eliminado</string>
     <string name="clipboard_hint">Toca un recorte para pegarlo. Mantén pulsada una tarjeta para eliminarla. Los recortes se guardan solo en este dispositivo.</string>
-    <string name="clipboard_section_title">PORTAPAPELES</string>
+    <string name="clipboard_section_title">Portapapeles</string>
     <string name="clipboard_history_enabled">Guardar historial del portapapeles</string>
     <string name="clipboard_history_clear">Borrar historial del portapapeles</string>
     <string name="clipboard_history_cleared">Historial del portapapeles borrado</string>
-    <string name="emoji_section_title">EMOJI</string>
+    <string name="emoji_section_title">Emoji</string>
     <string name="emoji_recents_enabled">Mostrar y guardar emojis recientes</string>
     <string name="emoji_recents_clear">Borrar emojis recientes</string>
     <string name="emoji_recents_cleared">Emojis recientes borrados</string>
     <string name="next_word">Predicciones de siguiente palabra</string>
 
     <!-- Ajustes: categorías y controles restantes -->
-    <string name="keys_title">TECLAS</string>
+    <string name="keys_title">Teclas</string>
     <string name="number_row_passwords">Fila de números para contraseñas</string>
     <string name="emoji_key">Tecla de emoji</string>
     <string name="language_switch_key">Tecla de cambio de idioma</string>
@@ -167,7 +169,7 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="one_handed_off">Desactivado</string>
     <string name="one_handed_left">Izquierda</string>
     <string name="one_handed_right">Derecha</string>
-    <string name="toolbar_title">BARRA DE HERRAMIENTAS</string>
+    <string name="toolbar_title">Barra de herramientas</string>
     <string name="toolbar_hint">Personaliza tu barra de herramientas: reordena los atajos con las flechas y activa o desactiva cada uno.</string>
     <string name="toolbar_menu">Menú de la barra</string>
     <string name="toolbar_emoji">Emoji</string>
@@ -184,13 +186,13 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="emoji_on_symbols">Tecla de emoji en el teclado de símbolos</string>
     <string name="touch_title">TOQUE Y PULSACIÓN PROLONGADA</string>
     <string name="long_press_symbols">Mantener pulsado para símbolos</string>
-    <string name="corrections_title">CORRECCIÓN Y SUGERENCIAS</string>
+    <string name="corrections_title">Correcciones y sugerencias</string>
     <string name="spell_check">Corrector ortográfico</string>
     <string name="auto_space_punctuation">Espacio automático tras puntuación</string>
     <string name="filter_offensive">Filtrar palabras ofensivas</string>
     <string name="clipboard_suggestions">Mostrar portapapeles en la barra de sugerencias</string>
     <string name="clipboard_addresses">Mostrar direcciones y números de teléfono</string>
-    <string name="privacy_title">PRIVACIDAD Y DATOS</string>
+    <string name="privacy_title">Privacidad y datos</string>
     <string name="privacy_hint">MultiKeyboard funciona totalmente sin conexión. Las palabras aprendidas, el historial del portapapeles y los emojis recientes se guardan solo en este dispositivo. Nada se sube ni se comparte.</string>
     <string name="delete_learned_data">Borrar palabras aprendidas y datos</string>
     <string name="delete_data_confirm_title">Borrar datos aprendidos</string>
@@ -201,7 +203,7 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="personal_dict_add_hint">Palabra</string>
     <string name="personal_dict_added">Palabra añadida</string>
     <string name="personal_dict_add_action">Añadir</string>
-    <string name="chinese_title">CHINO Y CANTONÉS</string>
+    <string name="chinese_title">Chino y cantonés</string>
     <string name="chinese_pinyin">Mandarín Pinyin</string>
     <string name="chinese_jyutping">Cantonés Jyutping</string>
     <string name="chinese_hint">Escribe pinyin (mandarín) o jyutping (cantonés) sin tonos; los candidatos aparecen en la barra de sugerencias. Toca el primer candidato o la barra espaciadora para insertarlo, y usa la flecha para ampliar todos los candidatos.</string>
