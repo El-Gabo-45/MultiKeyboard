@@ -918,7 +918,10 @@ public class KeyboardView extends View {
         if (showPopup) {
             showPreview();
         }
-        if (key.longPress != null && key.longPress.length > 0 || key.type == Key.TYPE_BACKSPACE) {
+        if ((key.longPress != null && key.longPress.length > 0)
+                || key.type == Key.TYPE_BACKSPACE
+                || key.type == Key.TYPE_SPACE
+                || key.type == Key.TYPE_LANG) {
             handler.postDelayed(longPressRunnable, longPressMs);
         }
         invalidate();
