@@ -4,14 +4,17 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.os.Handler;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.Scroller;
 
+import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
@@ -46,6 +49,9 @@ public class SuggestionBar extends View {
         void onHide();
 
         void onExpandCandidates();
+
+        /** Called when an item is dropped onto the main toolbar in edit mode. */
+        void onToolbarDrop(String item, int index);
     }
 
     private static final int MAX_SUGGESTIONS = 64;
@@ -66,6 +72,46 @@ public class SuggestionBar extends View {
     private int toolbarCount;
     private final int[] toolbarIcons = new int[Prefs.TOOLBAR_ALL.length];
     private final int[] toolbarTargets = new int[Prefs.TOOLBAR_ALL.length];
+
+    private boolean editMode;
+    private int editCount;
+    private final String[] editIds = new String[Prefs.TOOLBAR_ALL.length];
+    private final int[] editIcons = new int[Prefs.TOOLBAR_ALL.length];
+    private final int[] editTargets = new int[Prefs.TOOLBAR_ALL.length];
+    private final RectF[] editRects = new RectF[Prefs.TOOLBAR_ALL.length];
+    private final RectF editCheckRect = new RectF();
+    private OverlayView overlay;
+    private final Handler handler = new Handler();
+    private int editPressIndex = -1;
+    private boolean editCheckPressed;
+    private boolean toolbarDragging;
+    private String toolbarDragId;
+    private int toolbarDragIcon;
+    private int toolbarDropIndex = -1;
+    private boolean toolbarDropOver;
+    private float toolbarDownRawX;
+    private float toolbarDownRawY;
+    private float toolbarRawX;
+    private float toolbarRawY;
+    private final Runnable toolbarLongPress = new Runnable() {
+        @Override
+        public void run() {
+            if (!editMode || editPressIndex < 0 || editPressIndex >= editCount) {
+                return;
+            }
+            toolbarDragging = true;
+            toolbarDragId = editIds[editPressIndex];
+            toolbarDragIcon = editIcons[editPressIndex];
+            editPressIndex = -1;
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            if (overlay != null) {
+                overlay.showToolbarDragGhost(toolbarRawX, toolbarRawY,
+                        toolbarDragIcon, null);
+            }
+            updateToolbarDrop(toolbarRawX, toolbarRawY);
+            invalidate();
+        }
+    };
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -101,56 +147,110 @@ public class SuggestionBar extends View {
         scroller = new Scroller(context);
         for (int i = 0; i < toolbarRects.length; i++) {
             toolbarRects[i] = new RectF();
+            editRects[i] = new RectF();
         }
         setWillNotDraw(false);
         reloadToolbar();
     }
 
+    public void setOverlay(OverlayView overlay) {
+        this.overlay = overlay;
+    }
+
+    /** Gboard-style customize mode: the strip becomes a full-width toolbar. */
+    public void setToolbarEditMode(boolean enabled) {
+        if (editMode == enabled) {
+            return;
+        }
+        editMode = enabled;
+        editPressIndex = -1;
+        editCheckPressed = false;
+        toolbarDragging = false;
+        toolbarDropIndex = -1;
+        toolbarDropOver = false;
+        handler.removeCallbacks(toolbarLongPress);
+        if (overlay != null) {
+            overlay.hideToolbarDragGhost();
+        }
+        reloadToolbar();
+        if (getWidth() > 0 && getHeight() > 0) {
+            layoutRects(getWidth(), getHeight());
+        }
+        invalidate();
+    }
+
+    public boolean isToolbarEditMode() {
+        return editMode;
+    }
+
+    private int iconFor(String id) {
+        if (Prefs.TOOLBAR_MENU.equals(id)) {
+            return Key.TYPE_MENU;
+        } else if (Prefs.TOOLBAR_EMOJI.equals(id)) {
+            return Key.TYPE_EMOJI;
+        } else if (Prefs.TOOLBAR_CLIPBOARD.equals(id)) {
+            return Key.TYPE_CLIPBOARD;
+        } else if (Prefs.TOOLBAR_EDIT.equals(id)) {
+            return Key.TYPE_EDIT;
+        } else if (Prefs.TOOLBAR_RESIZE.equals(id)) {
+            return Key.TYPE_RESIZE;
+        } else if (Prefs.TOOLBAR_SETTINGS.equals(id)) {
+            return Key.TYPE_SETTINGS;
+        } else if (Prefs.TOOLBAR_HIDE.equals(id)) {
+            return Key.TYPE_HIDE;
+        } else if (Prefs.TOOLBAR_LANGUAGES.equals(id)) {
+            return Key.TYPE_LANG;
+        } else if (Prefs.TOOLBAR_UNDO.equals(id)) {
+            return Key.TYPE_UNDO;
+        } else if (Prefs.TOOLBAR_ONE_HANDED.equals(id)) {
+            return Key.TYPE_ONE_HANDED;
+        }
+        return Key.TYPE_MENU;
+    }
+
+    private int targetFor(String id) {
+        if (Prefs.TOOLBAR_MENU.equals(id)) {
+            return TARGET_MENU;
+        } else if (Prefs.TOOLBAR_EMOJI.equals(id)) {
+            return TARGET_EMOJI;
+        } else if (Prefs.TOOLBAR_CLIPBOARD.equals(id)) {
+            return TARGET_CLIPBOARD;
+        } else if (Prefs.TOOLBAR_EDIT.equals(id)) {
+            return TARGET_EDIT;
+        } else if (Prefs.TOOLBAR_RESIZE.equals(id)) {
+            return TARGET_RESIZE;
+        } else if (Prefs.TOOLBAR_SETTINGS.equals(id)) {
+            return TARGET_SETTINGS;
+        } else if (Prefs.TOOLBAR_HIDE.equals(id)) {
+            return TARGET_HIDE;
+        } else if (Prefs.TOOLBAR_LANGUAGES.equals(id)) {
+            return TARGET_LANGUAGES;
+        } else if (Prefs.TOOLBAR_UNDO.equals(id)) {
+            return TARGET_UNDO;
+        } else if (Prefs.TOOLBAR_ONE_HANDED.equals(id)) {
+            return TARGET_ONE_HANDED;
+        }
+        return TARGET_MENU;
+    }
+
     /** Reloads the user-configured top toolbar order and visibility. */
     public void reloadToolbar() {
         toolbarCount = 0;
+        editCount = 0;
         java.util.List<String> items = Prefs.getToolbarItems(context);
         for (int i = 0; i < items.size() && toolbarCount < toolbarIcons.length; i++) {
             String id = items.get(i);
-            int icon;
-            int target;
-            if (Prefs.TOOLBAR_MENU.equals(id)) {
-                icon = Key.TYPE_MENU;
-                target = TARGET_MENU;
-            } else if (Prefs.TOOLBAR_EMOJI.equals(id)) {
-                icon = Key.TYPE_EMOJI;
-                target = TARGET_EMOJI;
-            } else if (Prefs.TOOLBAR_CLIPBOARD.equals(id)) {
-                icon = Key.TYPE_CLIPBOARD;
-                target = TARGET_CLIPBOARD;
-            } else if (Prefs.TOOLBAR_EDIT.equals(id)) {
-                icon = Key.TYPE_EDIT;
-                target = TARGET_EDIT;
-            } else if (Prefs.TOOLBAR_RESIZE.equals(id)) {
-                icon = Key.TYPE_RESIZE;
-                target = TARGET_RESIZE;
-            } else if (Prefs.TOOLBAR_SETTINGS.equals(id)) {
-                icon = Key.TYPE_SETTINGS;
-                target = TARGET_SETTINGS;
-            } else if (Prefs.TOOLBAR_HIDE.equals(id)) {
-                icon = Key.TYPE_HIDE;
-                target = TARGET_HIDE;
-            } else if (Prefs.TOOLBAR_LANGUAGES.equals(id)) {
-                icon = Key.TYPE_LANG;
-                target = TARGET_LANGUAGES;
-            } else if (Prefs.TOOLBAR_UNDO.equals(id)) {
-                icon = Key.TYPE_UNDO;
-                target = TARGET_UNDO;
-            } else if (Prefs.TOOLBAR_ONE_HANDED.equals(id)) {
-                icon = Key.TYPE_ONE_HANDED;
-                target = TARGET_ONE_HANDED;
-            } else {
-                icon = Key.TYPE_MENU;
-                target = TARGET_MENU;
-            }
-            toolbarIcons[toolbarCount] = icon;
-            toolbarTargets[toolbarCount] = target;
+            toolbarIcons[toolbarCount] = iconFor(id);
+            toolbarTargets[toolbarCount] = targetFor(id);
             toolbarCount++;
+            // The tools button is replaced by a fixed check button while
+            // customizing, exactly like Gboard's edit mode.
+            if (!Prefs.TOOLBAR_MENU.equals(id) && editCount < editIds.length) {
+                editIds[editCount] = id;
+                editIcons[editCount] = iconFor(id);
+                editTargets[editCount] = targetFor(id);
+                editCount++;
+            }
         }
         if (getWidth() > 0 && getHeight() > 0) {
             layoutRects(getWidth(), getHeight());
@@ -242,6 +342,22 @@ public class SuggestionBar extends View {
         clearRects();
         suggestionRects.clear();
         maxScrollX = 0;
+        if (editMode) {
+            suggestionViewport.setEmpty();
+            editCheckRect.set(0, 0, dp(42), h);
+            float startX = editCheckRect.right;
+            if (editCount > 0) {
+                float cell = (w - startX) / editCount;
+                for (int i = 0; i < editCount; i++) {
+                    editRects[i].set(startX + i * cell, 0,
+                            startX + (i + 1) * cell, h);
+                }
+            }
+            for (int i = editCount; i < editRects.length; i++) {
+                editRects[i].setEmpty();
+            }
+            return;
+        }
         if (suggestions.isEmpty()) {
             suggestionViewport.setEmpty();
             if (toolbarCount <= 0) {
@@ -347,6 +463,11 @@ public class SuggestionBar extends View {
         paint.setColor(theme.divider);
         canvas.drawRect(0, getHeight() - dp(1), getWidth(), getHeight(), paint);
 
+        if (editMode) {
+            drawEditToolbar(canvas);
+            return;
+        }
+
         float iconSize = dp(21);
         if (suggestions.isEmpty()) {
             for (int i = 0; i < toolbarCount; i++) {
@@ -424,6 +545,157 @@ public class SuggestionBar extends View {
         }
     }
 
+    private void drawEditToolbar(Canvas canvas) {
+        float w = getWidth();
+        float h = getHeight();
+        // Gboard-style outlined customization band.
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(Util.withAlpha(theme.accent, toolbarDropOver ? 34 : 14));
+        canvas.drawRect(0, 0, w, h, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setColor(Util.withAlpha(theme.accent, 190));
+        paint.setStrokeWidth(dp(1.5f));
+        canvas.drawRect(dp(1), dp(1), w - dp(1), h - dp(1), paint);
+        paint.setStyle(Paint.Style.FILL);
+
+        // Done button replaces the tools button while editing.
+        if (editCheckPressed) {
+            paint.setColor(Util.withAlpha(theme.accent, 45));
+            canvas.drawRoundRect(new RectF(editCheckRect.left + dp(4), dp(4),
+                    editCheckRect.right - dp(4), h - dp(4)), dp(12), dp(12), paint);
+        }
+        int iconColor = theme.dark ? 0xFFAEB1B4 : theme.barText;
+        IconDrawer.draw(canvas, Key.TYPE_CHECK, editCheckRect.centerX(),
+                editCheckRect.centerY(), dp(21), paint,
+                editCheckPressed ? theme.accent : iconColor, false);
+
+        float iconSize = dp(21);
+        for (int i = 0; i < editCount; i++) {
+            RectF rect = editRects[i];
+            if (rect.isEmpty()) {
+                continue;
+            }
+            boolean isDragSource = toolbarDragging && editIds[i].equals(toolbarDragId);
+            if (isDragSource || (toolbarDropOver && toolbarDropIndex == i && toolbarDragging)) {
+                paint.setColor(Util.withAlpha(theme.accent, 40));
+                canvas.drawRoundRect(new RectF(rect.left + dp(4), dp(4),
+                        rect.right - dp(4), h - dp(4)), dp(12), dp(12), paint);
+            }
+            int color = isDragSource || toolbarDropOver ? theme.accent : iconColor;
+            boolean oneHandedActive = editIcons[i] == Key.TYPE_ONE_HANDED
+                    && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(context));
+            IconDrawer.draw(canvas, editIcons[i], rect.centerX(), rect.centerY(),
+                    iconSize, paint, color, oneHandedActive);
+        }
+
+        // Insertion marker while dragging a tool or reordering the toolbar.
+        if (toolbarDropOver && toolbarDropIndex >= 0) {
+            float startX = editCheckRect.right;
+            float cell = editCount > 0 ? (w - startX) / editCount : 0;
+            float markerX = startX + toolbarDropIndex * cell;
+            markerX = Util.clamp(markerX, startX + dp(2), w - dp(2));
+            paint.setColor(theme.accent);
+            canvas.drawRoundRect(new RectF(markerX - dp(2), dp(3),
+                    markerX + dp(2), h - dp(3)), dp(2), dp(2), paint);
+        }
+
+        if (editCount == 0) {
+            textPaint.setTextSize(dp(13));
+            textPaint.setColor(theme.dark ? 0xFFAEB1B4 : theme.barText);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setFakeBoldText(false);
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            canvas.drawText(context.getString(R.string.toolbar_empty_hint),
+                    editCheckRect.right + (w - editCheckRect.right) / 2f,
+                    h / 2f - (fm.ascent + fm.descent) / 2f, textPaint);
+        }
+    }
+
+    /** Starts a drag originating from the tools menu grid. */
+    public void startExternalDrag(String item) {
+        toolbarDropIndex = -1;
+        toolbarDropOver = false;
+        toolbarDragId = item;
+        invalidate();
+    }
+
+    /** Updates the insertion preview for a drag from the tools menu. */
+    public void updateExternalDrag(float rawX, float rawY) {
+        updateToolbarDrop(rawX, rawY);
+    }
+
+    /** Finishes an external drag and returns the target index, or -1. */
+    public int endExternalDrag(float rawX, float rawY) {
+        updateToolbarDrop(rawX, rawY);
+        int result = toolbarDropOver ? adjustedDropIndex(toolbarDragId, toolbarDropIndex) : -1;
+        toolbarDragId = null;
+        toolbarDropIndex = -1;
+        toolbarDropOver = false;
+        if (overlay != null) {
+            overlay.hideToolbarDragGhost();
+        }
+        invalidate();
+        return result;
+    }
+
+    private int adjustedDropIndex(String id, int dropIndex) {
+        if (id == null) {
+            return dropIndex;
+        }
+        for (int i = 0; i < editCount; i++) {
+            if (id.equals(editIds[i])) {
+                if (i < dropIndex) {
+                    return dropIndex - 1;
+                }
+                return dropIndex;
+            }
+        }
+        return dropIndex;
+    }
+
+    public void cancelExternalDrag() {
+        toolbarDragId = null;
+        toolbarDropIndex = -1;
+        toolbarDropOver = false;
+        if (overlay != null) {
+            overlay.hideToolbarDragGhost();
+        }
+        invalidate();
+    }
+
+    private void updateToolbarDrop(float rawX, float rawY) {
+        if (!editMode || toolbarDragId == null) {
+            toolbarDropOver = false;
+            toolbarDropIndex = -1;
+            return;
+        }
+        int[] loc = new int[2];
+        getLocationOnScreen(loc);
+        float lx = rawX - loc[0];
+        float ly = rawY - loc[1];
+        boolean over = lx >= 0 && lx <= getWidth()
+                && ly >= -dp(28) && ly <= getHeight() + dp(28);
+        int index = computeToolbarDropIndex(lx);
+        if (over != toolbarDropOver || index != toolbarDropIndex) {
+            toolbarDropOver = over;
+            toolbarDropIndex = index;
+            invalidate();
+        }
+    }
+
+    private int computeToolbarDropIndex(float lx) {
+        float startX = editCheckRect.right;
+        if (editCount <= 0) {
+            return 0;
+        }
+        float cell = (getWidth() - startX) / editCount;
+        if (cell <= 0) {
+            return 0;
+        }
+        int index = Math.round((lx - startX) / cell);
+        return Util.clamp(index, 0, editCount);
+    }
+
     private void drawIcon(Canvas canvas, int type, RectF rect, float size, int target) {
         if (rect.isEmpty()) {
             return;
@@ -443,6 +715,9 @@ public class SuggestionBar extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        if (editMode) {
+            return handleEditTouch(event);
+        }
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 if (scroller != null) {
@@ -534,6 +809,107 @@ public class SuggestionBar extends View {
                 return true;
             default:
                 return super.onTouchEvent(event);
+        }
+    }
+
+    private boolean handleEditTouch(MotionEvent event) {
+        float x = event.getX();
+        float y = event.getY();
+        float rawX = event.getRawX();
+        float rawY = event.getRawY();
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                toolbarDownRawX = rawX;
+                toolbarDownRawY = rawY;
+                toolbarRawX = rawX;
+                toolbarRawY = rawY;
+                editCheckPressed = editCheckRect.contains(x, y);
+                editPressIndex = -1;
+                toolbarDragging = false;
+                toolbarDropOver = false;
+                toolbarDropIndex = -1;
+                if (!editCheckPressed) {
+                    for (int i = 0; i < editCount; i++) {
+                        if (editRects[i].contains(x, y)) {
+                            editPressIndex = i;
+                            break;
+                        }
+                    }
+                }
+                handler.removeCallbacks(toolbarLongPress);
+                if (editPressIndex >= 0) {
+                    handler.postDelayed(toolbarLongPress,
+                            ViewConfiguration.getLongPressTimeout());
+                }
+                invalidate();
+                return editCheckPressed || editPressIndex >= 0;
+            case MotionEvent.ACTION_MOVE:
+                toolbarRawX = rawX;
+                toolbarRawY = rawY;
+                if (toolbarDragging) {
+                    if (overlay != null) {
+                        overlay.showToolbarDragGhost(rawX, rawY, toolbarDragIcon, null);
+                    }
+                    updateToolbarDrop(rawX, rawY);
+                    return true;
+                }
+                float dx = rawX - toolbarDownRawX;
+                float dy = rawY - toolbarDownRawY;
+                if (editCheckPressed) {
+                    if (!editCheckRect.contains(x, y)) {
+                        editCheckPressed = false;
+                        invalidate();
+                    }
+                } else if (editPressIndex >= 0
+                        && dx * dx + dy * dy > touchSlop * touchSlop) {
+                    handler.removeCallbacks(toolbarLongPress);
+                    editPressIndex = -1;
+                    invalidate();
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+                handler.removeCallbacks(toolbarLongPress);
+                if (toolbarDragging) {
+                    updateToolbarDrop(rawX, rawY);
+                    boolean dropped = toolbarDropOver;
+                    int dropIndex = adjustedDropIndex(toolbarDragId, toolbarDropIndex);
+                    String item = toolbarDragId;
+                    toolbarDragging = false;
+                    toolbarDragId = null;
+                    toolbarDropOver = false;
+                    toolbarDropIndex = -1;
+                    if (overlay != null) {
+                        overlay.hideToolbarDragGhost();
+                    }
+                    invalidate();
+                    if (dropped && item != null && listener != null) {
+                        listener.onToolbarDrop(item, dropIndex);
+                    }
+                    return true;
+                }
+                boolean wasCheck = editCheckPressed && editCheckRect.contains(x, y);
+                editCheckPressed = false;
+                editPressIndex = -1;
+                invalidate();
+                if (wasCheck && listener != null) {
+                    listener.onMenu();
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                handler.removeCallbacks(toolbarLongPress);
+                editCheckPressed = false;
+                editPressIndex = -1;
+                toolbarDragging = false;
+                toolbarDragId = null;
+                toolbarDropOver = false;
+                toolbarDropIndex = -1;
+                if (overlay != null) {
+                    overlay.hideToolbarDragGhost();
+                }
+                invalidate();
+                return true;
+            default:
+                return true;
         }
     }
 

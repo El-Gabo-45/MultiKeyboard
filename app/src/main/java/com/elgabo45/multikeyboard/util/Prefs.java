@@ -535,6 +535,46 @@ public final class Prefs {
         return parseToolbar(raw, true);
     }
 
+    /**
+     * Pins a toolbar item and moves it to the given index among the enabled
+     * shortcuts (excluding the fixed tools-menu button). Used by long-press
+     * drag-and-drop from the tools panel onto the main toolbar.
+     */
+    public static void reorderToolbarItem(Context context, String item, int shortcutIndex) {
+        if (!isToolbarItemKnown(item)) {
+            return;
+        }
+        List<String> order = getToolbarOrder(context);
+        List<String> enabled = getToolbarEnabled(context);
+        order.remove(item);
+        List<String> shortcuts = new ArrayList<String>();
+        for (String id : order) {
+            if (!TOOLBAR_MENU.equals(id) && enabled.contains(id) && !id.equals(item)) {
+                shortcuts.add(id);
+            }
+        }
+        int index = Util.clamp(shortcutIndex, 0, shortcuts.size());
+        String anchor = index < shortcuts.size() ? shortcuts.get(index) : null;
+        int insertAt;
+        if (anchor != null) {
+            insertAt = order.indexOf(anchor);
+        } else if (!shortcuts.isEmpty()) {
+            insertAt = order.indexOf(shortcuts.get(shortcuts.size() - 1)) + 1;
+        } else {
+            int menuIndex = order.indexOf(TOOLBAR_MENU);
+            insertAt = menuIndex >= 0 ? menuIndex + 1 : order.size();
+        }
+        if (insertAt < 0 || insertAt > order.size()) {
+            insertAt = order.size();
+        }
+        order.add(insertAt, item);
+        setToolbarOrder(context, order);
+        if (!enabled.contains(item)) {
+            enabled.add(item);
+            setToolbarEnabled(context, enabled);
+        }
+    }
+
     public static void setToolbarEnabled(Context context, List<String> enabled) {
         saveToolbar(context, KEY_TOOLBAR_ENABLED, enabled, true);
     }

@@ -29,6 +29,12 @@ public class OverlayView extends View {
     private float alternativeTextSize;
     private int alternativeCount;
 
+    private boolean dragGhostVisible;
+    private float dragGhostX;
+    private float dragGhostY;
+    private int dragGhostIcon;
+    private String dragGhostLabel = "";
+
     public OverlayView(Context context) {
         this(context, null);
     }
@@ -156,6 +162,32 @@ public class OverlayView extends View {
         invalidate();
     }
 
+    /** Shows a small floating chip while a tools-menu item is dragged to the toolbar. */
+    public void showToolbarDragGhost(float screenX, float screenY, int iconType, String label) {
+        if (theme == null) {
+            return;
+        }
+        int[] location = new int[2];
+        getLocationOnScreen(location);
+        dragGhostVisible = true;
+        dragGhostX = screenX - location[0];
+        dragGhostY = screenY - location[1];
+        dragGhostIcon = iconType;
+        dragGhostLabel = label == null ? "" : label;
+        invalidate();
+    }
+
+    public void hideToolbarDragGhost() {
+        if (dragGhostVisible) {
+            dragGhostVisible = false;
+            invalidate();
+        }
+    }
+
+    public boolean isToolbarDragGhostVisible() {
+        return dragGhostVisible;
+    }
+
     private float dp(float value) {
         return value * density;
     }
@@ -170,6 +202,46 @@ public class OverlayView extends View {
             drawAlternatives(canvas);
         } else if (previewVisible) {
             drawPreview(canvas);
+        }
+        if (dragGhostVisible) {
+            drawToolbarDragGhost(canvas);
+        }
+    }
+
+    private void drawToolbarDragGhost(Canvas canvas) {
+        textPaint.setTextSize(dp(14));
+        textPaint.setTypeface(android.graphics.Typeface.DEFAULT);
+        float textWidth = dragGhostLabel.length() == 0 ? 0
+                : textPaint.measureText(dragGhostLabel);
+        float width = Math.min(getWidth() - dp(8), dp(46) + textWidth);
+        float height = dp(42);
+        float left = Util.clamp(dragGhostX - width / 2f, dp(4),
+                Math.max(dp(4), getWidth() - width - dp(4)));
+        float top = dragGhostY - height - dp(18);
+        if (top < dp(4)) {
+            top = dragGhostY + dp(18);
+        }
+        top = Util.clamp(top, dp(4), Math.max(dp(4), getHeight() - height - dp(4)));
+        RectF rect = new RectF(left, top, left + width, top + height);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(theme.shadow);
+        canvas.drawRoundRect(new RectF(rect.left, rect.top + dp(2), rect.right,
+                rect.bottom + dp(2)), dp(12), dp(12), paint);
+        paint.setColor(theme.popupBg);
+        canvas.drawRoundRect(rect, dp(12), dp(12), paint);
+        paint.setColor(Util.withAlpha(theme.accent, 80));
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(dp(1.5f));
+        canvas.drawRoundRect(rect, dp(12), dp(12), paint);
+        IconDrawer.draw(canvas, dragGhostIcon, rect.left + dp(22), rect.centerY(),
+                dp(21), paint, theme.accent, false);
+        if (dragGhostLabel.length() > 0) {
+            textPaint.setColor(theme.popupText);
+            textPaint.setTextAlign(Paint.Align.LEFT);
+            textPaint.setFakeBoldText(false);
+            Paint.FontMetrics metrics = textPaint.getFontMetrics();
+            float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
+            canvas.drawText(dragGhostLabel, rect.left + dp(40), baseline, textPaint);
         }
     }
 

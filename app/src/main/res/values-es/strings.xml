@@ -213,6 +213,8 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="toolbar_undo">Deshacer</string>
     <string name="toolbar_one_handed">Una mano</string>
     <string name="toolbar_keep_one">Mantén al menos un atajo en la barra</string>
+    <string name="toolbar_moved">Movido en la barra</string>
+    <string name="toolbar_empty_hint">Mantén pulsada una herramienta y arrástrala aquí</string>
     <string name="custom_theme">Color personalizado</string>
     <string name="custom_bg_label">Color de fondo personalizado</string>
     <string name="emoji_size_label">Tamaño de emoji</string>

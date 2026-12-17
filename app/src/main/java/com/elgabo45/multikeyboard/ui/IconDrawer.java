@@ -74,6 +74,9 @@ public final class IconDrawer {
             case Key.TYPE_ONE_HANDED:
                 drawOneHanded(canvas, cx, cy, s, paint, active);
                 break;
+            case Key.TYPE_CHECK:
+                drawCheck(canvas, cx, cy, s, paint);
+                break;
             default:
                 break;
         }
@@ -283,5 +286,14 @@ public final class IconDrawer {
         RectF keys = new RectF(cx + s * 0.02f, cy + s * 0.02f, cx + s * 0.40f, cy + s * 0.46f);
         p.setStyle(active ? Paint.Style.FILL : Paint.Style.STROKE);
         c.drawRoundRect(keys, s * 0.08f, s * 0.08f, p);
+    }
+
+    private static void drawCheck(Canvas c, float cx, float cy, float s, Paint p) {
+        Path path = new Path();
+        path.moveTo(cx - s * 0.58f, cy + s * 0.02f);
+        path.lineTo(cx - s * 0.16f, cy + s * 0.44f);
+        path.lineTo(cx + s * 0.62f, cy - s * 0.46f);
+        p.setStyle(Paint.Style.STROKE);
+        c.drawPath(path, p);
     }
 }

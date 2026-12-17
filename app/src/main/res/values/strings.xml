@@ -220,6 +220,8 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="toolbar_undo">Undo</string>
     <string name="toolbar_one_handed">One-handed</string>
     <string name="toolbar_keep_one">Keep at least one toolbar shortcut</string>
+    <string name="toolbar_moved">Moved on toolbar</string>
+    <string name="toolbar_empty_hint">Long-press tools below and drag here</string>
     <string name="custom_theme">Custom color</string>
     <string name="custom_bg_label">Custom background color</string>
     <string name="emoji_size_label">Emoji size</string>

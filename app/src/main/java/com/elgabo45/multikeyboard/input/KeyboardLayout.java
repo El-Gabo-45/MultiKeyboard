@@ -46,6 +46,55 @@ public final class KeyboardLayout {
     private static final Map<String, String[]> SYMBOL_LONG_PRESS =
             new HashMap<String, String[]>();
 
+    // Gboard-like top-right hints and extra symbol long-presses for letter keys.
+    private static final Map<Character, String> HINT_QWERTY = new HashMap<Character, String>();
+    private static final Map<Character, String> HINT_AZERTY = new HashMap<Character, String>();
+    private static final Map<Character, String> HINT_QWERTZ = new HashMap<Character, String>();
+    private static final Map<Character, String> HINT_GREEK = new HashMap<Character, String>();
+    private static final Map<Character, String> HINT_CYRILLIC = new HashMap<Character, String>();
+    private static final Map<Character, String[]> EXTRA_LONGPRESS_QWERTY = new HashMap<Character, String[]>();
+    private static final Map<Character, String[]> EXTRA_LONGPRESS_AZERTY = new HashMap<Character, String[]>();
+    private static final Map<Character, String[]> EXTRA_LONGPRESS_QWERTZ = new HashMap<Character, String[]>();
+
+    static {
+        // QWERTY hints/symbols (also used for Japanese romaji QWERTY raw)
+        putHint(HINT_QWERTY, EXTRA_LONGPRESS_QWERTY, "q1","w2","e3","r4","t5","y6","u7","i8","o9","p0",
+                "a@","s#","d$","f%","g&","h-","j+","k(","l)",
+                "z*","x\"","c'","v:","b;","n!","m?");
+        // AZERTY
+        putHint(HINT_AZERTY, EXTRA_LONGPRESS_AZERTY, "a1","z2","e3","r4","t5","y6","u7","i8","o9","p0",
+                "q@","s#","d$","f%","g&","h-","j+","k(","l)","m)",
+                "w*","x\"","c'","v:","b;","n!","ù'","é2","è7","ç9","à0");
+        // QWERTZ
+        putHint(HINT_QWERTZ, EXTRA_LONGPRESS_QWERTZ, "q1","w2","e3","r4","t5","z6","u7","i8","o9","p0",
+                "a@","s#","d$","f%","g&","h-","j+","k(","l)",
+                "y*","x\"","c'","v:","b;","n!","m?","ö(","ä)","ü\"","ß-");
+        // Greek (common Gboard-style hints)
+        putHintSimple(HINT_GREEK, "ερτυθιοπ", "1234567890");
+        putHintSimple(HINT_GREEK, "ασδφγηξκλ", "@#$%&-+()");
+        putHintSimple(HINT_GREEK, "ζχψωβνμ", "*\"':;!?");
+        // Cyrillic common hints (by physical qwerty position approximation)
+        putHintSimple(HINT_CYRILLIC, "йцукенгшщзх", "1234567890-");
+        putHintSimple(HINT_CYRILLIC, "фывапролджэ", "@#$%&-+()'");
+        putHintSimple(HINT_CYRILLIC, "ячсмитьбю", "*\"':;!?/");
+    }
+
+    private static void putHint(Map<Character, String> hints, Map<Character, String[]> extras, String... pairs) {
+        for (String pair : pairs) {
+            if (pair == null || pair.length() < 2) continue;
+            char c = pair.charAt(0);
+            String symbol = pair.substring(1);
+            hints.put(Character.valueOf(c), symbol);
+            extras.put(Character.valueOf(c), new String[]{symbol});
+        }
+    }
+
+    private static void putHintSimple(Map<Character, String> hints, String chars, String symbols) {
+        for (int i = 0; i < chars.length() && i < symbols.length(); i++) {
+            hints.put(Character.valueOf(chars.charAt(i)), String.valueOf(symbols.charAt(i)));
+        }
+    }
+
     static {
         sym("1", "!", "¡", "¹", "½", "⅓");
         sym("2", "@", "²", "⅔", "½");

@@ -440,6 +440,9 @@ public class MultiKeyboardService extends InputMethodService
         root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         keyboardView.setOverlay(overlay);
+        toolbarMenuPanel.setSuggestionBar(suggestionBar);
+        toolbarMenuPanel.setOverlay(overlay);
+        suggestionBar.setOverlay(overlay);
 
         languagePanel = new LanguagePanel(this);
         languagePanel.setTheme(theme);
@@ -1720,6 +1723,23 @@ public class MultiKeyboardService extends InputMethodService
                 : R.string.toolbar_added, Toast.LENGTH_SHORT).show();
     }
 
+    @Override
+    public void onToolbarDrop(String item, int index) {
+        if (!Prefs.isToolbarItemKnown(item) || Prefs.TOOLBAR_MENU.equals(item)) {
+            return;
+        }
+        boolean wasEnabled = Prefs.getToolbarEnabled(this).contains(item);
+        Prefs.reorderToolbarItem(this, item, index);
+        if (suggestionBar != null) {
+            suggestionBar.reloadToolbar();
+        }
+        if (toolbarMenuPanel != null) {
+            toolbarMenuPanel.refresh();
+        }
+        Toast.makeText(this, wasEnabled ? R.string.toolbar_moved
+                : R.string.toolbar_added, Toast.LENGTH_SHORT).show();
+    }
+
     // ---------------------------------------------------------------------
     // SuggestionBar.Listener
     // ---------------------------------------------------------------------
@@ -1813,6 +1833,7 @@ public class MultiKeyboardService extends InputMethodService
         emojiPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
         toolbarMenuPanel.setVisibility(View.GONE);
+        suggestionBar.setToolbarEditMode(false);
         editTextPanel.setVisibility(View.GONE);
         resizePanel.setVisibility(View.GONE);
         languagePanel.setVisibility(View.GONE);
@@ -2390,7 +2411,9 @@ public class MultiKeyboardService extends InputMethodService
         overlay.hide();
         emojiPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
+        toolbarMenuPanel.cancelDrag();
         toolbarMenuPanel.setVisibility(View.GONE);
+        suggestionBar.setToolbarEditMode(false);
         editTextPanel.setVisibility(View.GONE);
         resizePanel.setVisibility(View.GONE);
         collapseCandidates();
@@ -2415,10 +2438,16 @@ public class MultiKeyboardService extends InputMethodService
         if (!viewsReady) {
             return;
         }
+        if (toolbarMenuPanel != null) {
+            toolbarMenuPanel.cancelDrag();
+            toolbarMenuPanel.setVisibility(View.GONE);
+        }
+        if (suggestionBar != null) {
+            suggestionBar.setToolbarEditMode(false);
+        }
         keyboardView.setVisibility(View.VISIBLE);
         emojiPanel.setVisibility(View.GONE);
         clipboardPanel.setVisibility(View.GONE);
-        toolbarMenuPanel.setVisibility(View.GONE);
         editTextPanel.setVisibility(View.GONE);
         resizePanel.setVisibility(View.GONE);
         languagePanel.setVisibility(View.GONE);
@@ -2427,6 +2456,12 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private void hideAuxPanels() {
+        if (toolbarMenuPanel != null) {
+            toolbarMenuPanel.cancelDrag();
+        }
+        if (suggestionBar != null) {
+            suggestionBar.setToolbarEditMode(false);
+        }
         overlay.hide();
         languagePanel.setVisibility(View.GONE);
         emojiPanel.setVisibility(View.GONE);
@@ -2462,6 +2497,8 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         hideAuxPanels();
+        suggestionBar.reloadToolbar();
+        suggestionBar.setToolbarEditMode(true);
         toolbarMenuPanel.refresh();
         toolbarMenuPanel.setVisibility(View.VISIBLE);
         keyboardView.setVisibility(View.GONE);

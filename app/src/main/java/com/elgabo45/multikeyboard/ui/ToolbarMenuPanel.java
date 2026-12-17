@@ -5,11 +5,14 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.LinearLayout;
 
 import com.elgabo45.multikeyboard.R;
@@ -37,6 +40,9 @@ public class ToolbarMenuPanel extends LinearLayout {
 
         void onToggleToolbarItem(String item);
 
+        /** Long-press drag dropped an item on the main toolbar at this index. */
+        void onToolbarDrop(String item, int index);
+
         void onSettings();
 
         void onHide();
@@ -47,6 +53,13 @@ public class ToolbarMenuPanel extends LinearLayout {
     private Theme theme;
     private Listener listener;
     private final MenuItemView[] items = new MenuItemView[9];
+    private SuggestionBar suggestionBar;
+    private OverlayView overlay;
+    private final Handler dragHandler = new Handler();
+    private MenuItemView dragCandidate;
+    private boolean itemDragging;
+    private float dragRawX;
+    private float dragRawY;
 
     public ToolbarMenuPanel(Context context) {
         super(context);
@@ -184,6 +197,81 @@ public class ToolbarMenuPanel extends LinearLayout {
         this.listener = listener;
     }
 
+    public void setSuggestionBar(SuggestionBar suggestionBar) {
+        this.suggestionBar = suggestionBar;
+    }
+
+    public void setOverlay(OverlayView overlay) {
+        this.overlay = overlay;
+    }
+
+    void beginItemDrag(MenuItemView item, float rawX, float rawY) {
+        dragCandidate = item;
+        itemDragging = true;
+        dragRawX = rawX;
+        dragRawY = rawY;
+        item.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        if (overlay != null) {
+            overlay.showToolbarDragGhost(rawX, rawY, item.iconType, item.label);
+        }
+        if (suggestionBar != null) {
+            suggestionBar.startExternalDrag(item.toolbarId);
+            suggestionBar.updateExternalDrag(rawX, rawY);
+        }
+        refresh();
+    }
+
+    void moveItemDrag(MenuItemView item, float rawX, float rawY) {
+        if (!itemDragging || dragCandidate != item) {
+            return;
+        }
+        dragRawX = rawX;
+        dragRawY = rawY;
+        if (overlay != null) {
+            overlay.showToolbarDragGhost(rawX, rawY, item.iconType, item.label);
+        }
+        if (suggestionBar != null) {
+            suggestionBar.updateExternalDrag(rawX, rawY);
+        }
+    }
+
+    void endItemDrag(MenuItemView item, float rawX, float rawY, boolean cancelled) {
+        dragHandler.removeCallbacksAndMessages(null);
+        if (!itemDragging || dragCandidate != item) {
+            return;
+        }
+        dragRawX = rawX;
+        dragRawY = rawY;
+        int dropIndex = -1;
+        if (!cancelled && suggestionBar != null) {
+            dropIndex = suggestionBar.endExternalDrag(rawX, rawY);
+        } else if (suggestionBar != null) {
+            suggestionBar.cancelExternalDrag();
+        }
+        if (overlay != null) {
+            overlay.hideToolbarDragGhost();
+        }
+        dragCandidate = null;
+        itemDragging = false;
+        if (!cancelled && dropIndex >= 0 && listener != null) {
+            listener.onToolbarDrop(item.toolbarId, dropIndex);
+        }
+        refresh();
+    }
+
+    public void cancelDrag() {
+        dragHandler.removeCallbacksAndMessages(null);
+        dragCandidate = null;
+        itemDragging = false;
+        if (suggestionBar != null) {
+            suggestionBar.cancelExternalDrag();
+        }
+        if (overlay != null) {
+            overlay.hideToolbarDragGhost();
+        }
+        refresh();
+    }
+
     public void setTheme(Theme theme) {
         this.theme = theme;
         setBackgroundColor(theme.keyboardBg);
@@ -208,6 +296,20 @@ public class ToolbarMenuPanel extends LinearLayout {
         private boolean pinPressed;
         private Theme itemTheme;
         private final float itemDensity;
+        private final float touchSlop;
+        private float downRawX;
+        private float downRawY;
+        private final Runnable longPressRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (!pressed || pinPressed) {
+                    return;
+                }
+                pressed = false;
+                invalidate();
+                beginItemDrag(MenuItemView.this, downRawX, downRawY);
+            }
+        };
 
         MenuItemView(Context context, int iconType, String toolbarId, String label) {
             super(context);
@@ -215,6 +317,7 @@ public class ToolbarMenuPanel extends LinearLayout {
             this.toolbarId = toolbarId;
             this.label = label;
             this.itemDensity = context.getResources().getDisplayMetrics().density;
+            this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
             setClickable(true);
             setFocusable(true);
         }
@@ -299,19 +402,29 @@ public class ToolbarMenuPanel extends LinearLayout {
         public boolean onTouchEvent(MotionEvent event) {
             float x = event.getX();
             float y = event.getY();
+            float rawX = event.getRawX();
+            float rawY = event.getRawY();
             boolean inside = x >= 0 && x <= getWidth() && y >= 0 && y <= getHeight();
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    downRawX = rawX;
+                    downRawY = rawY;
                     if (inPinArea(x, y)) {
                         pinPressed = true;
                         pressed = false;
                     } else {
                         pressed = true;
                         pinPressed = false;
+                        dragHandler.postDelayed(longPressRunnable,
+                                ViewConfiguration.getLongPressTimeout());
                     }
                     invalidate();
                     return true;
                 case MotionEvent.ACTION_MOVE:
+                    if (itemDragging && dragCandidate == this) {
+                        moveItemDrag(this, rawX, rawY);
+                        return true;
+                    }
                     if (pinPressed) {
                         boolean overPin = inside && inPinArea(x, y);
                         if (pinPressed != overPin) {
@@ -319,6 +432,19 @@ public class ToolbarMenuPanel extends LinearLayout {
                             invalidate();
                         }
                     } else {
+                        float dx = rawX - downRawX;
+                        float dy = rawY - downRawY;
+                        if (dx * dx + dy * dy > touchSlop * touchSlop) {
+                            dragHandler.removeCallbacks(longPressRunnable);
+                            // Allow direct drag upward into the toolbar edit area
+                            // (also works for swipe-based testing on old Android).
+                            if (pressed && dy < -touchSlop * 2) {
+                                pressed = false;
+                                invalidate();
+                                beginItemDrag(MenuItemView.this, rawX, rawY);
+                                return true;
+                            }
+                        }
                         if (pressed != inside) {
                             pressed = inside;
                             invalidate();
@@ -326,6 +452,11 @@ public class ToolbarMenuPanel extends LinearLayout {
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
+                    dragHandler.removeCallbacks(longPressRunnable);
+                    if (itemDragging && dragCandidate == this) {
+                        endItemDrag(this, rawX, rawY, false);
+                        return true;
+                    }
                     boolean clickPin = pinPressed && inside && inPinArea(x, y);
                     boolean clickBody = pressed && inside;
                     pinPressed = false;
@@ -341,6 +472,10 @@ public class ToolbarMenuPanel extends LinearLayout {
                     }
                     return true;
                 case MotionEvent.ACTION_CANCEL:
+                    dragHandler.removeCallbacks(longPressRunnable);
+                    if (itemDragging && dragCandidate == this) {
+                        endItemDrag(this, rawX, rawY, true);
+                    }
                     pinPressed = false;
                     pressed = false;
                     invalidate();

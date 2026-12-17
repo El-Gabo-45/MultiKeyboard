@@ -33,6 +33,7 @@ public class Key {
     public static final int TYPE_TRASH = 27;
     public static final int TYPE_PIN = 28;
     public static final int TYPE_ONE_HANDED = 29;
+    public static final int TYPE_CHECK = 30;
 
     public final int type;
     public String label;
