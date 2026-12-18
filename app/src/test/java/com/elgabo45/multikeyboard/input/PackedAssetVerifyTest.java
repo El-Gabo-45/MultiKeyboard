@@ -23,6 +23,12 @@ public class PackedAssetVerifyTest {
         return cwd;
     }
 
+    private static List<String> sorted(List<String> values) {
+        java.util.ArrayList<String> copy = new java.util.ArrayList<String>(values);
+        java.util.Collections.sort(copy);
+        return copy;
+    }
+
     private static String firstField(File file, int index) throws Exception {
         BufferedReader reader = new BufferedReader(new InputStreamReader(
                 new FileInputStream(file), StandardCharsets.UTF_8));
@@ -59,10 +65,13 @@ public class PackedAssetVerifyTest {
                         packed.lookupJapanesePredictive(reading, 30));
             } else if ("zh".equals(code) || "yue".equals(code)) {
                 String reading = firstField(txt, 0);
-                assertEquals("phonetic exact", text.lookupJapaneseExact(reading, 10),
-                        packed.lookupJapaneseExact(reading, 10));
-                assertEquals("phonetic predictive", text.lookupJapanesePredictive(reading, 30),
-                        packed.lookupJapanesePredictive(reading, 30));
+                // Phonetic readings can contain equal-scored surface forms;
+                // compare the full candidate sets without relying on tie order.
+                assertEquals("phonetic exact", sorted(text.lookupJapaneseExact(reading, 10)),
+                        sorted(packed.lookupJapaneseExact(reading, 10)));
+                assertEquals("phonetic predictive",
+                        sorted(text.lookupJapanesePredictive(reading, 30)),
+                        sorted(packed.lookupJapanesePredictive(reading, 30)));
             } else if (!"zh_bpmf".equals(code)) {
                 assertEquals("top " + code, text.getTopWords(20), packed.getTopWords(20));
                 List<String> topWords = text.getTopWords(20);

@@ -18,37 +18,56 @@ using namespace swipetype;
 using namespace swipetype::test;
 
 // ---------------------------------------------------------------------------
-// Build a small in-memory dictionary with words relevant for testing
+// Synthetic lexicon: tokens are derived from layout key positions, so tests
+// never bake a natural-language word list into the product or test code.
 // ---------------------------------------------------------------------------
 
-static std::vector<uint8_t> buildTestDict() {
-    // Header helpers
+static std::string wordAlpha(const KeyboardLayout& layout) {
+    return wordFromKeys(layout, {12, 4, 8, 10, 15}); // d t o a h
+}
+
+static std::string wordBeta(const KeyboardLayout& layout) {
+    return wordFromKeys(layout, {12, 14, 6, 4, 15}); // d g u t h
+}
+
+static std::string wordGamma(const KeyboardLayout& layout) {
+    return wordFromKeys(layout, {25, 6, 25, 8}); // m u m o (repeated key)
+}
+
+static std::string wordDelta(const KeyboardLayout& layout) {
+    return wordFromKeys(layout, {12, 10}); // d a
+}
+
+static std::string wordEpsilon(const KeyboardLayout& layout) {
+    return wordFromKeys(layout, {19, 2, 19, 8}); // z e z o
+}
+
+static std::vector<std::pair<std::string, uint32_t>> testLexicon(const KeyboardLayout& layout) {
+    return {
+        {wordAlpha(layout),   50'000},
+        {wordBeta(layout),   900'000},
+        {wordGamma(layout),   20'000},
+        {wordDelta(layout),  150'000},
+        {wordEpsilon(layout), 30'000},
+    };
+}
+
+static std::vector<uint8_t> buildTestDict(
+        const std::vector<std::pair<std::string, uint32_t>>& words) {
     auto writeU16 = [](std::vector<uint8_t>& b, size_t off, uint16_t v) {
-        b[off] = v & 0xFF; b[off+1] = (v>>8) & 0xFF;
+        b[off] = v & 0xFF; b[off + 1] = (v >> 8) & 0xFF;
     };
     auto writeU32 = [](std::vector<uint8_t>& b, size_t off, uint32_t v) {
-        b[off] = v & 0xFF; b[off+1] = (v>>8) & 0xFF;
-        b[off+2] = (v>>16) & 0xFF; b[off+3] = (v>>24) & 0xFF;
-    };
-
-    const std::vector<std::pair<std::string, uint32_t>> words = {
-        {"the",         1'000'000},
-        {"and",           800'000},
-        {"hello",          50'000},
-        {"world",          40'000},
-        {"help",           30'000},
-        {"hero",           20'000},
-        {"go",            200'000},
-        {"do",            180'000},
-        {"a",             900'000},
+        b[off] = v & 0xFF; b[off + 1] = (v >> 8) & 0xFF;
+        b[off + 2] = (v >> 16) & 0xFF; b[off + 3] = (v >> 24) & 0xFF;
     };
 
     std::vector<uint8_t> entries;
     for (const auto& [w, freq] : words) {
         entries.push_back(static_cast<uint8_t>(w.size()));
         for (char c : w) entries.push_back(static_cast<uint8_t>(c));
-        entries.push_back(freq         & 0xFF);
-        entries.push_back((freq >>  8) & 0xFF);
+        entries.push_back(freq & 0xFF);
+        entries.push_back((freq >> 8) & 0xFF);
         entries.push_back((freq >> 16) & 0xFF);
         entries.push_back((freq >> 24) & 0xFF);
         entries.push_back(0x00); // flags
@@ -59,8 +78,7 @@ static std::vector<uint8_t> buildTestDict() {
     writeU16(buf, 4, DICT_VERSION);
     writeU16(buf, 6, 0);
     writeU32(buf, 8, static_cast<uint32_t>(words.size()));
-    const char* lang = "en";
-    buf[12] = 2; buf[13] = 0;  // langLen = 2
+    buf[12] = 2; buf[13] = 0; // langLen = 2
     buf[14] = 'e'; buf[15] = 'n';
 
     buf.insert(buf.end(), entries.begin(), entries.end());
@@ -72,7 +90,7 @@ static std::vector<uint8_t> buildTestDict() {
 class GestureEngineTest : public ::testing::Test {
 protected:
     KeyboardLayout layout = makeQwertyLayout();
-    std::vector<uint8_t> testDict = buildTestDict();
+    std::vector<uint8_t> testDict = buildTestDict(testLexicon(layout));
     std::unique_ptr<GestureEngine> engine;
 
     void SetUp() override {
@@ -97,63 +115,63 @@ TEST_F(GestureEngineTest, InitializeWithInvalidDictFails) {
 
 // ----- Recognition (end-to-end) -----
 
-TEST_F(GestureEngineTest, RecognizeHello) {
-    auto rawPts = makePathForWord(layout, "hello");
+TEST_F(GestureEngineTest, RecognizeSyntheticToken) {
+    const std::string token = wordAlpha(layout);
+    auto rawPts = makePathForWord(layout, token);
     ASSERT_GE(rawPts.size(), 2u);
 
     RawGesturePath raw;
     raw.points = rawPts;
     auto candidates = engine->recognize(raw, 5);
 
-    // "hello" must appear in the top 5
-    ASSERT_CONTAINS_WORD(candidates, "hello");
+    ASSERT_CONTAINS_WORD(candidates, token);
 }
 
-TEST_F(GestureEngineTest, RecognizeThe) {
-    auto rawPts = makePathForWord(layout, "the");
+TEST_F(GestureEngineTest, RecognizeShortToken) {
+    const std::string token = wordDelta(layout);
+    auto rawPts = makePathForWord(layout, token);
     ASSERT_GE(rawPts.size(), 2u);
 
     RawGesturePath raw;
     raw.points = rawPts;
     auto candidates = engine->recognize(raw, 5);
 
-    // "the" is the highest-frequency word that matches start 't' / end 'e'
-    ASSERT_FALSE(candidates.empty()) << "No candidates returned for 'the'";
-    ASSERT_CONTAINS_WORD(candidates, "the");
+    ASSERT_CONTAINS_WORD(candidates, token);
 }
 
 TEST_F(GestureEngineTest, RecognizeWithNoise) {
-    auto rawPts = makePathForWord(layout, "hello");
+    const std::string token = wordAlpha(layout);
+    auto rawPts = makePathForWord(layout, token);
     addNoise(rawPts, 5.0f, 5.0f);
     ASSERT_GE(rawPts.size(), 2u);
 
     RawGesturePath raw;
     raw.points = rawPts;
     auto candidates = engine->recognize(raw, 8);
-    // Even with noise, "hello" should be recoverable (or candidates non-empty)
-    EXPECT_FALSE(candidates.empty()) << "No candidates after noisy 'hello' gesture";
+    EXPECT_FALSE(candidates.empty()) << "No candidates after noisy gesture";
+    ASSERT_CONTAINS_WORD(candidates, token);
 }
 
 TEST_F(GestureEngineTest, RecognizeReturnsSortedByScore) {
-    // Use "hello" — both "hello" and "hero" start with 'h' / end with 'o'
-    // so we expect >= 2 candidates
-    auto rawPts = makePathForWord(layout, "hello");
+    const std::string token = wordAlpha(layout);
+    auto rawPts = makePathForWord(layout, token);
     RawGesturePath raw;
     raw.points = rawPts;
     auto candidates = engine->recognize(raw, 8);
-    // Must have at least 1; if only 1 the sort is trivially correct
-    ASSERT_FALSE(candidates.empty()) << "No candidates for 'hello'";
+    ASSERT_FALSE(candidates.empty()) << "No candidates for synthetic gesture";
+    ASSERT_GE(candidates.size(), 2u) << "Expected multiple endpoint-compatible candidates";
 
     for (size_t i = 1; i < candidates.size(); ++i) {
         EXPECT_GE(candidates[i - 1].confidence, candidates[i].confidence)
-            << "Candidates not sorted at index " << i;
+            << "Candidates not sorted by confidence at index " << i;
     }
 }
 
 // ----- Performance -----
 
 TEST_F(GestureEngineTest, RecognizeCompletesWithin50ms) {
-    auto rawPts = makePathForWord(layout, "hello");
+    const std::string token = wordAlpha(layout);
+    auto rawPts = makePathForWord(layout, token);
     RawGesturePath raw;
     raw.points = rawPts;
 
@@ -168,106 +186,102 @@ TEST_F(GestureEngineTest, RecognizeCompletesWithin50ms) {
 // ----- Layout updates -----
 
 TEST_F(GestureEngineTest, UpdateLayoutChangesResults) {
-    // Get candidates with standard QWERTY
-    auto rawPts = makePathForWord(layout, "hello");
+    const std::string token = wordAlpha(layout);
+    auto rawPts = makePathForWord(layout, token);
     RawGesturePath raw;
     raw.points = rawPts;
     auto before = engine->recognize(raw, 5);
     ASSERT_FALSE(before.empty());
 
-    // Swap 'h' and 'j' key positions
     KeyboardLayout modified = makeQwertyLayout();
     for (auto& key : modified.keys) {
-        if (key.codePoint == 'h') key.centerX = 224.0f; // was 192
-        else if (key.codePoint == 'j') key.centerX = 192.0f; // was 224
+        if (key.codePoint == 'h') key.centerX = 224.0f;
+        else if (key.codePoint == 'j') key.centerX = 192.0f;
     }
     engine->updateLayout(modified);
 
     auto after = engine->recognize(raw, 5);
-    // Results with swapped layout should differ OR still produce candidates
-    // (just verifying no crash and recognition still runs)
-    // The top candidate may differ
-    SUCCEED(); // Layout update should not crash
+    // Swapping key positions should keep recognition functional.
+    (void)after;
+    SUCCEED();
 }
 
 // ----- Edge cases -----
 
 TEST_F(GestureEngineTest, EmptyGestureReturnsEmpty) {
-    RawGesturePath raw; // no points
+    RawGesturePath raw;
     auto candidates = engine->recognize(raw, 8);
     EXPECT_TRUE(candidates.empty()) << "Empty gesture should return no candidates";
 }
 
 TEST_F(GestureEngineTest, SinglePointGesture) {
     RawGesturePath raw;
-    raw.points.push_back(GesturePoint(32.0f, 80.0f, 0)); // near 'a' key
+    const KeyDescriptor& key = layout.keys[10];
+    raw.points.push_back(GesturePoint(key.centerX, key.centerY, 0));
     auto candidates = engine->recognize(raw, 8);
-    // Single point < MIN_GESTURE_POINTS, should return empty or "a"
-    // Either behavior is acceptable — just must not crash
     SUCCEED();
 }
 
 TEST_F(GestureEngineTest, VeryLongGesture) {
-    // 500-point gesture traversing multiple keys
     RawGesturePath raw;
-    const std::string word = "world";
-    auto pts = makePathForWord(layout, word, 100); // 100 points per segment
+    const std::string token = wordGamma(layout);
+    auto pts = makePathForWord(layout, token, 100);
     raw.points = pts;
-    // Must complete without crash
     auto candidates = engine->recognize(raw, 8);
-    SUCCEED(); // Just verify no crash/hang
+    (void)candidates;
+    SUCCEED();
 }
 
 // ----- Structural accuracy regression tests -----
 
-TEST_F(GestureEngineTest, ZigzagWordNotFilteredByLengthEstimate) {
-    // "hello" visits h,e,l,o — 4 distinct keys.
-    // The old arc-length estimator guessed ~17.8 chars and risked filtering
-    // the 5-char word "hello". Key-transition count should estimate ~4-5.
-    auto rawPts = makePathForWord(layout, "hello");
+TEST_F(GestureEngineTest, RepeatedKeyWordNotFilteredByLengthEstimate) {
+    // Repeated key visits make raw arc length long relative to letter count.
+    // Shape matching must still recover the token.
+    const std::string token = wordGamma(layout);
+    auto rawPts = makePathForWord(layout, token);
     RawGesturePath raw;
     raw.points = rawPts;
     auto candidates = engine->recognize(raw, 5);
 
-    ASSERT_CONTAINS_WORD(candidates, "hello");
-    // "hello" should rank as top-1 or top-2 for a clean, noiseless gesture
+    ASSERT_CONTAINS_WORD(candidates, token);
     ASSERT_FALSE(candidates.empty());
-    EXPECT_TRUE(candidates[0].word == "hello" ||
-                (candidates.size() > 1 && candidates[1].word == "hello"))
-        << "hello should be top-2 for a clean gesture, top was: " << candidates[0].word;
+    EXPECT_TRUE(candidates[0].word == token ||
+                (candidates.size() > 1 && candidates[1].word == token))
+        << "Synthetic token should be top-2 for a clean gesture, top was: "
+        << candidates[0].word;
 }
 
 TEST_F(GestureEngineTest, SingleCandidateGetsReasonableConfidence) {
-    // "hero" starts with 'h' and ends with 'o', matching "hello" and "hero".
-    // Even if only one candidate survives filtering, its confidence should
-    // be meaningful (> 0.3) thanks to the absolute DTW floor.
-    auto rawPts = makePathForWord(layout, "hero");
+    const std::string token = wordGamma(layout);
+    auto rawPts = makePathForWord(layout, token);
     RawGesturePath raw;
     raw.points = rawPts;
     auto candidates = engine->recognize(raw, 5);
 
-    ASSERT_CONTAINS_WORD(candidates, "hero");
+    ASSERT_CONTAINS_WORD(candidates, token);
     for (const auto& c : candidates) {
-        if (c.word == "hero") {
+        if (c.word == token) {
             EXPECT_GT(c.confidence, 0.3f)
-                << "hero confidence should be > 0.3, was " << c.confidence;
+                << "Single candidate confidence should be > 0.3, was " << c.confidence;
         }
     }
 }
 
-TEST_F(GestureEngineTest, ShapeBeatFrequencyForWorldGesture) {
-    // "world" and "would" both start with 'w' and end with 'd'.
-    // "would" has much higher frequency (not in test dict, but this
-    // verifies shape dominance). A gesture tracing w-o-r-l-d should
-    // rank "world" at top-1 because adaptive alpha reduces frequency
-    // influence when DTW scores are compressed.
-    auto rawPts = makePathForWord(layout, "world");
+TEST_F(GestureEngineTest, ShapeBeatsFrequencyForTargetGesture) {
+    // wordBeta has a much higher frequency than wordAlpha but shares the
+    // same start/end keys. A gesture tracing wordAlpha must still rank
+    // wordAlpha first because shape dominates the frequency prior.
+    const std::string target = wordAlpha(layout);
+    const std::string higherFrequency = wordBeta(layout);
+    ASSERT_NE(target, higherFrequency);
+
+    auto rawPts = makePathForWord(layout, target);
     RawGesturePath raw;
     raw.points = rawPts;
     auto candidates = engine->recognize(raw, 5);
 
-    ASSERT_CONTAINS_WORD(candidates, "world");
-    // "world" should be top candidate for its own gesture
-    EXPECT_EQ(candidates[0].word, "world")
-        << "world should be top-1 for world gesture, got: " << candidates[0].word;
+    ASSERT_CONTAINS_WORD(candidates, target);
+    ASSERT_CONTAINS_WORD(candidates, higherFrequency);
+    EXPECT_EQ(candidates[0].word, target)
+        << "Shape should beat frequency prior; top was: " << candidates[0].word;
 }

@@ -21,7 +21,7 @@ public final class TestTokens {
             int index = (int) (((state >>> 33) & 0x7FFFFFFFL) % 26);
             out.append((char) ('a' + index));
         }
-        return out;
+        return out.toString();
     }
 
     /** Replaces the character at {@code index} with a different letter. */

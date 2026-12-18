@@ -158,8 +158,9 @@ TEST_F(PathProcessorTest, NormalizePreservesRelativePositions) {
 
 TEST_F(PathProcessorTest, ProcessFullPipeline) {
     KeyboardLayout layout = makeQwertyLayout();
-    std::vector<GesturePoint> rawPts = makePathForWord(layout, "hello");
-    ASSERT_GE(rawPts.size(), 2u) << "makePathForWord returned < 2 points for 'hello'";
+    const std::string word = wordFromKeys(layout, {12, 4, 8, 10, 15});
+    std::vector<GesturePoint> rawPts = makePathForWord(layout, word);
+    ASSERT_GE(rawPts.size(), 2u) << "makePathForWord returned < 2 points";
 
     RawGesturePath raw;
     raw.points = rawPts;

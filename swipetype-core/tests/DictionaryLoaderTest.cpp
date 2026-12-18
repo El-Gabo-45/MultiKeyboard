@@ -7,8 +7,10 @@
 #include <cstring>
 #include <fstream>
 #include <unistd.h>
+#include <string>
 
 using namespace swipetype;
+using namespace swipetype::test;
 
 class DictionaryLoaderTest : public ::testing::Test {
 protected:
@@ -92,7 +94,10 @@ protected:
 };
 
 TEST_F(DictionaryLoaderTest, LoadValidDictionary) {
-    auto data = makeMinimalDict("en-US", {{"hello", 100}, {"world", 200}, {"test", 50}});
+    std::string w1 = syntheticToken(101, 5);
+    std::string w2 = syntheticToken(102, 5);
+    std::string w3 = syntheticToken(103, 5);
+    auto data = makeMinimalDict("en-US", {{w1, 100}, {w2, 200}, {w3, 50}});
     std::string path = writeToTempFile(data);
     ASSERT_FALSE(path.empty());
 
@@ -103,14 +108,15 @@ TEST_F(DictionaryLoaderTest, LoadValidDictionary) {
 }
 
 TEST_F(DictionaryLoaderTest, LoadFromMemory) {
-    auto data = makeMinimalDict("en-US", {{"foo", 1000}, {"bar", 2000}});
+    auto data = makeMinimalDict("en-US",
+        {{syntheticToken(104, 4), 1000}, {syntheticToken(105, 4), 2000}});
     bool ok = loader.loadFromMemory(data.data(), data.size());
     EXPECT_TRUE(ok) << loader.getLastError().message;
     EXPECT_EQ(loader.getEntryCount(), 2u);
 }
 
 TEST_F(DictionaryLoaderTest, RejectInvalidMagic) {
-    auto data = makeMinimalDict("en-US", {{"hello", 100}});
+    auto data = makeMinimalDict("en-US", {{syntheticToken(106, 5), 100}});
     // Corrupt magic bytes
     data[0] = 0xDE; data[1] = 0xAD; data[2] = 0xBE; data[3] = 0xEF;
     bool ok = loader.loadFromMemory(data.data(), data.size());
@@ -119,7 +125,7 @@ TEST_F(DictionaryLoaderTest, RejectInvalidMagic) {
 }
 
 TEST_F(DictionaryLoaderTest, RejectUnsupportedVersion) {
-    auto data = makeMinimalDict("en-US", {{"hello", 100}});
+    auto data = makeMinimalDict("en-US", {{syntheticToken(107, 5), 100}});
     // Set version to 99
     data[4] = 99; data[5] = 0;
     bool ok = loader.loadFromMemory(data.data(), data.size());
@@ -128,7 +134,8 @@ TEST_F(DictionaryLoaderTest, RejectUnsupportedVersion) {
 }
 
 TEST_F(DictionaryLoaderTest, RejectTruncatedFile) {
-    auto data = makeMinimalDict("en-US", {{"hello", 100}, {"world", 200}});
+    auto data = makeMinimalDict("en-US",
+        {{syntheticToken(108, 5), 100}, {syntheticToken(109, 5), 200}});
     // Truncate halfway through entries
     data.resize(DICT_HEADER_SIZE + 3);
     bool ok = loader.loadFromMemory(data.data(), data.size());
@@ -136,35 +143,51 @@ TEST_F(DictionaryLoaderTest, RejectTruncatedFile) {
 }
 
 TEST_F(DictionaryLoaderTest, LookupByPrefix) {
+    std::string prefix = syntheticToken(110, 3);
+    char first = prefix[0];
+    std::string w1 = prefix + syntheticToken(111, 2);
+    std::string w2 = prefix + syntheticToken(112, 3);
+    std::string w3 = prefix + syntheticToken(113, 4);
+    char otherFirst = static_cast<char>('a' + ((first - 'a' + 1) % 26));
+    std::string other = syntheticTokenWithFirst(114, 5, otherFirst);
     auto data = makeMinimalDict("en-US",
-        {{"hello", 100}, {"help", 80}, {"hero", 60}, {"world", 200}});
+        {{w1, 100}, {w2, 80}, {w3, 60}, {other, 200}});
     ASSERT_TRUE(loader.loadFromMemory(data.data(), data.size()));
 
-    // getEntriesStartingWith('h') returns hello, help, hero (all start with 'h')
-    auto hEntries = loader.getEntriesStartingWith('h');
-    EXPECT_EQ(hEntries.size(), 3u);
+    auto entries = loader.getEntriesStartingWith(first);
+    EXPECT_EQ(entries.size(), 3u);
 
-    // Verify "hello" and "help" are present, "world" is not
-    bool hasHello = false, hasHelp = false, hasWorld = false;
-    for (const auto* e : hEntries) {
-        if (e->word == "hello") hasHello = true;
-        if (e->word == "help")  hasHelp  = true;
-        if (e->word == "world") hasWorld = true;
+    bool hasW1 = false, hasW2 = false, hasW3 = false, hasOther = false;
+    for (const auto* e : entries) {
+        if (e->word == w1) hasW1 = true;
+        if (e->word == w2) hasW2 = true;
+        if (e->word == w3) hasW3 = true;
+        if (e->word == other) hasOther = true;
     }
-    EXPECT_TRUE(hasHello);
-    EXPECT_TRUE(hasHelp);
-    EXPECT_FALSE(hasWorld);
+    EXPECT_TRUE(hasW1);
+    EXPECT_TRUE(hasW2);
+    EXPECT_TRUE(hasW3);
+    EXPECT_FALSE(hasOther);
 }
 
 TEST_F(DictionaryLoaderTest, LookupByStartAndEndKey) {
+    char start = static_cast<char>('a' + (syntheticToken(120, 1)[0] - 'a'));
+    char end = static_cast<char>('a' + ((start - 'a' + 5) % 26));
+    std::string target = syntheticTokenWithEnds(121, 5, start, end);
+    std::string w2 = syntheticTokenWithEnds(122, 5, start,
+        static_cast<char>('a' + ((end - 'a' + 1) % 26)));
+    std::string w3 = syntheticTokenWithEnds(123, 5,
+        static_cast<char>('a' + ((start - 'a' + 1) % 26)), end);
+    std::string w4 = syntheticTokenWithEnds(124, 5,
+        static_cast<char>('a' + ((start - 'a' + 2) % 26)),
+        static_cast<char>('a' + ((end - 'a' + 2) % 26)));
     auto data = makeMinimalDict("en-US",
-        {{"hello", 100}, {"help", 80}, {"world", 200}, {"happy", 150}});
+        {{target, 100}, {w2, 80}, {w3, 200}, {w4, 150}});
     ASSERT_TRUE(loader.loadFromMemory(data.data(), data.size()));
 
-    // getEntriesWithStartEnd('h', 'o') — starts with 'h', ends with 'o' → only "hello"
-    auto matches = loader.getEntriesWithStartEnd('h', 'o');
+    auto matches = loader.getEntriesWithStartEnd(start, end);
     ASSERT_EQ(matches.size(), 1u);
-    EXPECT_EQ(matches[0]->word, "hello");
+    EXPECT_EQ(matches[0]->word, target);
 }
 
 TEST_F(DictionaryLoaderTest, EmptyFileFails) {
