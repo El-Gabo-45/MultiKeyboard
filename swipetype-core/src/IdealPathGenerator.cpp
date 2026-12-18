@@ -1,9 +1,11 @@
 #include "swipetype/IdealPathGenerator.h"
-#include "swipetype/SwipeTypeTypes.h"
-#include "swipetype/UnicodeUtils.h"
-#include <unordered_map>
+
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
+
+#include "swipetype/SwipeTypeTypes.h"
+#include "swipetype/UnicodeUtils.h"
 
 namespace swipetype {
 
@@ -20,14 +22,13 @@ struct IdealPathGenerator::Impl {
     }
 
     // Resample helper: same algorithm as PathProcessor
-    static std::vector<GesturePoint> resamplePoints(
-            const std::vector<GesturePoint>& points, int count) {
+    static std::vector<GesturePoint> resamplePoints(const std::vector<GesturePoint>& points,
+                                                    int count) {
         if (points.size() < 2 || count < 2) return points;
 
         float totalLen = 0.0f;
         for (size_t i = 1; i < points.size(); ++i) {
-            totalLen += euclidean(points[i-1].x, points[i-1].y,
-                                  points[i].x,   points[i].y);
+            totalLen += euclidean(points[i - 1].x, points[i - 1].y, points[i].x, points[i].y);
         }
         if (totalLen < 1e-6f) {
             return std::vector<GesturePoint>(count, points[0]);
@@ -43,17 +44,18 @@ struct IdealPathGenerator::Impl {
         size_t i = 1;
 
         while (i < pts.size() && static_cast<int>(result.size()) < count - 1) {
-            float dx = pts[i].x - pts[i-1].x;
-            float dy = pts[i].y - pts[i-1].y;
-            float d  = std::sqrt(dx * dx + dy * dy);
+            float dx = pts[i].x - pts[i - 1].x;
+            float dy = pts[i].y - pts[i - 1].y;
+            float d = std::sqrt(dx * dx + dy * dy);
 
             if (D + d >= interval) {
                 float t = (interval - D) / d;
                 GesturePoint np;
-                np.x = pts[i-1].x + t * dx;
-                np.y = pts[i-1].y + t * dy;
-                np.timestamp = pts[i-1].timestamp +
-                    static_cast<int64_t>(t * static_cast<float>(pts[i].timestamp - pts[i-1].timestamp));
+                np.x = pts[i - 1].x + t * dx;
+                np.y = pts[i - 1].y + t * dy;
+                np.timestamp = pts[i - 1].timestamp +
+                               static_cast<int64_t>(
+                                   t * static_cast<float>(pts[i].timestamp - pts[i - 1].timestamp));
                 result.push_back(np);
                 pts.insert(pts.begin() + static_cast<int>(i), np);
                 D = 0.0f;
@@ -83,7 +85,7 @@ struct IdealPathGenerator::Impl {
             minY = std::min(minY, p.y);
             maxY = std::max(maxY, p.y);
         }
-        float width  = maxX - minX;
+        float width = maxX - minX;
         float height = maxY - minY;
 
         if (width < 0.001f && height < 0.001f) {
@@ -98,16 +100,15 @@ struct IdealPathGenerator::Impl {
         result.totalArcLength = arcLen;
 
         int64_t firstTs = points.front().timestamp;
-        int64_t lastTs  = points.back().timestamp;
+        int64_t lastTs = points.back().timestamp;
         float tsRange = static_cast<float>(lastTs - firstTs);
 
         result.points.reserve(points.size());
         for (const auto& p : points) {
             float nx = (p.x - minX) / scale;
             float ny = (p.y - minY) / scale;
-            float nt = (tsRange > 0.0f)
-                ? static_cast<float>(p.timestamp - firstTs) / tsRange
-                : 0.5f;
+            float nt =
+                (tsRange > 0.0f) ? static_cast<float>(p.timestamp - firstTs) / tsRange : 0.5f;
             result.points.emplace_back(nx, ny, nt);
         }
         return result;
@@ -156,8 +157,8 @@ struct IdealPathGenerator::Impl {
 
         float arcLen = 0.0f;
         for (size_t i = 1; i < keyPoints.size(); ++i) {
-            arcLen += euclidean(keyPoints[i - 1].x, keyPoints[i - 1].y,
-                                keyPoints[i].x, keyPoints[i].y);
+            arcLen +=
+                euclidean(keyPoints[i - 1].x, keyPoints[i - 1].y, keyPoints[i].x, keyPoints[i].y);
         }
 
         auto resampled = resamplePoints(keyPoints, RESAMPLE_COUNT);
@@ -170,10 +171,13 @@ struct IdealPathGenerator::Impl {
 };
 
 IdealPathGenerator::IdealPathGenerator() : pImpl(new Impl()) {}
-IdealPathGenerator::~IdealPathGenerator() { delete pImpl; }
+IdealPathGenerator::~IdealPathGenerator() {
+    delete pImpl;
+}
 
-IdealPathGenerator::IdealPathGenerator(IdealPathGenerator&& other) noexcept
-    : pImpl(other.pImpl) { other.pImpl = nullptr; }
+IdealPathGenerator::IdealPathGenerator(IdealPathGenerator&& other) noexcept : pImpl(other.pImpl) {
+    other.pImpl = nullptr;
+}
 
 IdealPathGenerator& IdealPathGenerator::operator=(IdealPathGenerator&& other) noexcept {
     if (this != &other) {
@@ -240,4 +244,4 @@ size_t IdealPathGenerator::cacheSize() const {
     return pImpl ? pImpl->cache.size() : 0;
 }
 
-} // namespace swipetype
+}  // namespace swipetype

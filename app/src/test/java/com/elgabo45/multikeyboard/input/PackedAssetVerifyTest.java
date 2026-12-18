@@ -1,6 +1,6 @@
 package com.elgabo45.multikeyboard.input;
 
-import org.junit.Test;
+import static org.junit.Assert.*;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -10,8 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
-
-import static org.junit.Assert.*;
+import org.junit.Test;
 
 public class PackedAssetVerifyTest {
     private static File repoRoot() {
@@ -30,8 +29,9 @@ public class PackedAssetVerifyTest {
     }
 
     private static String firstField(File file, int index) throws Exception {
-        BufferedReader reader = new BufferedReader(new InputStreamReader(
-                new FileInputStream(file), StandardCharsets.UTF_8));
+        BufferedReader reader =
+                new BufferedReader(
+                        new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8));
         try {
             String line;
             while ((line = reader.readLine()) != null) {
@@ -49,27 +49,40 @@ public class PackedAssetVerifyTest {
     @Test
     public void allPackedDictionariesMatchTextSources() throws Exception {
         File root = repoRoot();
-        String[] codes = {"de","el","en","es","fr","it","ja","ko","pt","ru","sr","uk","yue","zh","zh_bpmf"};
+        String[] codes = {
+            "de", "el", "en", "es", "fr", "it", "ja", "ko", "pt", "ru", "sr", "uk", "yue", "zh",
+            "zh_bpmf"
+        };
         for (String code : codes) {
             File txt = new File(root, "data/dict/" + code + ".txt");
             File bin = new File(root, "app/src/main/assets/dict/" + code + ".bin");
-            Dictionary text = Dictionary.fromReader(code,
-                    new InputStreamReader(new FileInputStream(txt), StandardCharsets.UTF_8));
+            Dictionary text =
+                    Dictionary.fromReader(
+                            code,
+                            new InputStreamReader(
+                                    new FileInputStream(txt), StandardCharsets.UTF_8));
             Dictionary packed = Dictionary.fromBinary(code, Files.readAllBytes(bin.toPath()));
             assertEquals("size " + code, text.size(), packed.size());
             if ("ja".equals(code)) {
                 String reading = firstField(txt, 0);
-                assertEquals("exact", text.lookupJapaneseExact(reading, 10),
+                assertEquals(
+                        "exact",
+                        text.lookupJapaneseExact(reading, 10),
                         packed.lookupJapaneseExact(reading, 10));
-                assertEquals("predictive", text.lookupJapanesePredictive(reading, 30),
+                assertEquals(
+                        "predictive",
+                        text.lookupJapanesePredictive(reading, 30),
                         packed.lookupJapanesePredictive(reading, 30));
             } else if ("zh".equals(code) || "yue".equals(code)) {
                 String reading = firstField(txt, 0);
                 // Phonetic readings can contain equal-scored surface forms;
                 // compare the full candidate sets without relying on tie order.
-                assertEquals("phonetic exact", sorted(text.lookupJapaneseExact(reading, 10)),
+                assertEquals(
+                        "phonetic exact",
+                        sorted(text.lookupJapaneseExact(reading, 10)),
                         sorted(packed.lookupJapaneseExact(reading, 10)));
-                assertEquals("phonetic predictive",
+                assertEquals(
+                        "phonetic predictive",
                         sorted(text.lookupJapanesePredictive(reading, 30)),
                         sorted(packed.lookupJapanesePredictive(reading, 30)));
             } else if (!"zh_bpmf".equals(code)) {
@@ -96,14 +109,16 @@ public class PackedAssetVerifyTest {
     @Test
     public void allPackedNgramsMatchTextSources() throws Exception {
         File root = repoRoot();
-        String[] codes = {"de","el","en","es","fr","it","ko","pt","ru","sr","uk"};
+        String[] codes = {"de", "el", "en", "es", "fr", "it", "ko", "pt", "ru", "sr", "uk"};
         // Small parser mirroring legacy format, compare a few sampled keys per asset.
         for (String code : codes) {
             File bin = new File(root, "app/src/main/assets/ngram/" + code + ".bin");
             java.nio.ByteBuffer buf = java.nio.ByteBuffer.wrap(Files.readAllBytes(bin.toPath()));
             NextWordModel model = NextWordModel.fromBinary(buf);
-            List<String> lines = Files.readAllLines(new File(root, "data/ngram/" + code + ".txt").toPath(),
-                    StandardCharsets.UTF_8);
+            List<String> lines =
+                    Files.readAllLines(
+                            new File(root, "data/ngram/" + code + ".txt").toPath(),
+                            StandardCharsets.UTF_8);
             int checked = 0;
             for (String line : lines) {
                 String[] p = line.split("\t");
@@ -120,8 +135,7 @@ public class PackedAssetVerifyTest {
                 }
                 if (actual == null) continue;
                 List<String> expected = Arrays.asList(p[2].split(","));
-                assertEquals("ngram " + code + " key=" + p[1],
-                        expected, Arrays.asList(actual));
+                assertEquals("ngram " + code + " key=" + p[1], expected, Arrays.asList(actual));
                 checked++;
                 if (checked >= 55) break;
             }

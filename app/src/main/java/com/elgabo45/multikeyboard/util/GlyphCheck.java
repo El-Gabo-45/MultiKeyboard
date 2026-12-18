@@ -4,15 +4,14 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
-
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Finds out whether a font can really draw a string by drawing it. Paint.hasGlyph() only
- * exists from Android 6 and is not always reliable, and older devices simply draw nothing
- * (or an empty box) for characters their fonts lack.
+ * Finds out whether a font can really draw a string by drawing it. Paint.hasGlyph() only exists
+ * from Android 6 and is not always reliable, and older devices simply draw nothing (or an empty
+ * box) for characters their fonts lack.
  */
 public final class GlyphCheck {
 
@@ -25,8 +24,7 @@ public final class GlyphCheck {
     private static final int[] PIXELS = new int[SIZE * SIZE];
     private static final Map<Typeface, int[]> MISSING_PIXELS = new HashMap<Typeface, int[]>();
 
-    private GlyphCheck() {
-    }
+    private GlyphCheck() {}
 
     /** True if {@code face} draws something for {@code text} that is not a missing-glyph mark. */
     public static synchronized boolean canDraw(Typeface face, String text) {
@@ -35,7 +33,7 @@ public final class GlyphCheck {
 
     /**
      * @param sequence true for emoji: a ZWJ, flag or skin tone sequence that the font does not
-     *                 support is drawn as several separate glyphs, which is detected by width.
+     *     support is drawn as several separate glyphs, which is detected by width.
      */
     public static synchronized boolean canDraw(Typeface face, String text, boolean sequence) {
         if (text == null || text.length() == 0) {

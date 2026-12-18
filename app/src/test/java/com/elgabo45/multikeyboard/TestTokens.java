@@ -3,14 +3,12 @@ package com.elgabo45.multikeyboard;
 /**
  * Deterministic synthetic tokens for unit tests.
  *
- * <p>Tests must not rely on hardcoded natural-language words: they exercise
- * generic string behaviour (edit distance, prefix lookup, paths) and any
- * alphabetically valid token works.</p>
+ * <p>Tests must not rely on hardcoded natural-language words: they exercise generic string
+ * behaviour (edit distance, prefix lookup, paths) and any alphabetically valid token works.
  */
 public final class TestTokens {
 
-    private TestTokens() {
-    }
+    private TestTokens() {}
 
     /** Returns a deterministic lowercase ASCII token of the requested length. */
     public static String letters(int seed, int length) {

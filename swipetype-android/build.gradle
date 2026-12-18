@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.library'
+    id 'com.diffplug.spotless'
 }
 
 android {
@@ -15,7 +16,7 @@ android {
 
         externalNativeBuild {
             cmake {
-                cppFlags '-std=c++17 -O2 -Wall -Wextra'
+                cppFlags '-std=c++17 -O2 -Wall -Wextra -Werror'
                 arguments '-DANDROID_STL=c++_static',
                           '-DSWIPETYPE_BUILD_TESTS=OFF'
             }
@@ -61,4 +62,11 @@ android {
 
 dependencies {
     // test deps removed (not needed for app integration; avoids AndroidX conflict)
+}
+
+spotless {
+    java {
+        target 'src/main/java/**/*.java', 'src/test/java/**/*.java'
+        googleJavaFormat('1.22.0').aosp()
+    }
 }

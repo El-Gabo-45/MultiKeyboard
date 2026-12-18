@@ -1,10 +1,12 @@
 #include "swipetype/DictionaryLoader.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstring>
+#include <fstream>
+
 #include "swipetype/SwipeTypeTypes.h"
 #include "swipetype/UnicodeUtils.h"
-#include <fstream>
-#include <algorithm>
-#include <cstring>
-#include <cctype>
 
 namespace swipetype {
 
@@ -27,14 +29,12 @@ struct DictionaryLoader::Impl {
 
     // Read uint16_t little-endian from buffer at offset
     static uint16_t readU16LE(const uint8_t* buf, size_t offset) {
-        return static_cast<uint16_t>(buf[offset]) |
-               (static_cast<uint16_t>(buf[offset + 1]) << 8);
+        return static_cast<uint16_t>(buf[offset]) | (static_cast<uint16_t>(buf[offset + 1]) << 8);
     }
 
     // Read uint32_t little-endian from buffer at offset
     static uint32_t readU32LE(const uint8_t* buf, size_t offset) {
-        return static_cast<uint32_t>(buf[offset]) |
-               (static_cast<uint32_t>(buf[offset + 1]) << 8) |
+        return static_cast<uint32_t>(buf[offset]) | (static_cast<uint32_t>(buf[offset + 1]) << 8) |
                (static_cast<uint32_t>(buf[offset + 2]) << 16) |
                (static_cast<uint32_t>(buf[offset + 3]) << 24);
     }
@@ -51,16 +51,15 @@ struct DictionaryLoader::Impl {
         }
 
         // Parse header fields
-        header.magic   = readU32LE(data, 0);
+        header.magic = readU32LE(data, 0);
         header.version = readU16LE(data, 4);
-        header.flags   = readU16LE(data, 6);
+        header.flags = readU16LE(data, 6);
         header.entryCount = readU32LE(data, 8);
 
         uint16_t langLen = readU16LE(data, 12);
         // languageTag fits within the 32-byte header (max 18 bytes after offset 14)
         if (langLen > 0 && static_cast<uint32_t>(14) + langLen <= DICT_HEADER_SIZE) {
-            header.languageTag = std::string(
-                reinterpret_cast<const char*>(data + 14), langLen);
+            header.languageTag = std::string(reinterpret_cast<const char*>(data + 14), langLen);
         }
 
         if (header.magic != DICT_MAGIC) {
@@ -79,7 +78,8 @@ struct DictionaryLoader::Impl {
 
         for (uint32_t i = 0; i < header.entryCount; ++i) {
             if (pos + 1 > size) {
-                setError(ErrorCode::DICT_CORRUPT, "Unexpected end of data at entry " + std::to_string(i));
+                setError(ErrorCode::DICT_CORRUPT,
+                         "Unexpected end of data at entry " + std::to_string(i));
                 return false;
             }
 
@@ -112,10 +112,13 @@ struct DictionaryLoader::Impl {
 };
 
 DictionaryLoader::DictionaryLoader() : pImpl(new Impl()) {}
-DictionaryLoader::~DictionaryLoader() { delete pImpl; }
+DictionaryLoader::~DictionaryLoader() {
+    delete pImpl;
+}
 
-DictionaryLoader::DictionaryLoader(DictionaryLoader&& other) noexcept
-    : pImpl(other.pImpl) { other.pImpl = nullptr; }
+DictionaryLoader::DictionaryLoader(DictionaryLoader&& other) noexcept : pImpl(other.pImpl) {
+    other.pImpl = nullptr;
+}
 
 DictionaryLoader& DictionaryLoader::operator=(DictionaryLoader&& other) noexcept {
     if (this != &other) {
@@ -132,8 +135,7 @@ bool DictionaryLoader::load(const std::string& filePath) {
 
     std::ifstream file(filePath, std::ios::binary | std::ios::ate);
     if (!file.is_open()) {
-        pImpl->setError(ErrorCode::DICT_NOT_FOUND,
-                        "Cannot open file: " + filePath);
+        pImpl->setError(ErrorCode::DICT_NOT_FOUND, "Cannot open file: " + filePath);
         return false;
     }
 
@@ -192,17 +194,16 @@ std::vector<const DictionaryEntry*> DictionaryLoader::getEntriesStartingWith(cha
 
     char lc = static_cast<char>(std::tolower(static_cast<unsigned char>(startChar)));
     for (const auto& entry : pImpl->entries) {
-        if (!entry.word.empty() &&
-            std::tolower(static_cast<unsigned char>(entry.word[0])) ==
-                static_cast<unsigned char>(lc)) {
+        if (!entry.word.empty() && std::tolower(static_cast<unsigned char>(entry.word[0])) ==
+                                       static_cast<unsigned char>(lc)) {
             result.push_back(&entry);
         }
     }
     return result;
 }
 
-std::vector<const DictionaryEntry*> DictionaryLoader::getEntriesWithStartEnd(
-        char startChar, char endChar) const {
+std::vector<const DictionaryEntry*> DictionaryLoader::getEntriesWithStartEnd(char startChar,
+                                                                             char endChar) const {
     std::vector<const DictionaryEntry*> result;
     if (!pImpl || !pImpl->loaded) return result;
 
@@ -211,10 +212,9 @@ std::vector<const DictionaryEntry*> DictionaryLoader::getEntriesWithStartEnd(
 
     for (const auto& entry : pImpl->entries) {
         if (entry.word.empty()) continue;
-        char first = static_cast<char>(std::tolower(
-            static_cast<unsigned char>(entry.word.front())));
-        char last  = static_cast<char>(std::tolower(
-            static_cast<unsigned char>(entry.word.back())));
+        char first =
+            static_cast<char>(std::tolower(static_cast<unsigned char>(entry.word.front())));
+        char last = static_cast<char>(std::tolower(static_cast<unsigned char>(entry.word.back())));
         if (first == lcS && last == lcE) {
             result.push_back(&entry);
         }
@@ -236,4 +236,4 @@ ErrorInfo DictionaryLoader::getLastError() const {
     return pImpl ? pImpl->lastError : ErrorInfo();
 }
 
-} // namespace swipetype
+}  // namespace swipetype

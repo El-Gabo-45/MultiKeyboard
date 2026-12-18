@@ -143,9 +143,11 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="test_not_enabled">MultiKeyboard no está activado. Abre los ajustes para activarlo.</string>
 
     <string name="clipboard_title">Portapapeles</string>
-    <string name="clipboard_empty">No hay texto en el portapapeles</string>
+    <string name="clipboard_empty">No hay recortes en el portapapeles</string>
     <string name="clipboard_paste">Pegar</string>
     <string name="clipboard_close">ABC</string>
+    <string name="clipboard_image_label">Imagen</string>
+    <string name="clipboard_image_not_supported">Imagen conservada en el portapapeles; esta app no acepta imágenes</string>
     <string name="emoji_space">espacio</string>
 
     <string name="panel_emoji">Emoji</string>

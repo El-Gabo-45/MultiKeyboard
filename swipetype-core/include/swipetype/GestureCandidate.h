@@ -1,7 +1,7 @@
 #pragma once
 
-#include <string>
 #include <cstdint>
+#include <string>
 
 /**
  * @file GestureCandidate.h
@@ -42,4 +42,4 @@ struct GestureCandidate {
         : word(word), confidence(confidence), sourceFlags(sourceFlags) {}
 };
 
-} // namespace swipetype
+}  // namespace swipetype

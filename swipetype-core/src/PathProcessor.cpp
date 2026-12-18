@@ -1,9 +1,11 @@
 #include "swipetype/PathProcessor.h"
-#include "swipetype/SwipeTypeTypes.h"
-#include <cmath>
+
 #include <algorithm>
+#include <cmath>
 #include <numeric>
 #include <vector>
+
+#include "swipetype/SwipeTypeTypes.h"
 
 namespace swipetype {
 
@@ -28,7 +30,7 @@ struct PathProcessor::Impl {
 
         for (size_t i = 1; i < points.size() - 1; ++i) {
             const GesturePoint& last = result.back();
-            const GesturePoint& cur  = points[i];
+            const GesturePoint& cur = points[i];
             float dx = cur.x - last.x;
             float dy = cur.y - last.y;
             float dist = std::sqrt(dx * dx + dy * dy);
@@ -90,14 +92,16 @@ struct PathProcessor::Impl {
                 newPt.x = pts[i - 1].x + t * dx;
                 newPt.y = pts[i - 1].y + t * dy;
                 // Linear interpolation of timestamp
-                newPt.timestamp = pts[i - 1].timestamp +
-                    static_cast<int64_t>(t * static_cast<float>(pts[i].timestamp - pts[i - 1].timestamp));
+                newPt.timestamp =
+                    pts[i - 1].timestamp +
+                    static_cast<int64_t>(
+                        t * static_cast<float>(pts[i].timestamp - pts[i - 1].timestamp));
                 result.push_back(newPt);
 
                 // Insert new point back and re-process current segment
                 pts.insert(pts.begin() + static_cast<int>(i), newPt);
                 D = 0.0f;
-                ++i; // skip to segment starting at newPt
+                ++i;  // skip to segment starting at newPt
             } else {
                 D += d;
                 ++i;
@@ -131,7 +135,7 @@ struct PathProcessor::Impl {
             maxY = std::max(maxY, p.y);
         }
 
-        float width  = maxX - minX;
+        float width = maxX - minX;
         float height = maxY - minY;
 
         // Degenerate: near-point path
@@ -147,16 +151,15 @@ struct PathProcessor::Impl {
         result.totalArcLength = totalArcLength;
 
         int64_t firstTs = points.front().timestamp;
-        int64_t lastTs  = points.back().timestamp;
+        int64_t lastTs = points.back().timestamp;
         float tsRange = static_cast<float>(lastTs - firstTs);
 
         result.points.reserve(points.size());
         for (const auto& p : points) {
             float nx = (p.x - minX) / scale;
             float ny = (p.y - minY) / scale;
-            float nt = (tsRange > 0.0f)
-                ? static_cast<float>(p.timestamp - firstTs) / tsRange
-                : 0.5f;
+            float nt =
+                (tsRange > 0.0f) ? static_cast<float>(p.timestamp - firstTs) / tsRange : 0.5f;
             result.points.emplace_back(nx, ny, nt);
         }
 
@@ -170,7 +173,9 @@ struct PathProcessor::Impl {
 
 PathProcessor::PathProcessor() : pImpl(new Impl()) {}
 
-PathProcessor::~PathProcessor() { delete pImpl; }
+PathProcessor::~PathProcessor() {
+    delete pImpl;
+}
 
 PathProcessor::PathProcessor(PathProcessor&& other) noexcept : pImpl(other.pImpl) {
     other.pImpl = nullptr;
@@ -186,7 +191,7 @@ PathProcessor& PathProcessor::operator=(PathProcessor&& other) noexcept {
 }
 
 GesturePath PathProcessor::normalize(const RawGesturePath& raw,
-                                      const KeyboardLayout& layout) const {
+                                     const KeyboardLayout& layout) const {
     if (raw.isEmpty()) return GesturePath();
 
     auto deduped = pImpl->deduplicate(raw.points);
@@ -198,7 +203,7 @@ GesturePath PathProcessor::normalize(const RawGesturePath& raw,
 
     // Determine start/end keys from original (not resampled) endpoints
     path.startKeyIndex = layout.findNearestKey(raw.points.front().x, raw.points.front().y);
-    path.endKeyIndex   = layout.findNearestKey(raw.points.back().x,  raw.points.back().y);
+    path.endKeyIndex = layout.findNearestKey(raw.points.back().x, raw.points.back().y);
 
     return path;
 }
@@ -211,4 +216,4 @@ void PathProcessor::setResampleCount(int count) {
     if (pImpl && count >= 2) pImpl->resampleCount = count;
 }
 
-} // namespace swipetype
+}  // namespace swipetype

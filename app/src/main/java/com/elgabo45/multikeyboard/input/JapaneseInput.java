@@ -1,55 +1,55 @@
 package com.elgabo45.multikeyboard.input;
 
-import java.util.HashMap;
 import com.elgabo45.multikeyboard.util.Prefs;
-
+import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Japanese 12-key tables and kana helpers adapted from OpenWnn's
- * DefaultSoftKeyboardJAJP (Copyright (C) 2008-2012 OMRON SOFTWARE Co., Ltd.,
- * Apache License 2.0).
+ * Japanese 12-key tables and kana helpers adapted from OpenWnn's DefaultSoftKeyboardJAJP (Copyright
+ * (C) 2008-2012 OMRON SOFTWARE Co., Ltd., Apache License 2.0).
  */
 public final class JapaneseInput {
 
     /** OpenWnn JP_FULL_HIRAGANA_CYCLE_TABLE, one row per 12-key key. */
-    public static final String[][] HIRAGANA_CYCLE = new String[][]{
-            {"あ", "い", "う", "え", "お", "ぁ", "ぃ", "ぅ", "ぇ", "ぉ"},
-            {"か", "き", "く", "け", "こ"},
-            {"さ", "し", "す", "せ", "そ"},
-            {"た", "ち", "つ", "て", "と", "っ"},
-            {"な", "に", "ぬ", "ね", "の"},
-            {"は", "ひ", "ふ", "へ", "ほ"},
-            {"ま", "み", "む", "め", "も"},
-            {"や", "ゆ", "よ", "ゃ", "ゅ", "ょ"},
-            {"ら", "り", "る", "れ", "ろ"},
-            {"わ", "を", "ん", "ゎ", "ゐ", "ゑ", "ー"},
-            {"、", "。", "？", "！", "・", "　"}
-    };
+    public static final String[][] HIRAGANA_CYCLE =
+            new String[][] {
+                {"あ", "い", "う", "え", "お", "ぁ", "ぃ", "ぅ", "ぇ", "ぉ"},
+                {"か", "き", "く", "け", "こ"},
+                {"さ", "し", "す", "せ", "そ"},
+                {"た", "ち", "つ", "て", "と", "っ"},
+                {"な", "に", "ぬ", "ね", "の"},
+                {"は", "ひ", "ふ", "へ", "ほ"},
+                {"ま", "み", "む", "め", "も"},
+                {"や", "ゆ", "よ", "ゃ", "ゅ", "ょ"},
+                {"ら", "り", "る", "れ", "ろ"},
+                {"わ", "を", "ん", "ゎ", "ゐ", "ゑ", "ー"},
+                {"、", "。", "？", "！", "・", "　"}
+            };
 
     /** Key labels shown in the 12-key layout, matching HIRAGANA_CYCLE. */
-    public static final String[] TWELVE_KEY_LABELS = new String[]{
-            "あ", "か", "さ", "た", "な",
-            "は", "ま", "や", "ら", "わ"
-    };
+    public static final String[] TWELVE_KEY_LABELS =
+            new String[] {
+                "あ", "か", "さ", "た", "な",
+                "は", "ま", "や", "ら", "わ"
+            };
 
     /**
-     * Gboard-style 12-key flick table: [center, left, up, right, down].
-     * Arranged as three kana columns (あかさ / たなは / まやら) with わ in the
-     * bottom row, matching Gboard's Japanese 12-key layout.
+     * Gboard-style 12-key flick table: [center, left, up, right, down]. Arranged as three kana
+     * columns (あかさ / たなは / まやら) with わ in the bottom row, matching Gboard's Japanese 12-key layout.
      */
-    public static final String[][] FLICK_KEYS = new String[][]{
-            {"あ", "い", "う", "え", "お"},
-            {"か", "き", "く", "け", "こ"},
-            {"さ", "し", "す", "せ", "そ"},
-            {"た", "ち", "つ", "て", "と"},
-            {"な", "に", "ぬ", "ね", "の"},
-            {"は", "ひ", "ふ", "へ", "ほ"},
-            {"ま", "み", "む", "め", "も"},
-            {"や", "ゃ", "ゆ", "ゅ", "よ"},
-            {"ら", "り", "る", "れ", "ろ"},
-            {"わ", "を", "ん", "ー", "〜"}
-    };
+    public static final String[][] FLICK_KEYS =
+            new String[][] {
+                {"あ", "い", "う", "え", "お"},
+                {"か", "き", "く", "け", "こ"},
+                {"さ", "し", "す", "せ", "そ"},
+                {"た", "ち", "つ", "て", "と"},
+                {"な", "に", "ぬ", "ね", "の"},
+                {"は", "ひ", "ふ", "へ", "ほ"},
+                {"ま", "み", "む", "め", "も"},
+                {"や", "ゃ", "ゆ", "ゅ", "よ"},
+                {"ら", "り", "る", "れ", "ろ"},
+                {"わ", "を", "ん", "ー", "〜"}
+            };
 
     private static final Map<Character, Character> VOICED = new HashMap<Character, Character>();
     private static final Map<Character, Character> HANDAKUTEN = new HashMap<Character, Character>();
@@ -69,8 +69,7 @@ public final class JapaneseInput {
         pair(HANDAKUTEN, "ばびぶべぼ", "ぱぴぷぺぽ");
 
         // Reverse tables for cycling が→か, ば→ぱ and ぱ→は.
-        pair(UNDAKU, "がぎぐげござじずぜぞだぢづでどばびぶべぼ",
-                "かきくけこさしすせそたちつてとはひふへほ");
+        pair(UNDAKU, "がぎぐげござじずぜぞだぢづでどばびぶべぼ", "かきくけこさしすせそたちつてとはひふへほ");
         UNDAKU.put('ゔ', 'う');
         pair(UNDAKU, "ぱぴぷぺぽ", "はひふへほ");
 
@@ -82,27 +81,27 @@ public final class JapaneseInput {
         SMALL.put('っ', 'つ');
 
         // Adapted from OpenWnn KanaConverter.mHalfKatakanaMap.
-        String gojuonHira =
-                "あいうえおかきくけこさしすせそたちつてとなにぬねの"
-                        + "はひふへほまみむめもやゆよらりるれろわをん";
-        String gojuonKata =
-                "アイウエオカキクケコサシスセソタチツテトナニヌネノ"
-                        + "ハヒフヘホマミムメモヤユヨラリルレロワヲン";
+        String gojuonHira = "あいうえおかきくけこさしすせそたちつてとなにぬねの" + "はひふへほまみむめもやゆよらりるれろわをん";
+        String gojuonKata = "アイウエオカキクケコサシスセソタチツテトナニヌネノ" + "ハヒフヘホマミムメモヤユヨラリルレロワヲン";
         String[] half = {
-                "ｱ", "ｲ", "ｳ", "ｴ", "ｵ", "ｶ", "ｷ", "ｸ", "ｹ", "ｺ",
-                "ｻ", "ｼ", "ｽ", "ｾ", "ｿ", "ﾀ", "ﾁ", "ﾂ", "ﾃ", "ﾄ",
-                "ﾅ", "ﾆ", "ﾇ", "ﾈ", "ﾉ", "ﾊ", "ﾋ", "ﾌ", "ﾍ", "ﾎ",
-                "ﾏ", "ﾐ", "ﾑ", "ﾒ", "ﾓ", "ﾔ", "ﾕ", "ﾖ", "ﾗ", "ﾘ",
-                "ﾙ", "ﾚ", "ﾛ", "ﾜ", "ｦ", "ﾝ"
+            "ｱ", "ｲ", "ｳ", "ｴ", "ｵ", "ｶ", "ｷ", "ｸ", "ｹ", "ｺ",
+            "ｻ", "ｼ", "ｽ", "ｾ", "ｿ", "ﾀ", "ﾁ", "ﾂ", "ﾃ", "ﾄ",
+            "ﾅ", "ﾆ", "ﾇ", "ﾈ", "ﾉ", "ﾊ", "ﾋ", "ﾌ", "ﾍ", "ﾎ",
+            "ﾏ", "ﾐ", "ﾑ", "ﾒ", "ﾓ", "ﾔ", "ﾕ", "ﾖ", "ﾗ", "ﾘ",
+            "ﾙ", "ﾚ", "ﾛ", "ﾜ", "ｦ", "ﾝ"
         };
         for (int i = 0; i < gojuonHira.length(); i++) {
             HALF_WIDTH_KATAKANA.put(gojuonHira.charAt(i), half[i]);
             HALF_WIDTH_KATAKANA.put(gojuonKata.charAt(i), half[i]);
         }
-        String[] voicedHira = {"が", "ぎ", "ぐ", "げ", "ご", "ざ", "じ", "ず", "ぜ", "ぞ",
-                "だ", "ぢ", "づ", "で", "ど", "ば", "び", "ぶ", "べ", "ぼ"};
-        String[] voicedHalf = {"ｶﾞ", "ｷﾞ", "ｸﾞ", "ｹﾞ", "ｺﾞ", "ｻﾞ", "ｼﾞ", "ｽﾞ", "ｾﾞ", "ｿﾞ",
-                "ﾀﾞ", "ﾁﾞ", "ﾂﾞ", "ﾃﾞ", "ﾄﾞ", "ﾊﾞ", "ﾋﾞ", "ﾌﾞ", "ﾍﾞ", "ﾎﾞ"};
+        String[] voicedHira = {
+            "が", "ぎ", "ぐ", "げ", "ご", "ざ", "じ", "ず", "ぜ", "ぞ", "だ", "ぢ", "づ", "で", "ど", "ば", "び",
+            "ぶ", "べ", "ぼ"
+        };
+        String[] voicedHalf = {
+            "ｶﾞ", "ｷﾞ", "ｸﾞ", "ｹﾞ", "ｺﾞ", "ｻﾞ", "ｼﾞ", "ｽﾞ", "ｾﾞ", "ｿﾞ", "ﾀﾞ", "ﾁﾞ", "ﾂﾞ", "ﾃﾞ",
+            "ﾄﾞ", "ﾊﾞ", "ﾋﾞ", "ﾌﾞ", "ﾍﾞ", "ﾎﾞ"
+        };
         for (int i = 0; i < voicedHira.length; i++) {
             HALF_WIDTH_KATAKANA.put(voicedHira[i].charAt(0), voicedHalf[i]);
             HALF_WIDTH_KATAKANA.put((char) (voicedHira[i].charAt(0) + 0x60), voicedHalf[i]);
@@ -116,8 +115,7 @@ public final class JapaneseInput {
         smallHalfPairs();
     }
 
-    private JapaneseInput() {
-    }
+    private JapaneseInput() {}
 
     private static void smallHalfPairs() {
         HALF_WIDTH_KATAKANA.put('ぁ', "ｧ");
@@ -158,8 +156,8 @@ public final class JapaneseInput {
     }
 
     /**
-     * Cycles the last character through dakuten/handakuten states like Gboard's
-     * 濁点 key: か→が→か, は→ば→ぱ→は, う→ゔ→う.
+     * Cycles the last character through dakuten/handakuten states like Gboard's 濁点 key: か→が→か,
+     * は→ば→ぱ→は, う→ゔ→う.
      */
     public static String cycleDakuten(String text) {
         if (text == null || text.length() == 0) {

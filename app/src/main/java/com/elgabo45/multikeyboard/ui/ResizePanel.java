@@ -8,10 +8,8 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
-
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.util.Prefs;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -62,16 +60,17 @@ public class ResizePanel extends LinearLayout {
         done.setTextSize(13);
         done.setGravity(Gravity.CENTER);
         done.setPadding(dp(14), dp(5), dp(14), dp(5));
-        done.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (listener != null) {
-                    listener.onClose();
-                }
-            }
-        });
-        LinearLayout.LayoutParams doneParams = new LayoutParams(
-                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        done.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (listener != null) {
+                            listener.onClose();
+                        }
+                    }
+                });
+        LinearLayout.LayoutParams doneParams =
+                new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         doneParams.setMargins(dp(8), 0, 0, 0);
         header.addView(done, doneParams);
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
@@ -82,24 +81,23 @@ public class ResizePanel extends LinearLayout {
         seekBar = new SeekBar(context);
         seekBar.setMax(MAX_DP - MIN_DP);
         seekBar.setProgress(current - MIN_DP);
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int value = MIN_DP + progress;
-                valueText.setText(value + " dp");
-                if (fromUser && listener != null) {
-                    listener.onHeightChanged(value);
-                }
-            }
+        seekBar.setOnSeekBarChangeListener(
+                new SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                        int value = MIN_DP + progress;
+                        valueText.setText(value + " dp");
+                        if (fromUser && listener != null) {
+                            listener.onHeightChanged(value);
+                        }
+                    }
 
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-            }
+                    @Override
+                    public void onStartTrackingTouch(SeekBar seekBar) {}
 
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-            }
-        });
+                    @Override
+                    public void onStopTrackingTouch(SeekBar seekBar) {}
+                });
         addView(seekBar, new LayoutParams(LayoutParams.MATCH_PARENT, dp(38)));
 
         LinearLayout presets = new LinearLayout(context);
@@ -119,17 +117,18 @@ public class ResizePanel extends LinearLayout {
         chip.setClickable(true);
         chip.setFocusable(true);
         chip.setPadding(dp(8), dp(10), dp(8), dp(10));
-        chip.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                seekBar.setProgress(heightDp - MIN_DP);
-                if (listener != null) {
-                    listener.onHeightChanged(heightDp);
-                }
-            }
-        });
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
-                LayoutParams.WRAP_CONTENT, 1f);
+        chip.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        seekBar.setProgress(heightDp - MIN_DP);
+                        if (listener != null) {
+                            listener.onHeightChanged(heightDp);
+                        }
+                    }
+                });
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         params.setMargins(dp(3), 0, dp(3), 0);
         parent.addView(chip, params);
         chips.add(chip);
@@ -151,9 +150,10 @@ public class ResizePanel extends LinearLayout {
             TextView chip = chips.get(i);
             chip.setTextColor(theme.specialKeyText);
             StateListDrawable states = new StateListDrawable();
-            states.addState(new int[]{android.R.attr.state_pressed},
+            states.addState(
+                    new int[] {android.R.attr.state_pressed},
                     rounded(theme.specialKeyPressedBg, 12));
-            states.addState(new int[]{}, rounded(theme.specialKeyBg, 12));
+            states.addState(new int[] {}, rounded(theme.specialKeyBg, 12));
             chip.setBackgroundDrawable(states);
         }
     }

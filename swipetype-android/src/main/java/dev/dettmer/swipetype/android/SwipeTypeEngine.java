@@ -36,36 +36,59 @@ public class SwipeTypeEngine {
     }
 
     private static native long nativeInit(
-            float[] keyPositionsX, float[] keyPositionsY,
-            float[] keyWidths, float[] keyHeights,
-            int[] keyCodePoints, int keyCount,
-            float layoutWidth, float layoutHeight,
-            String languageTag, String dictPath);
+            float[] keyPositionsX,
+            float[] keyPositionsY,
+            float[] keyWidths,
+            float[] keyHeights,
+            int[] keyCodePoints,
+            int keyCount,
+            float layoutWidth,
+            float layoutHeight,
+            String languageTag,
+            String dictPath);
 
     private static native long nativeInitWithData(
-            float[] keyPositionsX, float[] keyPositionsY,
-            float[] keyWidths, float[] keyHeights,
-            int[] keyCodePoints, int keyCount,
-            float layoutWidth, float layoutHeight,
-            String languageTag, byte[] dictData);
+            float[] keyPositionsX,
+            float[] keyPositionsY,
+            float[] keyWidths,
+            float[] keyHeights,
+            int[] keyCodePoints,
+            int keyCount,
+            float layoutWidth,
+            float layoutHeight,
+            String languageTag,
+            byte[] dictData);
 
     private static native int nativeRecognize(
-            long handle, float[] xCoords, float[] yCoords, long[] timestamps,
-            int pointCount, int maxCandidates,
-            String[] outWords, float[] outScores, int[] outFlags);
+            long handle,
+            float[] xCoords,
+            float[] yCoords,
+            long[] timestamps,
+            int pointCount,
+            int maxCandidates,
+            String[] outWords,
+            float[] outScores,
+            int[] outFlags);
 
     private static native boolean nativeUpdateLayout(
-            long handle, float[] keyPositionsX, float[] keyPositionsY,
-            float[] keyWidths, float[] keyHeights,
-            int[] keyCodePoints, int keyCount,
-            float layoutWidth, float layoutHeight);
+            long handle,
+            float[] keyPositionsX,
+            float[] keyPositionsY,
+            float[] keyWidths,
+            float[] keyHeights,
+            int[] keyCodePoints,
+            int keyCount,
+            float layoutWidth,
+            float layoutHeight);
 
     private static native void nativeShutdown(long handle);
+
     private static native boolean nativeIsInitialized(long handle);
 
     public synchronized void init(Context context, SwipeTypeAdapter adapter) {
         if (context == null) throw new IllegalArgumentException("Context must not be null");
-        if (adapter == null) throw new IllegalArgumentException("SwipeTypeAdapter must not be null");
+        if (adapter == null)
+            throw new IllegalArgumentException("SwipeTypeAdapter must not be null");
         this.appContext = context.getApplicationContext();
         this.adapter = adapter;
         this.closed = false;
@@ -82,8 +105,8 @@ public class SwipeTypeEngine {
     }
 
     /**
-     * Load a dictionary with an immutable layout snapshot. The input stream is always closed.
-     * This overload is useful when dictionary loading runs on a worker thread.
+     * Load a dictionary with an immutable layout snapshot. The input stream is always closed. This
+     * overload is useful when dictionary loading runs on a worker thread.
      */
     public synchronized boolean loadDictionary(
             String languageTag, InputStream dictStream, KeyboardLayoutDescriptor layout) {
@@ -107,10 +130,12 @@ public class SwipeTypeEngine {
             return false;
         }
 
-        String safeTag = languageTag == null ? "default" : languageTag.replaceAll("[^A-Za-z0-9_-]", "_");
+        String safeTag =
+                languageTag == null ? "default" : languageTag.replaceAll("[^A-Za-z0-9_-]", "_");
         File dictFile = new File(appContext.getCacheDir(), safeTag + ".glide");
         File temporaryFile = new File(appContext.getCacheDir(), safeTag + ".glide.tmp");
-        try (InputStream input = dictStream; FileOutputStream output = new FileOutputStream(temporaryFile)) {
+        try (InputStream input = dictStream;
+                FileOutputStream output = new FileOutputStream(temporaryFile)) {
             byte[] buffer = new byte[8192];
             int bytesRead;
             while ((bytesRead = input.read(buffer)) != -1) {
@@ -131,10 +156,18 @@ public class SwipeTypeEngine {
         }
 
         LayoutArrays arrays = new LayoutArrays(layout);
-        nativeHandle = nativeInit(
-                arrays.keyX, arrays.keyY, arrays.keyW, arrays.keyH, arrays.keyCps,
-                arrays.keyCount, layout.layoutWidth, layout.layoutHeight,
-                languageTag, dictFile.getAbsolutePath());
+        nativeHandle =
+                nativeInit(
+                        arrays.keyX,
+                        arrays.keyY,
+                        arrays.keyW,
+                        arrays.keyH,
+                        arrays.keyCps,
+                        arrays.keyCount,
+                        layout.layoutWidth,
+                        layout.layoutHeight,
+                        languageTag,
+                        dictFile.getAbsolutePath());
 
         if (nativeHandle == 0) {
             initialized = false;
@@ -167,29 +200,37 @@ public class SwipeTypeEngine {
     }
 
     /**
-     * Recognize on a dedicated worker. Returns false if the engine is not ready or the task
-     * cannot be queued; otherwise the callback receives the request ID and candidates.
+     * Recognize on a dedicated worker. Returns false if the engine is not ready or the task cannot
+     * be queued; otherwise the callback receives the request ID and candidates.
      */
     public boolean processGestureAsync(
             List<GesturePoint> points, final long requestId, final GestureCallback callback) {
-        if (callback == null) throw new IllegalArgumentException("GestureCallback must not be null");
-        final List<GesturePoint> snapshot = points == null
-                ? Collections.<GesturePoint>emptyList() : new ArrayList<>(points);
+        if (callback == null)
+            throw new IllegalArgumentException("GestureCallback must not be null");
+        final List<GesturePoint> snapshot =
+                points == null ? Collections.<GesturePoint>emptyList() : new ArrayList<>(points);
         final ExecutorService executor;
         synchronized (this) {
-            if (closed || !initialized || nativeHandle == 0 || gestureExecutor == null
+            if (closed
+                    || !initialized
+                    || nativeHandle == 0
+                    || gestureExecutor == null
                     || gestureExecutor.isShutdown()) return false;
             executor = gestureExecutor;
         }
         try {
-            executor.execute(new Runnable() {
-                @Override
-                public void run() {
-                    List<SwipeTypeCandidate> candidates = recognizeGesture(snapshot);
-                    callback.onCandidatesReady(requestId,
-                            candidates == null ? Collections.<SwipeTypeCandidate>emptyList() : candidates);
-                }
-            });
+            executor.execute(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            List<SwipeTypeCandidate> candidates = recognizeGesture(snapshot);
+                            callback.onCandidatesReady(
+                                    requestId,
+                                    candidates == null
+                                            ? Collections.<SwipeTypeCandidate>emptyList()
+                                            : candidates);
+                        }
+                    });
             return true;
         } catch (RejectedExecutionException rejected) {
             return false;
@@ -220,8 +261,17 @@ public class SwipeTypeEngine {
         String[] outWords = new String[DEFAULT_MAX_CANDIDATES];
         float[] outScores = new float[DEFAULT_MAX_CANDIDATES];
         int[] outFlags = new int[DEFAULT_MAX_CANDIDATES];
-        int count = nativeRecognize(nativeHandle, xCoords, yCoords, timestamps, countPoints,
-                DEFAULT_MAX_CANDIDATES, outWords, outScores, outFlags);
+        int count =
+                nativeRecognize(
+                        nativeHandle,
+                        xCoords,
+                        yCoords,
+                        timestamps,
+                        countPoints,
+                        DEFAULT_MAX_CANDIDATES,
+                        outWords,
+                        outScores,
+                        outFlags);
         if (count < 0) {
             notifyError(SwipeTypeError.JNI_ERROR);
             return Collections.emptyList();
@@ -244,9 +294,17 @@ public class SwipeTypeEngine {
             return;
         }
         LayoutArrays arrays = new LayoutArrays(layout);
-        boolean updated = nativeUpdateLayout(nativeHandle, arrays.keyX, arrays.keyY,
-                arrays.keyW, arrays.keyH, arrays.keyCps, arrays.keyCount,
-                layout.layoutWidth, layout.layoutHeight);
+        boolean updated =
+                nativeUpdateLayout(
+                        nativeHandle,
+                        arrays.keyX,
+                        arrays.keyY,
+                        arrays.keyW,
+                        arrays.keyH,
+                        arrays.keyCps,
+                        arrays.keyCount,
+                        layout.layoutWidth,
+                        layout.layoutHeight);
         Log.i(TAG, "Layout updated: " + (updated ? "success" : "failed"));
         if (!updated) notifyError(SwipeTypeError.LAYOUT_INVALID);
     }

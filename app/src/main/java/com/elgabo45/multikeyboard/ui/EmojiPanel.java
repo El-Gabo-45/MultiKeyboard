@@ -14,13 +14,11 @@ import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.EmojiData;
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -68,8 +66,9 @@ public class EmojiPanel extends LinearLayout {
         tabScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout tabBar = new LinearLayout(context);
         tabBar.setOrientation(HORIZONTAL);
-        tabScroll.addView(tabBar, new HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
+        tabScroll.addView(
+                tabBar,
+                new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
         for (int i = 0; i < tabs.length; i++) {
             final int index = i;
             TextView tab = new TextView(context);
@@ -78,12 +77,13 @@ public class EmojiPanel extends LinearLayout {
             tab.setTextSize(18);
             tab.setGravity(Gravity.CENTER);
             tab.setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(34)));
-            tab.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    showCategory(index);
-                }
-            });
+            tab.setOnClickListener(
+                    new OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            showCategory(index);
+                        }
+                    });
             tabs[i] = tab;
             tabBar.addView(tab);
         }
@@ -95,8 +95,9 @@ public class EmojiPanel extends LinearLayout {
         recentRow.setOrientation(HORIZONTAL);
         recentRow.setGravity(Gravity.CENTER_VERTICAL);
         recentRow.setPadding(dp(4), 0, dp(4), 0);
-        recentScroll.addView(recentRow, new HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));
+        recentScroll.addView(
+                recentRow,
+                new HorizontalScrollView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));
         addView(recentScroll, new LayoutParams(LayoutParams.MATCH_PARENT, dp(38)));
 
         grid = new GridView(context);
@@ -108,21 +109,25 @@ public class EmojiPanel extends LinearLayout {
         grid.setClipToPadding(false);
         grid.setSelector(new ColorDrawable(0x00000000));
         grid.setAdapter(adapter);
-        grid.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(android.widget.AdapterView<?> parent, View view,
-                                    int position, long id) {
-                if (position < 0 || position >= current.size()) {
-                    return;
-                }
-                String emoji = current.get(position);
-                Prefs.addEmojiRecent(context, emoji);
-                rebuildRecentStrip();
-                if (listener != null) {
-                    listener.onEmoji(emoji);
-                }
-            }
-        });
+        grid.setOnItemClickListener(
+                new android.widget.AdapterView.OnItemClickListener() {
+                    @Override
+                    public void onItemClick(
+                            android.widget.AdapterView<?> parent,
+                            View view,
+                            int position,
+                            long id) {
+                        if (position < 0 || position >= current.size()) {
+                            return;
+                        }
+                        String emoji = current.get(position);
+                        Prefs.addEmojiRecent(context, emoji);
+                        rebuildRecentStrip();
+                        if (listener != null) {
+                            listener.onEmoji(emoji);
+                        }
+                    }
+                });
         addView(grid, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout bottom = new LinearLayout(context);
@@ -133,53 +138,57 @@ public class EmojiPanel extends LinearLayout {
         abc.setText("ABC");
         abc.setTextSize(14);
         abc.setGravity(Gravity.CENTER);
-        abc.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (listener != null) {
-                    listener.onAbc();
-                }
-            }
-        });
+        abc.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (listener != null) {
+                            listener.onAbc();
+                        }
+                    }
+                });
         bottom.addView(abc, new LinearLayout.LayoutParams(0, dp(40), 1.2f));
 
         gif = new TextView(context);
         gif.setText("GIF");
         gif.setTextSize(13);
         gif.setGravity(Gravity.CENTER);
-        gif.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (listener != null) {
-                    listener.onGif();
-                }
-            }
-        });
+        gif.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (listener != null) {
+                            listener.onGif();
+                        }
+                    }
+                });
         bottom.addView(gif, new LinearLayout.LayoutParams(0, dp(40), 1.0f));
 
         space = new TextView(context);
         space.setText(R.string.emoji_space);
         space.setTextSize(12);
         space.setGravity(Gravity.CENTER);
-        space.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (listener != null) {
-                    listener.onSpace();
-                }
-            }
-        });
+        space.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (listener != null) {
+                            listener.onSpace();
+                        }
+                    }
+                });
         bottom.addView(space, new LinearLayout.LayoutParams(0, dp(40), 4.2f));
 
         backspace = new IconButton(context, Key.TYPE_BACKSPACE);
-        backspace.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (listener != null) {
-                    listener.onBackspace();
-                }
-            }
-        });
+        backspace.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (listener != null) {
+                            listener.onBackspace();
+                        }
+                    }
+                });
         bottom.addView(backspace, new LinearLayout.LayoutParams(0, dp(40), 1.5f));
         addView(bottom, new LayoutParams(LayoutParams.MATCH_PARENT, dp(46)));
 
@@ -225,8 +234,10 @@ public class EmojiPanel extends LinearLayout {
 
     private void rebuildRecentStrip() {
         recentRow.removeAllViews();
-        List<String> recents = Prefs.areEmojiRecentsEnabled(context)
-                ? Prefs.getEmojiRecents(context) : new ArrayList<String>();
+        List<String> recents =
+                Prefs.areEmojiRecentsEnabled(context)
+                        ? Prefs.getEmojiRecents(context)
+                        : new ArrayList<String>();
         boolean show = !recents.isEmpty();
         recentScroll.setVisibility(show ? VISIBLE : GONE);
         if (!show) {
@@ -242,16 +253,17 @@ public class EmojiPanel extends LinearLayout {
             view.setLayoutParams(new LinearLayout.LayoutParams(dp(38), dp(36)));
             view.setTextColor(theme == null ? 0xFF202124 : theme.keyText);
             view.setIncludeFontPadding(false);
-            view.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Prefs.addEmojiRecent(context, emoji);
-                    rebuildRecentStrip();
-                    if (listener != null) {
-                        listener.onEmoji(emoji);
-                    }
-                }
-            });
+            view.setOnClickListener(
+                    new OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            Prefs.addEmojiRecent(context, emoji);
+                            rebuildRecentStrip();
+                            if (listener != null) {
+                                listener.onEmoji(emoji);
+                            }
+                        }
+                    });
             recentRow.addView(view);
         }
     }
@@ -308,9 +320,12 @@ public class EmojiPanel extends LinearLayout {
 
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
-            TextView view = convertView instanceof TextView ? (TextView) convertView : new TextView(context);
-            view.setLayoutParams(new AbsListView.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+            TextView view =
+                    convertView instanceof TextView
+                            ? (TextView) convertView
+                            : new TextView(context);
+            view.setLayoutParams(
+                    new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
             view.setTypeface(EmojiData.typeface(context));
             view.setText(current.get(position));
             view.setTextSize(emojiSizeSp);
@@ -331,8 +346,8 @@ public class EmojiPanel extends LinearLayout {
             pressed.setCornerRadius(radiusPx);
             android.graphics.drawable.StateListDrawable states =
                     new android.graphics.drawable.StateListDrawable();
-            states.addState(new int[]{android.R.attr.state_pressed}, pressed);
-            states.addState(new int[]{}, normal);
+            states.addState(new int[] {android.R.attr.state_pressed}, pressed);
+            states.addState(new int[] {}, normal);
             view.setBackgroundDrawable(states);
         }
     }
@@ -359,8 +374,15 @@ public class EmojiPanel extends LinearLayout {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            IconDrawer.draw(canvas, iconType, getWidth() / 2f, getHeight() / 2f,
-                    22 * density, paint, color, false);
+            IconDrawer.draw(
+                    canvas,
+                    iconType,
+                    getWidth() / 2f,
+                    getHeight() / 2f,
+                    22 * density,
+                    paint,
+                    color,
+                    false);
         }
     }
 }

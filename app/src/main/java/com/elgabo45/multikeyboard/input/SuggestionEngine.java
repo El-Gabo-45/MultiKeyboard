@@ -3,10 +3,8 @@ package com.elgabo45.multikeyboard.input;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -168,43 +166,45 @@ public class SuggestionEngine {
             }
             loading.add(language.code);
         }
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                Dictionary loaded = Dictionary.load(context, language);
-                if (autoCorrectEnabled) {
-                    loaded.ensureCorrectionIndex();
-                }
-                NextWordModel model = NextWordModel.load(context, language);
-                boolean notify;
-                synchronized (dictionaryLock) {
-                    loading.remove(language.code);
-                    notify = !closed;
-                    if (!closed) {
-                        Dictionary previous = dictionaries.put(language.code, loaded);
-                        if (previous != null) {
-                            cachedEntryCount -= previous.size();
+        executor.execute(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        Dictionary loaded = Dictionary.load(context, language);
+                        if (autoCorrectEnabled) {
+                            loaded.ensureCorrectionIndex();
                         }
-                        cachedEntryCount += loaded.size();
-                        nextWordModels.remove(language.code);
-                        nextWordModels.put(language.code, model);
-                    }
-                }
-                if (notify) {
-                    final Listener currentListener = listener;
-                    if (currentListener != null) {
-                        mainHandler.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (!closed && listener != null) {
-                                    listener.onDictionaryReady(language);
+                        NextWordModel model = NextWordModel.load(context, language);
+                        boolean notify;
+                        synchronized (dictionaryLock) {
+                            loading.remove(language.code);
+                            notify = !closed;
+                            if (!closed) {
+                                Dictionary previous = dictionaries.put(language.code, loaded);
+                                if (previous != null) {
+                                    cachedEntryCount -= previous.size();
                                 }
+                                cachedEntryCount += loaded.size();
+                                nextWordModels.remove(language.code);
+                                nextWordModels.put(language.code, model);
                             }
-                        });
+                        }
+                        if (notify) {
+                            final Listener currentListener = listener;
+                            if (currentListener != null) {
+                                mainHandler.post(
+                                        new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (!closed && listener != null) {
+                                                    listener.onDictionaryReady(language);
+                                                }
+                                            }
+                                        });
+                            }
+                        }
                     }
-                }
-            }
-        });
+                });
     }
 
     private Dictionary peekDictionary(Language language) {
@@ -220,8 +220,7 @@ public class SuggestionEngine {
     }
 
     private void scheduleCorrectionIndex(final Dictionary dictionary) {
-        if (dictionary == null || !autoCorrectEnabled || closed
-                || dictionary.hasCorrectionIndex()) {
+        if (dictionary == null || closed || dictionary.hasCorrectionIndex()) {
             return;
         }
         final String code = dictionary.getLanguageCode();
@@ -233,24 +232,40 @@ public class SuggestionEngine {
                 return;
             }
         }
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    dictionary.ensureCorrectionIndex();
-                } finally {
-                    synchronized (dictionaryLock) {
-                        correctionPreparing.remove(code);
+        executor.execute(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            dictionary.ensureCorrectionIndex();
+                        } finally {
+                            synchronized (dictionaryLock) {
+                                correctionPreparing.remove(code);
+                            }
+                            // The index is also used for fuzzy suggestions when autocorrect
+                            // is off. Refresh the strip once it becomes available so a typo
+                            // does not leave suggestions empty until the next key press.
+                            final Language ready = Language.get(code);
+                            if (ready != null) {
+                                mainHandler.post(
+                                        new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (!closed && listener != null) {
+                                                    listener.onDictionaryReady(ready);
+                                                }
+                                            }
+                                        });
+                            }
+                        }
                     }
-                }
-            }
-        });
+                });
     }
 
     /**
-     * Personal dictionary reads happen on the background executor. The UI
-     * thread always gets an immediately-available snapshot (possibly empty
-     * while the first load is still running) instead of blocking on SQLite.
+     * Personal dictionary reads happen on the background executor. The UI thread always gets an
+     * immediately-available snapshot (possibly empty while the first load is still running) instead
+     * of blocking on SQLite.
      */
     private List<String> getUserWords(final String languageCode) {
         boolean schedule = false;
@@ -264,28 +279,29 @@ public class SuggestionEngine {
             }
         }
         if (schedule && !closed) {
-            executor.execute(new Runnable() {
-                @Override
-                public void run() {
-                    List<String> loaded = new ArrayList<String>();
-                    try {
-                        loaded = userDictionary.getWords(languageCode);
-                    } catch (Throwable ignored) {
-                    }
-                    synchronized (userLock) {
-                        loadingUserWords.remove(languageCode);
-                        if (!closed && !userCache.containsKey(languageCode)) {
-                            userCache.put(languageCode, loaded);
+            executor.execute(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            List<String> loaded = new ArrayList<String>();
+                            try {
+                                loaded = userDictionary.getWords(languageCode);
+                            } catch (Throwable ignored) {
+                            }
+                            synchronized (userLock) {
+                                loadingUserWords.remove(languageCode);
+                                if (!closed && !userCache.containsKey(languageCode)) {
+                                    userCache.put(languageCode, loaded);
+                                }
+                            }
                         }
-                    }
-                }
-            });
+                    });
         }
         return Collections.emptyList();
     }
 
-    private List<String> getUserBigrams(final String languageCode, final String previous,
-                                        final int max) {
+    private List<String> getUserBigrams(
+            final String languageCode, final String previous, final int max) {
         if (previous == null || previous.length() == 0) {
             return Collections.emptyList();
         }
@@ -301,23 +317,25 @@ public class SuggestionEngine {
             }
         }
         if (schedule && !closed) {
-            executor.execute(new Runnable() {
-                @Override
-                public void run() {
-                    List<String> loaded = new ArrayList<String>();
-                    try {
-                        loaded = userDictionary.getBigrams(languageCode, previous,
-                                Math.max(32, max));
-                    } catch (Throwable ignored) {
-                    }
-                    synchronized (userLock) {
-                        loadingBigrams.remove(key);
-                        if (!closed && !bigramCache.containsKey(key)) {
-                            bigramCache.put(key, loaded);
+            executor.execute(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            List<String> loaded = new ArrayList<String>();
+                            try {
+                                loaded =
+                                        userDictionary.getBigrams(
+                                                languageCode, previous, Math.max(32, max));
+                            } catch (Throwable ignored) {
+                            }
+                            synchronized (userLock) {
+                                loadingBigrams.remove(key);
+                                if (!closed && !bigramCache.containsKey(key)) {
+                                    bigramCache.put(key, loaded);
+                                }
+                            }
                         }
-                    }
-                }
-            });
+                    });
         }
         return Collections.emptyList();
     }
@@ -370,13 +388,49 @@ public class SuggestionEngine {
                     break;
                 }
             }
+            if (result.isEmpty()) {
+                if (!dictionary.hasCorrectionIndex()) {
+                    scheduleCorrectionIndex(dictionary);
+                } else {
+                    List<String> fuzzy = fuzzySuggestions(dictionary, prefix, max);
+                    for (int i = 0; i < fuzzy.size() && result.size() < max; i++) {
+                        add(result, fuzzy.get(i), prefix, max);
+                    }
+                }
+            }
         }
         return result;
     }
 
     /**
-     * Context-only candidates for autocorrection. Unlike getNextWords(), this deliberately
-     * omits the generic most-frequent-word fallback so common words are not given a false boost.
+     * Fallback suggestions for a mistyped prefix with no exact dictionary matches. Uses the same
+     * correction index as space auto-correct (up to two edits, so two separate typos still yield
+     * the intended word as one candidate).
+     */
+    static List<String> fuzzySuggestions(Dictionary dictionary, String prefix, int max) {
+        List<String> result = new ArrayList<String>();
+        if (dictionary == null
+                || prefix == null
+                || prefix.length() < 2
+                || max <= 0
+                || !dictionary.hasCorrectionIndex()) {
+            return result;
+        }
+        int maxDist = prefix.length() <= 4 ? 1 : 2;
+        int limit = Math.min(64, Math.max(max, max * 4));
+        List<String> candidates = dictionary.lookupCorrection(prefix, maxDist, limit);
+        for (int i = 0; i < candidates.size() && result.size() < max; i++) {
+            String word = candidates.get(i);
+            if (word != null && word.length() > 0) {
+                result.add(word);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Context-only candidates for autocorrection. Unlike getNextWords(), this deliberately omits
+     * the generic most-frequent-word fallback so common words are not given a false boost.
      */
     private List<String> getContextualNextWords(Language language, String previousWord, int max) {
         if (language == null || previousWord == null || previousWord.length() == 0 || max <= 0) {
@@ -389,25 +443,26 @@ public class SuggestionEngine {
         }
         ensureResources(language);
         NextWordModel model = peekNextWordModel(language);
-        if (model != null) appendWords(result, model.lookupBigram(previous), max);
+        if (model != null) {
+            appendWords(result, model.lookupBigram(previous), max);
+        }
         return result;
     }
 
     /**
-     * Next-word predictions after a completed word. Personal learned bigrams
-     * come first, followed by the statistical corpus model (trigram then
-     * bigram) and finally the most frequent words of the language so even a
-     * never-seen word produces useful suggestions from the first day.
+     * Next-word predictions after a completed word. Personal learned bigrams come first, followed
+     * by the statistical corpus model (trigram then bigram) and finally the most frequent words of
+     * the language so even a never-seen word produces useful suggestions from the first day.
      */
-    public List<String> getNextWords(Language language, String previousPreviousWord,
-                                     String previousWord, int max) {
+    public List<String> getNextWords(
+            Language language, String previousPreviousWord, String previousWord, int max) {
         List<String> result = new ArrayList<String>();
         if (previousWord == null || previousWord.length() == 0 || max <= 0) {
             return result;
         }
         String previous = previousWord.toLowerCase(Locale.ROOT);
-        String previous2 = previousPreviousWord == null
-                ? "" : previousPreviousWord.toLowerCase(Locale.ROOT);
+        String previous2 =
+                previousPreviousWord == null ? "" : previousPreviousWord.toLowerCase(Locale.ROOT);
 
         List<String> learned = getUserBigrams(language.code, previous, max);
         for (String word : learned) {
@@ -458,10 +513,14 @@ public class SuggestionEngine {
         ensureResources(language);
         Dictionary dictionary = peekDictionary(language);
 
-        List<String> exact = dictionary == null
-                ? new ArrayList<String>() : dictionary.lookupJapaneseExact(reading, max);
-        List<String> predictive = dictionary == null
-                ? new ArrayList<String>() : dictionary.lookupJapanesePredictive(reading, Math.min(max * 2, 40));
+        List<String> exact =
+                dictionary == null
+                        ? new ArrayList<String>()
+                        : dictionary.lookupJapaneseExact(reading, max);
+        List<String> predictive =
+                dictionary == null
+                        ? new ArrayList<String>()
+                        : dictionary.lookupJapanesePredictive(reading, Math.min(max * 2, 40));
 
         // Short strips prioritise kanji/predictive candidates; the expanded
         // panel also keeps raw kana forms near the end for quick selection.
@@ -527,8 +586,10 @@ public class SuggestionEngine {
             return;
         }
         String alternate = swapWiWe(reading);
-        String[] hiraganas = alternate.equals(reading)
-                ? new String[]{reading} : new String[]{reading, alternate};
+        String[] hiraganas =
+                alternate.equals(reading)
+                        ? new String[] {reading}
+                        : new String[] {reading, alternate};
         for (String hira : hiraganas) {
             addUnique(result, hira, max);
         }
@@ -536,8 +597,10 @@ public class SuggestionEngine {
             addUnique(result, JapaneseRomaji.toKatakana(hira), max);
         }
         for (String hira : hiraganas) {
-            addUnique(result,
-                    JapaneseInput.toHalfWidthKatakana(JapaneseRomaji.toKatakana(hira)), max);
+            addUnique(
+                    result,
+                    JapaneseInput.toHalfWidthKatakana(JapaneseRomaji.toKatakana(hira)),
+                    max);
         }
     }
 
@@ -594,7 +657,9 @@ public class SuggestionEngine {
     }
 
     public void learn(final Language language, String word) {
-        if (!learningEnabled || word == null || Language.JA.equals(language.code)
+        if (!learningEnabled
+                || word == null
+                || Language.JA.equals(language.code)
                 || Language.isPhonetic(language.code)) {
             return;
         }
@@ -625,24 +690,31 @@ public class SuggestionEngine {
                 }
             }
         }
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!closed) {
-                    userDictionary.learn(code, lower);
-                }
-            }
-        });
+        executor.execute(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!closed) {
+                            userDictionary.learn(code, lower);
+                        }
+                    }
+                });
     }
 
     public void learnTransition(final Language language, final String previous, final String next) {
-        if (!learningEnabled || language == null || Language.JA.equals(language.code)
-                || Language.isPhonetic(language.code) || previous == null || next == null) {
+        if (!learningEnabled
+                || language == null
+                || Language.JA.equals(language.code)
+                || Language.isPhonetic(language.code)
+                || previous == null
+                || next == null) {
             return;
         }
         final String prev = previous.trim().toLowerCase(Locale.ROOT);
         final String word = next.trim().toLowerCase(Locale.ROOT);
-        if (prev.length() == 0 || word.length() == 0 || !Util.isLetter(prev)
+        if (prev.length() == 0
+                || word.length() == 0
+                || !Util.isLetter(prev)
                 || !Util.isLetter(word)) {
             return;
         }
@@ -663,14 +735,15 @@ public class SuggestionEngine {
                 bigramCache.put(code + '\u0000' + prev, updated);
             }
         }
-        executor.execute(new Runnable() {
-            @Override
-            public void run() {
-                if (!closed) {
-                    userDictionary.learnBigram(code, prev, word);
-                }
-            }
-        });
+        executor.execute(
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!closed) {
+                            userDictionary.learnBigram(code, prev, word);
+                        }
+                    }
+                });
     }
 
     public void invalidateUserCache() {

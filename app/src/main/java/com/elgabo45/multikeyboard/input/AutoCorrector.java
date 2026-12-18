@@ -13,8 +13,11 @@ public class AutoCorrector {
     }
 
     /** Best edit-distance candidate, with a modest boost for words predicted by the context. */
-    public static String correct(String word, Dictionary dictionary, Iterable<String> userWords,
-                                  Iterable<String> contextualWords) {
+    public static String correct(
+            String word,
+            Dictionary dictionary,
+            Iterable<String> userWords,
+            Iterable<String> contextualWords) {
         if (word == null || word.length() < 2 || dictionary == null) return null;
         String lower = word.toLowerCase(Locale.ROOT);
         Set<String> context = new HashSet<String>();
@@ -32,7 +35,10 @@ public class AutoCorrector {
                 if (uw == null) continue;
                 String normalized = uw.toLowerCase(Locale.ROOT);
                 int score = score(lower, normalized, maxDist, context.contains(normalized));
-                if (score > bestScore) { bestScore = score; best = uw; }
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = uw;
+                }
             }
         }
 
@@ -41,7 +47,10 @@ public class AutoCorrector {
             if (cand == null) continue;
             String normalized = cand.toLowerCase(Locale.ROOT);
             int score = score(lower, normalized, maxDist, context.contains(normalized));
-            if (score > bestScore) { bestScore = score; best = cand; }
+            if (score > bestScore) {
+                bestScore = score;
+                best = cand;
+            }
         }
 
         // No expensive fallback scan on UI thread; SymSpell index handles common cases.
@@ -59,7 +68,8 @@ public class AutoCorrector {
         int dist = SymSpellIndex.editDistance(typed, cand, maxDist);
         if (dist < 0 || dist > maxDist) return Integer.MIN_VALUE;
         int score = 100 - dist * 25;
-        if (cand.length() > 0 && typed.length() > 0 && cand.charAt(0) == typed.charAt(0)) score += 10;
+        if (cand.length() > 0 && typed.length() > 0 && cand.charAt(0) == typed.charAt(0))
+            score += 10;
         int p = 0;
         while (p < typed.length() && p < cand.length() && typed.charAt(p) == cand.charAt(p)) p++;
         score += p * 2;

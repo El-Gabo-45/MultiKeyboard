@@ -1,7 +1,5 @@
 package com.elgabo45.multikeyboard.swipe;
 
-import com.elgabo45.multikeyboard.input.Dictionary;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -10,30 +8,42 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Lightweight swipe-typing matcher (libswipetype-style module).
- * Matches a gesture path over key centers against dictionary words.
- * Designed for low-end devices (no ML model, no native deps).
+ * Lightweight swipe-typing matcher (libswipetype-style module). Matches a gesture path over key
+ * centers against dictionary words. Designed for low-end devices (no ML model, no native deps).
  */
 public class SwipeTyper {
 
     public static class KeyRect {
         public final char letter;
         public final float cx, cy, w, h;
+
         public KeyRect(char letter, float cx, float cy, float w, float h) {
             this.letter = Character.toLowerCase(letter);
-            this.cx = cx; this.cy = cy; this.w = w; this.h = h;
+            this.cx = cx;
+            this.cy = cy;
+            this.w = w;
+            this.h = h;
         }
     }
 
     public static class Result {
         public final String word;
         public final float score;
-        public Result(String word, float score) { this.word = word; this.score = score; }
+
+        public Result(String word, float score) {
+            this.word = word;
+            this.score = score;
+        }
     }
 
-    public List<String> suggest(List<float[]> path, List<KeyRect> keys, List<String> candidates, int max) {
+    public List<String> suggest(
+            List<float[]> path, List<KeyRect> keys, List<String> candidates, int max) {
         ArrayList<Result> out = new ArrayList<Result>();
-        if (path == null || path.size() < 2 || keys == null || keys.isEmpty() || candidates == null) {
+        if (path == null
+                || path.size() < 2
+                || keys == null
+                || keys.isEmpty()
+                || candidates == null) {
             return Collections.emptyList();
         }
         String pathSeq = pathToLetterSequence(path, keys);
@@ -46,18 +56,27 @@ public class SwipeTyper {
             if (c.length() < 2) continue;
             if (!isWordLetters(c)) continue;
             if (c.charAt(0) != first) continue;
-            if (c.charAt(c.length() - 1) != last && Math.abs(c.length() - pathSeq.length()) > 2) continue;
+            if (c.charAt(c.length() - 1) != last && Math.abs(c.length() - pathSeq.length()) > 2)
+                continue;
             float score = scoreWord(c, pathSeq, path, keys);
             if (score > Float.NEGATIVE_INFINITY) out.add(new Result(cand, score));
         }
-        Collections.sort(out, new Comparator<Result>() {
-            @Override public int compare(Result a, Result b) { return Float.compare(b.score, a.score); }
-        });
+        Collections.sort(
+                out,
+                new Comparator<Result>() {
+                    @Override
+                    public int compare(Result a, Result b) {
+                        return Float.compare(b.score, a.score);
+                    }
+                });
         ArrayList<String> words = new ArrayList<String>();
         HashSet<String> seen = new HashSet<String>();
         for (Result r : out) {
             String k = r.word.toLowerCase(Locale.ROOT);
-            if (seen.add(k)) { words.add(r.word); if (words.size() >= max) break; }
+            if (seen.add(k)) {
+                words.add(r.word);
+                if (words.size() >= max) break;
+            }
         }
         return words;
     }
@@ -67,7 +86,10 @@ public class SwipeTyper {
         char last = 0;
         for (float[] p : path) {
             char k = nearestKey(p[0], p[1], keys);
-            if (k != 0 && k != last) { sb.append(k); last = k; }
+            if (k != 0 && k != last) {
+                sb.append(k);
+                last = k;
+            }
         }
         return sb.toString();
     }
@@ -79,7 +101,10 @@ public class SwipeTyper {
             float dx = x - k.cx;
             float dy = y - k.cy;
             float d = dx * dx + dy * dy;
-            if (d < bestD) { bestD = d; best = k.letter; }
+            if (d < bestD) {
+                bestD = d;
+                best = k.letter;
+            }
         }
         return best;
     }
@@ -133,7 +158,9 @@ public class SwipeTyper {
                 if (ca == b.charAt(j - 1)) cur[j] = prev[j - 1] + 1;
                 else cur[j] = Math.max(prev[j], cur[j - 1]);
             }
-            int[] t = prev; prev = cur; cur = t;
+            int[] t = prev;
+            prev = cur;
+            cur = t;
             for (int j = 0; j <= m; j++) cur[j] = 0;
         }
         return prev[m];

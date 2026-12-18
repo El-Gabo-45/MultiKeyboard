@@ -1,10 +1,9 @@
 package com.elgabo45.multikeyboard.input;
 
-import org.junit.Test;
+import static org.junit.Assert.*;
 
 import com.elgabo45.multikeyboard.TestTokens;
-
-import static org.junit.Assert.*;
+import org.junit.Test;
 
 public class AutoCorrectorTest {
 
@@ -24,6 +23,7 @@ public class AutoCorrectorTest {
         String base = TestTokens.letters(3, 5);
         assertEquals(Integer.MIN_VALUE, AutoCorrector.score(base, base, 2));
     }
+
     @Test
     public void contextualCandidateReceivesPreferenceBoost() {
         String typed = TestTokens.letters(5, 6);
@@ -31,8 +31,6 @@ public class AutoCorrectorTest {
         int base = AutoCorrector.score(typed, candidate, 2);
         int contextual = AutoCorrector.score(typed, candidate, 2, true);
         assertEquals(base + 18, contextual);
-        assertEquals(Integer.MIN_VALUE,
-                AutoCorrector.score(typed, typed, 2, true));
+        assertEquals(Integer.MIN_VALUE, AutoCorrector.score(typed, typed, 2, true));
     }
-
 }

@@ -1,8 +1,9 @@
 #pragma once
 
 #include <string>
-#include <vector>
 #include <unordered_map>
+#include <vector>
+
 #include "GesturePath.h"
 #include "KeyboardLayout.h"
 #include "SwipeTypeTypes.h"
@@ -51,8 +52,8 @@ public:
      * If the path has been generated before for the current layout,
      * returns the cached version. Otherwise generates, caches, and returns it.
      *
-     * @param word  UTF-8 encoded word string. UTF-8 words are decoded by Unicode code point. Accented characters use
-     *              their exact physical key when present, otherwise a base-letter key.
+     * @param word  UTF-8 encoded word string. UTF-8 words are decoded by Unicode code point.
+     * Accented characters use their exact physical key when present, otherwise a base-letter key.
      * @return Normalized ideal path. Empty path if word has no mappable characters
      *         or layout not set.
      */
@@ -92,4 +93,4 @@ private:
     Impl* pImpl;
 };
 
-} // namespace swipetype
+}  // namespace swipetype
