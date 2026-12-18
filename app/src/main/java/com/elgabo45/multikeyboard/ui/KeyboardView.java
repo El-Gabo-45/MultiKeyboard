@@ -728,11 +728,15 @@ public class KeyboardView extends View {
 
         if (right != null && right.length() > 0 && !right.equals(key.label) && !right.equals(key.output)) {
             textPaint.setTextAlign(Paint.Align.RIGHT);
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), defaultTypeface, right));
             canvas.drawText(right, rect.right - margin, topBaseline, textPaint);
         }
         if (left != null && left.length() > 0 && !left.equals(key.label) && !left.equals(key.output)
                 && !left.equals(right)) {
             textPaint.setTextAlign(Paint.Align.LEFT);
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), defaultTypeface, left));
             canvas.drawText(left, rect.left + margin, topBaseline, textPaint);
         }
         if (bottom != null && bottom.length() > 0 && !bottom.equals(key.label) && !bottom.equals(key.output)
@@ -741,6 +745,8 @@ public class KeyboardView extends View {
             float bottomBaseline = rect.bottom - dp(2) - fm.descent;
             // Keep bottom hint out of the main label area on small keys.
             if (bottomBaseline > rect.centerY() + dp(8)) {
+                textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                        getContext(), defaultTypeface, bottom));
                 canvas.drawText(bottom, rect.centerX(), bottomBaseline, textPaint);
             }
         }
@@ -954,6 +960,8 @@ public class KeyboardView extends View {
                 y = rect.bottom - padY;
             }
             float baseline = y - (m.ascent + m.descent) / 2f;
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), defaultTypeface, s));
             canvas.drawText(s, x, baseline, textPaint);
         }
     }
@@ -1010,8 +1018,14 @@ public class KeyboardView extends View {
         if (bopomofoTypeface != null && needsBopomofoFont(text)) {
             textPaint.setTypeface(bopomofoTypeface);
         } else if (needsSymbolFont(text)) {
-            ensureSymbolTypeface();
-            textPaint.setTypeface(symbolTypeface != null ? symbolTypeface : defaultTypeface);
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                // Use the device fonts; fall back to a bundled font only if they lack the glyph.
+                textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                        getContext(), defaultTypeface, text));
+            } else {
+                ensureSymbolTypeface();
+                textPaint.setTypeface(symbolTypeface != null ? symbolTypeface : defaultTypeface);
+            }
         } else {
             textPaint.setTypeface(defaultTypeface);
         }

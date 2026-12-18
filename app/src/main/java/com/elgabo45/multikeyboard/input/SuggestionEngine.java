@@ -563,7 +563,9 @@ public class SuggestionEngine {
         }
         char first = prefix.charAt(0);
         if (Character.isUpperCase(first)) {
-            if (prefix.equals(prefix.toUpperCase(Locale.ROOT))) {
+            // One capital letter is just a capitalised word; only 2+ capitals mean ALL CAPS.
+            if (prefix.codePointCount(0, prefix.length()) > 1
+                    && prefix.equals(prefix.toUpperCase(Locale.ROOT))) {
                 return word.toUpperCase(Locale.ROOT);
             }
             return Util.capitalize(word);

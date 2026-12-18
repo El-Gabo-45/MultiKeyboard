@@ -1665,7 +1665,7 @@ public class MultiKeyboardService extends InputMethodService
         for (int i = 0; i < original.length(); i++) {
             if (!Character.isUpperCase(original.charAt(i))) { allUpper = false; break; }
         }
-        if (allUpper) return correction.toUpperCase(java.util.Locale.getDefault());
+        if (allUpper && original.length() > 1) return correction.toUpperCase(java.util.Locale.getDefault());
         if (Character.isUpperCase(original.charAt(0))) {
             return correction.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + correction.substring(1);
         }

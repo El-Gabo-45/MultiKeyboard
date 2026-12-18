@@ -263,7 +263,10 @@ public class OverlayView extends View {
         textPaint.setFakeBoldText(false);
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
         float baseline = previewRect.centerY() - (metrics.ascent + metrics.descent) / 2f;
+        textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                getContext(), android.graphics.Typeface.DEFAULT, previewText));
         canvas.drawText(previewText, previewRect.centerX(), baseline, textPaint);
+        textPaint.setTypeface(android.graphics.Typeface.DEFAULT);
     }
 
     private void drawAlternatives(Canvas canvas) {
@@ -293,7 +296,10 @@ public class OverlayView extends View {
             }
             Paint.FontMetrics metrics = textPaint.getFontMetrics();
             float baseline = item.centerY() - (metrics.ascent + metrics.descent) / 2f;
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), android.graphics.Typeface.DEFAULT, alternatives[i]));
             canvas.drawText(alternatives[i], item.centerX(), baseline, textPaint);
         }
+        textPaint.setTypeface(android.graphics.Typeface.DEFAULT);
     }
 }

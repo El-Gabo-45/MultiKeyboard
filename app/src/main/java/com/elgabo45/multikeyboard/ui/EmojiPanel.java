@@ -260,7 +260,7 @@ public class EmojiPanel extends LinearLayout {
         if (index == EmojiData.CATEGORY_RECENTS) {
             current.addAll(Prefs.getEmojiRecents(context));
         } else {
-            current.addAll(Arrays.asList(EmojiData.forCategory(index)));
+            current.addAll(Arrays.asList(EmojiData.forCategory(context, index)));
         }
         adapter.notifyDataSetChanged();
         grid.setSelection(0);
