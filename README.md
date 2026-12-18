@@ -99,6 +99,8 @@ ctest --test-dir build/swipetype-core --output-on-failure
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+Releases: each push to `main` publishes a `build-<run>` GitHub release with the debug APK attached; tags matching `v*` publish a release using the tag name.
+
 ## Enabling on a device
 
 1. Open **MultiKeyboard** from the launcher.
