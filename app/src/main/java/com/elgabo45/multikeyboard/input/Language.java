@@ -43,8 +43,13 @@ public final class Language {
     public final int layout;
     public final String locale;
 
-    private Language(String code, String name, String nativeName, String dictionaryAsset,
-                     int layout, String locale) {
+    private Language(
+            String code,
+            String name,
+            String nativeName,
+            String dictionaryAsset,
+            int layout,
+            String locale) {
         this.code = code;
         this.name = name;
         this.nativeName = nativeName;
@@ -53,36 +58,42 @@ public final class Language {
         this.locale = locale;
     }
 
-    public static final Language ENGLISH = new Language(EN, "English", "English", "en.txt",
-            LAYOUT_LATIN, "en_US");
-    public static final Language SPANISH = new Language(ES, "Spanish", "Español", "es.txt",
-            LAYOUT_LATIN, "es_ES");
-    public static final Language PORTUGUESE = new Language(PT, "Portuguese", "Português", "pt.txt",
-            LAYOUT_LATIN, "pt_PT");
-    public static final Language RUSSIAN = new Language(RU, "Russian", "Русский", "ru.txt",
-            LAYOUT_CYRILLIC, "ru_RU");
-    public static final Language KOREAN = new Language(KO, "Korean", "한국어", "ko.txt",
-            LAYOUT_HANGUL, "ko_KR");
-    public static final Language JAPANESE = new Language(JA, "Japanese", "日本語", "ja.txt",
-            LAYOUT_JAPANESE, "ja_JP");
-    public static final Language FRENCH = new Language(FR, "French", "Français", "fr.txt",
-            LAYOUT_AZERTY, "fr_FR");
-    public static final Language GERMAN = new Language(DE, "German", "Deutsch", "de.txt",
-            LAYOUT_QWERTZ, "de_DE");
-    public static final Language ITALIAN = new Language(IT, "Italian", "Italiano", "it.txt",
-            LAYOUT_LATIN, "it_IT");
-    public static final Language GREEK = new Language(EL, "Greek", "Ελληνικά", "el.txt",
-            LAYOUT_GREEK, "el_GR");
-    public static final Language SERBIAN = new Language(SR, "Serbian", "Српски", "sr.txt",
-            LAYOUT_CYRILLIC, "sr_RS");
-    public static final Language UKRAINIAN = new Language(UK, "Ukrainian", "Українська", "uk.txt",
-            LAYOUT_CYRILLIC, "uk_UA");
-    public static final Language CHINESE = new Language(ZH, "Chinese (Simplified)", "简体中文",
-            "zh.txt", LAYOUT_PINYIN, "zh_CN");
-    public static final Language CANTONESE = new Language(YUE, "Cantonese", "粵語",
-            "yue.txt", LAYOUT_JYUTPING, "zh_HK");
-    public static final Language BOPOMOFO = new Language(ZH_BOPOMOFO, "Chinese (Bopomofo)", "注音",
-            "zh_bpmf.txt", LAYOUT_BOPOMOFO, "zh_TW");
+    public static final Language ENGLISH =
+            new Language(EN, "English", "English", "en.txt", LAYOUT_LATIN, "en_US");
+    public static final Language SPANISH =
+            new Language(ES, "Spanish", "Español", "es.txt", LAYOUT_LATIN, "es_ES");
+    public static final Language PORTUGUESE =
+            new Language(PT, "Portuguese", "Português", "pt.txt", LAYOUT_LATIN, "pt_PT");
+    public static final Language RUSSIAN =
+            new Language(RU, "Russian", "Русский", "ru.txt", LAYOUT_CYRILLIC, "ru_RU");
+    public static final Language KOREAN =
+            new Language(KO, "Korean", "한국어", "ko.txt", LAYOUT_HANGUL, "ko_KR");
+    public static final Language JAPANESE =
+            new Language(JA, "Japanese", "日本語", "ja.txt", LAYOUT_JAPANESE, "ja_JP");
+    public static final Language FRENCH =
+            new Language(FR, "French", "Français", "fr.txt", LAYOUT_AZERTY, "fr_FR");
+    public static final Language GERMAN =
+            new Language(DE, "German", "Deutsch", "de.txt", LAYOUT_QWERTZ, "de_DE");
+    public static final Language ITALIAN =
+            new Language(IT, "Italian", "Italiano", "it.txt", LAYOUT_LATIN, "it_IT");
+    public static final Language GREEK =
+            new Language(EL, "Greek", "Ελληνικά", "el.txt", LAYOUT_GREEK, "el_GR");
+    public static final Language SERBIAN =
+            new Language(SR, "Serbian", "Српски", "sr.txt", LAYOUT_CYRILLIC, "sr_RS");
+    public static final Language UKRAINIAN =
+            new Language(UK, "Ukrainian", "Українська", "uk.txt", LAYOUT_CYRILLIC, "uk_UA");
+    public static final Language CHINESE =
+            new Language(ZH, "Chinese (Simplified)", "简体中文", "zh.txt", LAYOUT_PINYIN, "zh_CN");
+    public static final Language CANTONESE =
+            new Language(YUE, "Cantonese", "粵語", "yue.txt", LAYOUT_JYUTPING, "zh_HK");
+    public static final Language BOPOMOFO =
+            new Language(
+                    ZH_BOPOMOFO,
+                    "Chinese (Bopomofo)",
+                    "注音",
+                    "zh_bpmf.txt",
+                    LAYOUT_BOPOMOFO,
+                    "zh_TW");
 
     public static final List<Language> ALL;
 
@@ -112,8 +123,8 @@ public final class Language {
 
     public static boolean isPhonetic(String code) {
         Language language = get(code);
-        return language != null && (language.layout == LAYOUT_PINYIN
-                || language.layout == LAYOUT_JYUTPING);
+        return language != null
+                && (language.layout == LAYOUT_PINYIN || language.layout == LAYOUT_JYUTPING);
     }
 
     public static boolean isPhoneticLayout(int layout) {
@@ -155,8 +166,7 @@ public final class Language {
             return false;
         }
         if (supportsLayoutChoice(language)) {
-            return layout == LAYOUT_LATIN || layout == LAYOUT_AZERTY
-                    || layout == LAYOUT_QWERTZ;
+            return layout == LAYOUT_LATIN || layout == LAYOUT_AZERTY || layout == LAYOUT_QWERTZ;
         }
         return layout == language.layout;
     }
@@ -359,8 +369,11 @@ public final class Language {
         HANGUL.put('ㅡ', "ㅢ—…_~");
     }
 
-    private static void put(Map<Character, String> lower, Map<Character, String> upper,
-                            char base, String alternatives) {
+    private static void put(
+            Map<Character, String> lower,
+            Map<Character, String> upper,
+            char base,
+            String alternatives) {
         lower.put(base, alternatives);
         StringBuilder up = new StringBuilder();
         for (int i = 0; i < alternatives.length(); i++) {

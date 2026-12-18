@@ -6,14 +6,13 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Lightweight SymSpell-like index (delete-distance 1) for fast correction candidates.
- * Not full Hunspell morphology: optimized for low memory/CPU on old Android.
+ * Lightweight SymSpell-like index (delete-distance 1) for fast correction candidates. Not full
+ * Hunspell morphology: optimized for low memory/CPU on old Android.
  *
- * <p>Delete keys and candidate words live in flat primitive arrays (sorted
- * delete keys, binary-searched at lookup time). This keeps the index to a few
- * hundred KB and, more importantly, prevents Dalvik GC from having to trace
- * tens of thousands of tiny HashMap/String/ArrayList objects on every language
- * switch.</p>
+ * <p>Delete keys and candidate words live in flat primitive arrays (sorted delete keys,
+ * binary-searched at lookup time). This keeps the index to a few hundred KB and, more importantly,
+ * prevents Dalvik GC from having to trace tens of thousands of tiny HashMap/String/ArrayList
+ * objects on every language switch.
  */
 public class SymSpellIndex {
 
@@ -57,7 +56,9 @@ public class SymSpellIndex {
         initCapacity(n);
         for (int i = 0; i < n; i++) {
             int index = dictionary.frequencyIndexAt(i);
-            addEntry(dictionary.wordAt(index), dictionary.normalizedAt(index),
+            addEntry(
+                    dictionary.wordAt(index),
+                    dictionary.normalizedAt(index),
                     dictionary.frequencyAt(index));
         }
         finish();
@@ -180,7 +181,9 @@ public class SymSpellIndex {
         deleteCount++;
     }
 
-    public boolean isBuilt() { return built; }
+    public boolean isBuilt() {
+        return built;
+    }
 
     private int compareDeleteEntries(int ia, int ib) {
         int ao = deleteOff[ia];
@@ -208,9 +211,15 @@ public class SymSpellIndex {
     }
 
     private void swapDelete(int ia, int ib) {
-        int t = deleteOff[ia]; deleteOff[ia] = deleteOff[ib]; deleteOff[ib] = t;
-        t = deleteLen[ia]; deleteLen[ia] = deleteLen[ib]; deleteLen[ib] = t;
-        t = deleteCand[ia]; deleteCand[ia] = deleteCand[ib]; deleteCand[ib] = t;
+        int t = deleteOff[ia];
+        deleteOff[ia] = deleteOff[ib];
+        deleteOff[ib] = t;
+        t = deleteLen[ia];
+        deleteLen[ia] = deleteLen[ib];
+        deleteLen[ib] = t;
+        t = deleteCand[ia];
+        deleteCand[ia] = deleteCand[ib];
+        deleteCand[ib] = t;
     }
 
     private void siftDelete(int root, int end) {
@@ -355,7 +364,9 @@ public class SymSpellIndex {
                 if (v < rowMin) rowMin = v;
             }
             if (rowMin > limit) return limit + 1;
-            int[] tmp = prev; prev = cur; cur = tmp;
+            int[] tmp = prev;
+            prev = cur;
+            cur = tmp;
         }
         return prev[lb];
     }

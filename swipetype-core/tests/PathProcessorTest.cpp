@@ -1,10 +1,12 @@
 #include <gtest/gtest.h>
-#include <swipetype/PathProcessor.h>
-#include <swipetype/GesturePoint.h>
 #include <swipetype/GesturePath.h>
-#include "TestHelpers.h"
-#include <vector>
+#include <swipetype/GesturePoint.h>
+#include <swipetype/PathProcessor.h>
+
 #include <cmath>
+#include <vector>
+
+#include "TestHelpers.h"
 
 using namespace swipetype;
 using namespace swipetype::test;
@@ -18,8 +20,8 @@ protected:
         RawGesturePath raw;
         for (int i = 0; i < nPoints; ++i) {
             float t = static_cast<float>(i) / (nPoints - 1);
-            raw.points.push_back(GesturePoint(x0 + (x1 - x0) * t, y0,
-                                              static_cast<int64_t>(i * 10)));
+            raw.points.push_back(
+                GesturePoint(x0 + (x1 - x0) * t, y0, static_cast<int64_t>(i * 10)));
         }
         return raw;
     }
@@ -47,8 +49,8 @@ TEST_F(PathProcessorTest, DeduplicatePreservesPointsAboveThreshold) {
     // Points 10 dp apart — well above MIN_POINT_DISTANCE_DP (2 dp)
     RawGesturePath raw;
     for (int i = 0; i <= 20; ++i)
-        raw.points.push_back(GesturePoint(static_cast<float>(i * 10), 80.0f,
-                                          static_cast<int64_t>(i * 10)));
+        raw.points.push_back(
+            GesturePoint(static_cast<float>(i * 10), 80.0f, static_cast<int64_t>(i * 10)));
     GesturePath result = processor.normalize(raw, layout);
     EXPECT_TRUE(result.isValid());
     EXPECT_EQ(static_cast<int>(result.points.size()), RESAMPLE_COUNT);
@@ -56,7 +58,7 @@ TEST_F(PathProcessorTest, DeduplicatePreservesPointsAboveThreshold) {
 
 TEST_F(PathProcessorTest, DeduplicateHandlesEmptyInput) {
     KeyboardLayout layout = makeQwertyLayout();
-    RawGesturePath raw; // no points
+    RawGesturePath raw;  // no points
     GesturePath result = processor.normalize(raw, layout);
     EXPECT_FALSE(result.isValid());
     EXPECT_TRUE(result.points.empty());
@@ -106,8 +108,7 @@ TEST_F(PathProcessorTest, ResampleEvenlySpreadsPoints) {
         if (firstDist < 0.0f) {
             firstDist = dist;
         } else {
-            EXPECT_NEAR(dist, firstDist, firstDist * 0.1f)
-                << "Uneven spacing at index " << i;
+            EXPECT_NEAR(dist, firstDist, firstDist * 0.1f) << "Uneven spacing at index " << i;
         }
     }
 }
@@ -136,9 +137,9 @@ TEST_F(PathProcessorTest, NormalizeScalesToUnitSquare) {
     ASSERT_TRUE(result.isValid());
     for (const auto& p : result.points) {
         EXPECT_GE(p.x, -0.01f) << "x below 0";
-        EXPECT_LE(p.x,  1.01f) << "x above 1";
+        EXPECT_LE(p.x, 1.01f) << "x above 1";
         EXPECT_GE(p.y, -0.01f) << "y below 0";
-        EXPECT_LE(p.y,  1.01f) << "y above 1";
+        EXPECT_LE(p.y, 1.01f) << "y above 1";
     }
 }
 
@@ -146,7 +147,7 @@ TEST_F(PathProcessorTest, NormalizePreservesRelativePositions) {
     KeyboardLayout layout = makeQwertyLayout();
     RawGesturePath raw;
     // Monotonically increasing x — first point must have smaller normalized x than last
-    raw.points.push_back(GesturePoint(50.0f,  80.0f, 0));
+    raw.points.push_back(GesturePoint(50.0f, 80.0f, 0));
     raw.points.push_back(GesturePoint(160.0f, 80.0f, 100));
     raw.points.push_back(GesturePoint(270.0f, 80.0f, 200));
     GesturePath result = processor.normalize(raw, layout);
@@ -170,8 +171,8 @@ TEST_F(PathProcessorTest, ProcessFullPipeline) {
     EXPECT_EQ(static_cast<int>(result.points.size()), RESAMPLE_COUNT);
     for (const auto& p : result.points) {
         EXPECT_GE(p.x, -0.01f);
-        EXPECT_LE(p.x,  1.01f);
+        EXPECT_LE(p.x, 1.01f);
         EXPECT_GE(p.y, -0.01f);
-        EXPECT_LE(p.y,  1.01f);
+        EXPECT_LE(p.y, 1.01f);
     }
 }

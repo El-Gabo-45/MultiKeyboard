@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'com.diffplug.spotless'
 }
 
 android {
@@ -49,4 +50,11 @@ dependencies {
     implementation project(':swipetype-android')
 
     testImplementation 'junit:junit:4.13.2'
+}
+
+spotless {
+    java {
+        target 'src/main/java/**/*.java', 'src/test/java/**/*.java'
+        googleJavaFormat('1.22.0').aosp()
+    }
 }

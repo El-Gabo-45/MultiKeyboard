@@ -7,10 +7,9 @@ import java.util.Map;
 /**
  * Incremental romaji-to-hiragana converter for the Japanese QWERTY layout.
  *
- * The syllable table is adapted from OpenWnn's JAJP/Romkan.java
- * (Copyright (C) 2008-2012 OMRON SOFTWARE Co., Ltd., Apache License 2.0).
- * Doubled consonants, the syllabic n and apostrophe handling are implemented
- * here so partial input can be displayed while typing.
+ * <p>The syllable table is adapted from OpenWnn's JAJP/Romkan.java (Copyright (C) 2008-2012 OMRON
+ * SOFTWARE Co., Ltd., Apache License 2.0). Doubled consonants, the syllabic n and apostrophe
+ * handling are implemented here so partial input can be displayed while typing.
  */
 public final class JapaneseRomaji {
 
@@ -18,8 +17,10 @@ public final class JapaneseRomaji {
     public static final class Conversion {
         /** Kana plus any still-pending ASCII suffix (for display). */
         public final String display;
+
         /** Converted kana only (ignores a pending ASCII suffix). */
         public final String kana;
+
         /** Still-pending ASCII suffix (usually "n" or a consonant). */
         public final String pending;
 
@@ -351,8 +352,7 @@ public final class JapaneseRomaji {
         TABLE.put("0", "\uff10");
     }
 
-    private JapaneseRomaji() {
-    }
+    private JapaneseRomaji() {}
 
     public static boolean isRomajiLetter(char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
@@ -395,13 +395,16 @@ public final class JapaneseRomaji {
                     i += 1;
                     continue;
                 }
-            } else if (c == 't' && i + 2 < length
-                    && raw.charAt(i + 1) == 'c' && raw.charAt(i + 2) == 'h') {
+            } else if (c == 't'
+                    && i + 2 < length
+                    && raw.charAt(i + 1) == 'c'
+                    && raw.charAt(i + 2) == 'h') {
                 // matcha -> ma + small tsu + cha
                 kana.append('\u3063');
                 i += 1;
                 continue;
-            } else if (isConsonant(c) && i + 1 < length
+            } else if (isConsonant(c)
+                    && i + 1 < length
                     && Character.toLowerCase(raw.charAt(i + 1)) == c) {
                 kana.append('\u3063');
                 i += 1;

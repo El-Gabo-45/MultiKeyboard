@@ -9,10 +9,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.InputType;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.UnderlineSpan;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,7 +17,6 @@ import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
-
 import com.elgabo45.multikeyboard.input.HangulComposer;
 import com.elgabo45.multikeyboard.input.JapaneseInput;
 import com.elgabo45.multikeyboard.input.JapaneseRomaji;
@@ -42,25 +37,41 @@ import com.elgabo45.multikeyboard.ui.Theme;
 import com.elgabo45.multikeyboard.ui.ToolbarMenuPanel;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
-
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.ArrayDeque;
 import java.util.Locale;
+import java.util.Map;
 
 /** Multilingual, Gboard-inspired input method. */
 public class MultiKeyboardService extends InputMethodService
-        implements KeyboardView.Listener, SuggestionBar.Listener,
-        EmojiPanel.Listener, ClipboardPanel.Listener, LanguagePanel.Listener,
-        CandidatePanel.Listener, ToolbarMenuPanel.Listener, EditTextPanel.Listener,
-        ResizePanel.Listener, SuggestionEngine.Listener {
+        implements KeyboardView.Listener,
+                SuggestionBar.Listener,
+                EmojiPanel.Listener,
+                ClipboardPanel.Listener,
+                LanguagePanel.Listener,
+                CandidatePanel.Listener,
+                ToolbarMenuPanel.Listener,
+                EditTextPanel.Listener,
+                ResizePanel.Listener,
+                SuggestionEngine.Listener {
 
     private static MultiKeyboardService instance;
-    public static MultiKeyboardService getInstance() { return instance; }
-    private final android.os.Handler mainHandler = new android.os.Handler(android.os.Looper.getMainLooper());
-    private final Runnable suggestionsRunnable = new Runnable() { @Override public void run() { updateSuggestionsNow(); } };
+
+    public static MultiKeyboardService getInstance() {
+        return instance;
+    }
+
+    private final android.os.Handler mainHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable suggestionsRunnable =
+            new Runnable() {
+                @Override
+                public void run() {
+                    updateSuggestionsNow();
+                }
+            };
 
     private static final long DOUBLE_TAP_MS = 360;
     private static final long DOUBLE_SPACE_MS = 750;
@@ -194,7 +205,10 @@ public class MultiKeyboardService extends InputMethodService
     public void onCreate() {
         super.onCreate();
         instance = this;
-        try { java.security.Security.insertProviderAt(org.conscrypt.Conscrypt.newProvider(), 1); } catch (Throwable ignored) {}
+        try {
+            java.security.Security.insertProviderAt(org.conscrypt.Conscrypt.newProvider(), 1);
+        } catch (Throwable ignored) {
+        }
         instance = this;
         engine = new SuggestionEngine(this);
         engine.setListener(this);
@@ -208,12 +222,15 @@ public class MultiKeyboardService extends InputMethodService
         final Language startup = effectiveLanguage(last);
         if (startup != null) {
             language = startup;
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    engine.preload(startup);
-                }
-            }, "dict-preload").start();
+            new Thread(
+                            new Runnable() {
+                                @Override
+                                public void run() {
+                                    engine.preload(startup);
+                                }
+                            },
+                            "dict-preload")
+                    .start();
         }
     }
 
@@ -229,89 +246,116 @@ public class MultiKeyboardService extends InputMethodService
         suggestionBar = new SuggestionBar(this);
         suggestionBar.setTheme(theme);
         suggestionBar.setListener(this);
-        column.addView(suggestionBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Util.dpi(this, 42)));
+        column.addView(
+                suggestionBar,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Util.dpi(this, 42)));
 
         keyboardContainer = new FrameLayout(this);
-        column.addView(keyboardContainer, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Util.dpi(this, 250)));
+        column.addView(
+                keyboardContainer,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Util.dpi(this, 250)));
 
         keyboardView = new KeyboardView(this);
         keyboardView.setTheme(theme);
         keyboardView.setListener(this);
-        keyboardContainer.addView(keyboardView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keyboardContainer.addView(
+                keyboardView,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         emojiPanel = new EmojiPanel(this);
         emojiPanel.setTheme(theme);
         emojiPanel.setListener(this);
         emojiPanel.setVisibility(View.GONE);
         if (gifPanel != null) gifPanel.setVisibility(View.GONE);
-        keyboardContainer.addView(emojiPanel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keyboardContainer.addView(
+                emojiPanel,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         gifPanel = new GifPanel(this);
         gifPanel.setTheme(theme);
-        gifPanel.setListener(new GifPanel.Listener() {
-            @Override
-            public void onGifSelected(String url, String previewUrl) {
-                commitGifUrl(url);
-            }
-            @Override
-            public void onBackToKeyboard() {
-                showKeyboardPanel();
-            }
-            @Override
-            public void onBackspace() {
-                MultiKeyboardService.this.onBackspace();
-            }
-        });
+        gifPanel.setListener(
+                new GifPanel.Listener() {
+                    @Override
+                    public void onGifSelected(String url, String previewUrl) {
+                        commitGifUrl(url);
+                    }
+
+                    @Override
+                    public void onBackToKeyboard() {
+                        showKeyboardPanel();
+                    }
+
+                    @Override
+                    public void onBackspace() {
+                        MultiKeyboardService.this.onBackspace();
+                    }
+                });
         gifPanel.setVisibility(View.GONE);
-        keyboardContainer.addView(gifPanel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keyboardContainer.addView(
+                gifPanel,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         clipboardPanel = new ClipboardPanel(this);
         clipboardPanel.setTheme(theme);
         clipboardPanel.setListener(this);
         clipboardPanel.setVisibility(View.GONE);
-        keyboardContainer.addView(clipboardPanel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keyboardContainer.addView(
+                clipboardPanel,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         toolbarMenuPanel = new ToolbarMenuPanel(this);
         toolbarMenuPanel.setTheme(theme);
         toolbarMenuPanel.setListener(this);
         toolbarMenuPanel.setVisibility(View.GONE);
-        keyboardContainer.addView(toolbarMenuPanel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keyboardContainer.addView(
+                toolbarMenuPanel,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         editTextPanel = new EditTextPanel(this);
         editTextPanel.setTheme(theme);
         editTextPanel.setListener(this);
         editTextPanel.setVisibility(View.GONE);
-        keyboardContainer.addView(editTextPanel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keyboardContainer.addView(
+                editTextPanel,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         resizePanel = new ResizePanel(this);
         resizePanel.setTheme(theme);
         resizePanel.setListener(this);
         resizePanel.setVisibility(View.GONE);
-        keyboardContainer.addView(resizePanel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keyboardContainer.addView(
+                resizePanel,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         candidatePanel = new CandidatePanel(this);
         candidatePanel.setTheme(theme);
         candidatePanel.setListener(this);
         candidatePanel.setVisibility(View.GONE);
-        keyboardContainer.addView(candidatePanel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        keyboardContainer.addView(
+                candidatePanel,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        root.addView(column, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(
+                column,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         overlay = new OverlayView(this);
         overlay.setTheme(theme);
-        root.addView(overlay, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(
+                overlay,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         keyboardView.setOverlay(overlay);
         toolbarMenuPanel.setSuggestionBar(suggestionBar);
         toolbarMenuPanel.setOverlay(overlay);
@@ -320,12 +364,15 @@ public class MultiKeyboardService extends InputMethodService
         languagePanel = new LanguagePanel(this);
         languagePanel.setTheme(theme);
         languagePanel.setListener(this);
-        root.addView(languagePanel, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(
+                languagePanel,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         languagePanel.setVisibility(View.GONE);
 
-        root.setLayoutParams(new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.setLayoutParams(
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         viewsReady = true;
         updateHeight();
@@ -374,10 +421,12 @@ public class MultiKeyboardService extends InputMethodService
         password = sec.password;
         noSuggestions = sec.noSuggestions;
         noLearning = sec.noLearning;
-        mode = (typeClass == InputType.TYPE_CLASS_NUMBER
-                || typeClass == InputType.TYPE_CLASS_PHONE
-                || typeClass == InputType.TYPE_CLASS_DATETIME)
-                ? KeyboardLayout.MODE_NUMBERS : KeyboardLayout.MODE_LETTERS;
+        mode =
+                (typeClass == InputType.TYPE_CLASS_NUMBER
+                                || typeClass == InputType.TYPE_CLASS_PHONE
+                                || typeClass == InputType.TYPE_CLASS_DATETIME)
+                        ? KeyboardLayout.MODE_NUMBERS
+                        : KeyboardLayout.MODE_LETTERS;
         enterLabel = resolveEnterLabel(attribute);
         shift = false;
         capsLock = false;
@@ -471,7 +520,9 @@ public class MultiKeyboardService extends InputMethodService
 
     private void applyTheme() {
         Theme latest = Theme.fromPrefs(this);
-        if (theme != null && latest.name.equals(theme.name) && latest.accent == theme.accent
+        if (theme != null
+                && latest.name.equals(theme.name)
+                && latest.accent == theme.accent
                 && latest.customBg == theme.customBg) {
             return;
         }
@@ -559,15 +610,31 @@ public class MultiKeyboardService extends InputMethodService
         boolean jp = isJapanese();
         boolean jpQwerty = jp && japaneseMode == JP_MODE_KANA && Prefs.isJapaneseQwerty(this);
         boolean jpNumber = jp && japaneseMode == JP_MODE_NUMBER;
-        boolean jpAlphabet = jp && japaneseMode == JP_MODE_ALPHABET
-                && Prefs.getJapaneseQwertyAlphabet(this);
-        boolean jpAlphabetKeypad = jp && japaneseMode == JP_MODE_ALPHABET
-                && !Prefs.getJapaneseQwertyAlphabet(this);
-        keyboardView.setKeyboard(language, mode, effectiveShift, capsLock,
-                useNumberRow(), jpQwerty, jpNumber, jpAlphabet, jpAlphabetKeypad);
+        boolean jpAlphabet =
+                jp && japaneseMode == JP_MODE_ALPHABET && Prefs.getJapaneseQwertyAlphabet(this);
+        boolean jpAlphabetKeypad =
+                jp && japaneseMode == JP_MODE_ALPHABET && !Prefs.getJapaneseQwertyAlphabet(this);
+        keyboardView.setKeyboard(
+                language,
+                mode,
+                effectiveShift,
+                capsLock,
+                useNumberRow(),
+                jpQwerty,
+                jpNumber,
+                jpAlphabet,
+                jpAlphabetKeypad);
         keyboardView.setEnterLabel(enterLabel);
         long ms = android.os.SystemClock.uptimeMillis() - t0;
-        if (ms >= 2) android.util.Log.d("MKPerf", "applyKeyboardState " + ms + "ms lang=" + (language == null ? "null" : language.code) + " mode=" + mode);
+        if (ms >= 2)
+            android.util.Log.d(
+                    "MKPerf",
+                    "applyKeyboardState "
+                            + ms
+                            + "ms lang="
+                            + (language == null ? "null" : language.code)
+                            + " mode="
+                            + mode);
     }
 
     private boolean shouldAutoShift() {
@@ -670,8 +737,7 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private boolean jpQwerty() {
-        return isJapanese() && japaneseMode == JP_MODE_KANA
-                && Prefs.isJapaneseQwerty(this);
+        return isJapanese() && japaneseMode == JP_MODE_KANA && Prefs.isJapaneseQwerty(this);
     }
 
     private boolean jpKanaMode() {
@@ -815,7 +881,8 @@ public class MultiKeyboardService extends InputMethodService
             undoApplying = false;
         }
         updateUndoUi();
-        if (viewsReady && toolbarMenuPanel != null
+        if (viewsReady
+                && toolbarMenuPanel != null
                 && toolbarMenuPanel.getVisibility() == View.VISIBLE) {
             showKeyboardPanel();
         }
@@ -828,8 +895,8 @@ public class MultiKeyboardService extends InputMethodService
         }
         String mode = Prefs.getJapaneseKanaMode(this);
         if (jpQwerty()) {
-            String converted = romajiRaw.length() > 0
-                    ? JapaneseRomaji.convert(romajiRaw).display : "";
+            String converted =
+                    romajiRaw.length() > 0 ? JapaneseRomaji.convert(romajiRaw).display : "";
             return JapaneseInput.formatKana(japaneseKana + converted, mode);
         }
         return JapaneseInput.formatKana(japaneseKana, mode);
@@ -908,8 +975,12 @@ public class MultiKeyboardService extends InputMethodService
                 row = null;
             }
         }
-        if (allowCycle && row != null && row == lastCycleRow && lastCycleIndex >= 0
-                && japaneseKana.length() > 0 && now - lastCycleTime <= CYCLE_WAIT_MS) {
+        if (allowCycle
+                && row != null
+                && row == lastCycleRow
+                && lastCycleIndex >= 0
+                && japaneseKana.length() > 0
+                && now - lastCycleTime <= CYCLE_WAIT_MS) {
             int next = (lastCycleIndex + 1) % row.length;
             japaneseKana = Util.removeLastCodePoint(japaneseKana) + row[next];
             lastCycleIndex = next;
@@ -987,30 +1058,48 @@ public class MultiKeyboardService extends InputMethodService
         try {
             swipeEngine = new dev.dettmer.swipetype.android.SwipeTypeEngine();
             final android.os.Handler h = new android.os.Handler(getMainLooper());
-            swipeEngine.init(this, new dev.dettmer.swipetype.android.SwipeTypeAdapter() {
-                @Override
-                public void onInit(dev.dettmer.swipetype.android.SwipeTypeEngine engine) { }
+            swipeEngine.init(
+                    this,
+                    new dev.dettmer.swipetype.android.SwipeTypeAdapter() {
+                        @Override
+                        public void onInit(dev.dettmer.swipetype.android.SwipeTypeEngine engine) {}
 
-                @Override
-                public dev.dettmer.swipetype.android.KeyboardLayoutDescriptor getKeyboardLayout() {
-                    if (swipeLayout != null) return swipeLayout;
-                    // fallback empty layout
-                    return new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor("en-US",
-                            new java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo>(), 1f, 1f);
-                }
+                        @Override
+                        public dev.dettmer.swipetype.android.KeyboardLayoutDescriptor
+                                getKeyboardLayout() {
+                            if (swipeLayout != null) return swipeLayout;
+                            // fallback empty layout
+                            return new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor(
+                                    "en-US",
+                                    new java.util.ArrayList<
+                                            dev.dettmer.swipetype.android.KeyboardLayoutDescriptor
+                                                    .KeyInfo>(),
+                                    1f,
+                                    1f);
+                        }
 
-                @Override
-                public void onCandidatesReady(final java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
-                    h.post(new Runnable() {
-                        @Override public void run() { onSwipeCandidates(candidates); }
+                        @Override
+                        public void onCandidatesReady(
+                                final java.util.List<
+                                                dev.dettmer.swipetype.android.SwipeTypeCandidate>
+                                        candidates) {
+                            h.post(
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            onSwipeCandidates(candidates);
+                                        }
+                                    });
+                        }
+
+                        @Override
+                        public void onError(dev.dettmer.swipetype.android.SwipeTypeError error) {
+                            android.util.Log.w(
+                                    "MultiKeyboard",
+                                    "SwipeType error: "
+                                            + (error == null ? "" : String.valueOf(error)));
+                        }
                     });
-                }
-
-                @Override
-                public void onError(dev.dettmer.swipetype.android.SwipeTypeError error) {
-                    android.util.Log.w("MultiKeyboard", "SwipeType error: " + (error == null ? "" : String.valueOf(error)));
-                }
-            });
             swipeEngineReady = true;
         } catch (Throwable t) {
             android.util.Log.w("MultiKeyboard", "SwipeType init failed", t);
@@ -1026,7 +1115,10 @@ public class MultiKeyboardService extends InputMethodService
         try {
             buildSwipeLayout();
             String name = "dict/" + language.dictionaryAsset;
-            String glide = name.endsWith(".txt") ? name.substring(0, name.length() - 4) + ".glide" : name + ".glide";
+            String glide =
+                    name.endsWith(".txt")
+                            ? name.substring(0, name.length() - 4) + ".glide"
+                            : name + ".glide";
             java.io.InputStream is = null;
             try {
                 is = getAssets().open(glide);
@@ -1046,7 +1138,8 @@ public class MultiKeyboardService extends InputMethodService
         if (keys.isEmpty()) return;
         float density = getResources().getDisplayMetrics().density;
         java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo> infos =
-                new java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo>();
+                new java.util.ArrayList<
+                        dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo>();
         float maxX = 0, maxY = 0;
         for (KeyboardView.KeyInfo k : keys) {
             float cx = k.cx / density;
@@ -1054,14 +1147,19 @@ public class MultiKeyboardService extends InputMethodService
             float w = k.w / density;
             float h2 = k.h / density;
             int cp = (k.label != null && k.label.length() > 0) ? k.label.codePointAt(0) : -1;
-            infos.add(new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo(k.label, cp, cx, cy, w, h2));
+            infos.add(
+                    new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo(
+                            k.label, cp, cx, cy, w, h2));
             if (cx + w / 2f > maxX) maxX = cx + w / 2f;
             if (cy + h2 / 2f > maxY) maxY = cy + h2 / 2f;
         }
-        swipeLayout = new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor(language.code, infos, Math.max(1f, maxX), Math.max(1f, maxY));
+        swipeLayout =
+                new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor(
+                        language.code, infos, Math.max(1f, maxX), Math.max(1f, maxY));
     }
 
-    private void onSwipeCandidates(java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
+    private void onSwipeCandidates(
+            java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
         if (candidates == null || candidates.isEmpty() || noSuggestions || password) return;
         dev.dettmer.swipetype.android.SwipeTypeCandidate best = candidates.get(0);
         if (best == null || best.word == null || best.word.trim().length() == 0) return;
@@ -1107,7 +1205,9 @@ public class MultiKeyboardService extends InputMethodService
             long t0 = android.os.SystemClock.uptimeMillis();
             for (int i = 0; i < path.size(); i++) {
                 float[] p = path.get(i);
-                pts.add(new dev.dettmer.swipetype.android.GesturePoint(p[0] / density, p[1] / density, t0 + i * 10L));
+                pts.add(
+                        new dev.dettmer.swipetype.android.GesturePoint(
+                                p[0] / density, p[1] / density, t0 + i * 10L));
             }
             swipeEngine.processGesture(pts);
         } catch (Throwable t) {
@@ -1120,17 +1220,27 @@ public class MultiKeyboardService extends InputMethodService
         try {
             if (keyboardView == null || language == null) return;
             java.util.List<KeyboardView.KeyInfo> keys = keyboardView.getLetterKeyInfos();
-            java.util.ArrayList<com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect> rects = new java.util.ArrayList<com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect>();
+            java.util.ArrayList<com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect> rects =
+                    new java.util.ArrayList<com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect>();
             for (KeyboardView.KeyInfo k : keys) {
-                if (k.label != null && k.label.length() > 0) rects.add(new com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect(k.label.charAt(0), k.cx, k.cy, k.w, k.h));
+                if (k.label != null && k.label.length() > 0)
+                    rects.add(
+                            new com.elgabo45.multikeyboard.swipe.SwipeTyper.KeyRect(
+                                    k.label.charAt(0), k.cx, k.cy, k.w, k.h));
             }
-            com.elgabo45.multikeyboard.swipe.SwipeTyper typer = new com.elgabo45.multikeyboard.swipe.SwipeTyper();
+            com.elgabo45.multikeyboard.swipe.SwipeTyper typer =
+                    new com.elgabo45.multikeyboard.swipe.SwipeTyper();
             String seq = typer.pathToLetterSequence(path, rects);
             if (seq == null || seq.length() < 2) return;
-            java.util.List<String> candidates = engine.getSuggestions(language, String.valueOf(seq.charAt(0)), 120);
+            java.util.List<String> candidates =
+                    engine.getSuggestions(language, String.valueOf(seq.charAt(0)), 120);
             if (seq.length() >= 2) {
-                java.util.List<String> more = engine.getSuggestions(language, seq.substring(0, Math.min(2, seq.length())), 120);
-                for (String m : more) { if (!candidates.contains(m)) candidates.add(m); }
+                java.util.List<String> more =
+                        engine.getSuggestions(
+                                language, seq.substring(0, Math.min(2, seq.length())), 120);
+                for (String m : more) {
+                    if (!candidates.contains(m)) candidates.add(m);
+                }
             }
             java.util.List<String> out = typer.suggest(path, rects, candidates, 1);
             if (out.isEmpty()) return;
@@ -1141,13 +1251,18 @@ public class MultiKeyboardService extends InputMethodService
             try {
                 commitCurrentWord(false);
                 ic.commitText(word + " ", 1);
-                if (!noLearning) { engine.learn(language, word); }
+                if (!noLearning) {
+                    engine.learn(language, word);
+                }
                 recordCommittedWord(word);
                 resetComposing();
                 if (suggestionBar != null) suggestionBar.setSuggestions(null);
                 lastWasSpace = true;
-            } finally { ic.endBatchEdit(); }
-        } catch (Throwable ignored) { }
+            } finally {
+                ic.endBatchEdit();
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -1183,8 +1298,7 @@ public class MultiKeyboardService extends InputMethodService
                 updateSuggestions();
                 return;
             }
-            if (jpQwerty() && text.length() == 1
-                    && JapaneseRomaji.isRomajiLetter(text.charAt(0))) {
+            if (jpQwerty() && text.length() == 1 && JapaneseRomaji.isRomajiLetter(text.charAt(0))) {
                 romajiRaw += text.toLowerCase(Locale.ROOT);
                 updateJapaneseComposing();
                 updateSuggestions();
@@ -1274,13 +1388,21 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private boolean isAutoSpacePunctuation(String text) {
-        return ".".equals(text) || ",".equals(text) || "!".equals(text)
-                || "?".equals(text) || ";".equals(text) || ":".equals(text);
+        return ".".equals(text)
+                || ",".equals(text)
+                || "!".equals(text)
+                || "?".equals(text)
+                || ";".equals(text)
+                || ":".equals(text);
     }
 
     private boolean isSentenceEnd(String text) {
-        return ".".equals(text) || "!".equals(text) || "?".equals(text)
-                || "\u3002".equals(text) || "\uFF01".equals(text) || "\uFF1F".equals(text);
+        return ".".equals(text)
+                || "!".equals(text)
+                || "?".equals(text)
+                || "\u3002".equals(text)
+                || "\uFF01".equals(text)
+                || "\uFF1F".equals(text);
     }
 
     private void afterPunctuationOrSymbol(String text) {
@@ -1288,8 +1410,10 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         if (Prefs.getAutoCaps(this)
-                && (text.equals(".") || text.equals("!") || text.equals("?")
-                || text.equals("\u2026"))) {
+                && (text.equals(".")
+                        || text.equals("!")
+                        || text.equals("?")
+                        || text.equals("\u2026"))) {
             shift = true;
         } else if (!Prefs.getAutoCaps(this)) {
             shift = false;
@@ -1346,7 +1470,12 @@ public class MultiKeyboardService extends InputMethodService
         }
         applyKeyboardState(false);
         updateSuggestions();
-        android.util.Log.d("MKPerf", "onLayoutToggle total=" + (android.os.SystemClock.uptimeMillis() - t0) + "ms jpMode=" + japaneseMode);
+        android.util.Log.d(
+                "MKPerf",
+                "onLayoutToggle total="
+                        + (android.os.SystemClock.uptimeMillis() - t0)
+                        + "ms jpMode="
+                        + japaneseMode);
     }
 
     @Override
@@ -1398,7 +1527,8 @@ public class MultiKeyboardService extends InputMethodService
             resetJapaneseState();
             updateSuggestions();
         }
-        sendDownUpKeyEvents(direction < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
+        sendDownUpKeyEvents(
+                direction < 0 ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_RIGHT);
     }
 
     private long lastBackspaceMs = 0;
@@ -1414,8 +1544,10 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         // Undo last autocorrect (optional; off by default)
-        if (!repeat && Prefs.isBackspaceUndoAutocorrect(this)
-                && lastAutoCorrectOriginal != null && lastAutoCorrectReplacement != null) {
+        if (!repeat
+                && Prefs.isBackspaceUndoAutocorrect(this)
+                && lastAutoCorrectOriginal != null
+                && lastAutoCorrectReplacement != null) {
             if (currentWord.equals(lastAutoCorrectReplacement)) {
                 String original = lastAutoCorrectOriginal;
                 lastAutoCorrectOriginal = null;
@@ -1426,7 +1558,8 @@ public class MultiKeyboardService extends InputMethodService
                 return;
             }
             if (currentWord.length() == 0) {
-                CharSequence before = ic.getTextBeforeCursor(lastAutoCorrectReplacement.length() + 1, 0);
+                CharSequence before =
+                        ic.getTextBeforeCursor(lastAutoCorrectReplacement.length() + 1, 0);
                 String beforeStr = before == null ? null : before.toString();
                 if (beforeStr != null && beforeStr.equals(lastAutoCorrectReplacement + " ")) {
                     ic.deleteSurroundingText(lastAutoCorrectReplacement.length() + 1, 0);
@@ -1545,11 +1678,14 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         EditorInfo info = editorInfo;
-        int action = info == null ? EditorInfo.IME_ACTION_NONE
-                : info.imeOptions & EditorInfo.IME_MASK_ACTION;
-        boolean multiline = info != null
-                && (info.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
-        if (info != null && action != EditorInfo.IME_ACTION_NONE
+        int action =
+                info == null
+                        ? EditorInfo.IME_ACTION_NONE
+                        : info.imeOptions & EditorInfo.IME_MASK_ACTION;
+        boolean multiline =
+                info != null && (info.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+        if (info != null
+                && action != EditorInfo.IME_ACTION_NONE
                 && action != EditorInfo.IME_ACTION_UNSPECIFIED
                 && !(multiline && action == EditorInfo.IME_ACTION_NONE)) {
             input.performEditorAction(action);
@@ -1599,9 +1735,13 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         maybeAutoCorrect();
-        boolean composing = isKorean() ? (composer.hasComposing() || koreanWord.length() > 0)
-                : currentWord.length() > 0;
-        if (!composing && lastWasSpace && Prefs.getDoubleSpace(this)
+        boolean composing =
+                isKorean()
+                        ? (composer.hasComposing() || koreanWord.length() > 0)
+                        : currentWord.length() > 0;
+        if (!composing
+                && lastWasSpace
+                && Prefs.getDoubleSpace(this)
                 && now - lastSpaceTap < DOUBLE_SPACE_MS) {
             ic.deleteSurroundingText(1, 0);
             ic.commitText(". ", 1);
@@ -1618,7 +1758,8 @@ public class MultiKeyboardService extends InputMethodService
             commitCurrentWord(true);
             lastWasSpace = true;
             lastSpaceTap = now;
-        } else if (lastWasSpace && now - lastSpaceTap < DOUBLE_SPACE_MS
+        } else if (lastWasSpace
+                && now - lastSpaceTap < DOUBLE_SPACE_MS
                 && Prefs.getDoubleSpace(this)) {
             ic.deleteSurroundingText(1, 0);
             ic.commitText(". ", 1);
@@ -1638,15 +1779,23 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private void maybeAutoCorrect() {
-        if (!Prefs.isAutoCorrectEnabled(this) || isKorean() || isJapanese()
-                || isPhonetic() || currentWord.length() < 3 || currentWord.length() > 25) {
+        if (!Prefs.isAutoCorrectEnabled(this)
+                || isKorean()
+                || isJapanese()
+                || isPhonetic()
+                || currentWord.length() < 3
+                || currentWord.length() > 25) {
             return;
         }
-        if (Prefs.isSpellCheckEnabled(this) && engine.isDictionaryLoaded(language) && engine.isKnownWord(language, currentWord)) {
+        if (Prefs.isSpellCheckEnabled(this)
+                && engine.isDictionaryLoaded(language)
+                && engine.isKnownWord(language, currentWord)) {
             return;
         }
         String correction = engine.getCorrection(language, currentWord, null);
-        if (correction != null && correction.length() > 0 && !correction.equalsIgnoreCase(currentWord)) {
+        if (correction != null
+                && correction.length() > 0
+                && !correction.equalsIgnoreCase(currentWord)) {
             String original = currentWord;
             correction = matchCase(correction, original);
             currentWord = correction;
@@ -1663,11 +1812,16 @@ public class MultiKeyboardService extends InputMethodService
         if (original == null || original.length() == 0) return correction;
         boolean allUpper = true;
         for (int i = 0; i < original.length(); i++) {
-            if (!Character.isUpperCase(original.charAt(i))) { allUpper = false; break; }
+            if (!Character.isUpperCase(original.charAt(i))) {
+                allUpper = false;
+                break;
+            }
         }
-        if (allUpper && original.length() > 1) return correction.toUpperCase(java.util.Locale.getDefault());
+        if (allUpper && original.length() > 1)
+            return correction.toUpperCase(java.util.Locale.getDefault());
         if (Character.isUpperCase(original.charAt(0))) {
-            return correction.substring(0, 1).toUpperCase(java.util.Locale.getDefault()) + correction.substring(1);
+            return correction.substring(0, 1).toUpperCase(java.util.Locale.getDefault())
+                    + correction.substring(1);
         }
         return correction.toLowerCase(java.util.Locale.getDefault());
     }
@@ -1806,8 +1960,11 @@ public class MultiKeyboardService extends InputMethodService
         if (suggestionBar != null) {
             suggestionBar.reloadToolbar();
         }
-        Toast.makeText(this, getString(R.string.toast_one_handed,
-                getString(labelRes)), Toast.LENGTH_SHORT).show();
+        Toast.makeText(
+                        this,
+                        getString(R.string.toast_one_handed, getString(labelRes)),
+                        Toast.LENGTH_SHORT)
+                .show();
     }
 
     @Override
@@ -1833,8 +1990,11 @@ public class MultiKeyboardService extends InputMethodService
         if (toolbarMenuPanel != null) {
             toolbarMenuPanel.refresh();
         }
-        Toast.makeText(this, wasEnabled ? R.string.toolbar_removed
-                : R.string.toolbar_added, Toast.LENGTH_SHORT).show();
+        Toast.makeText(
+                        this,
+                        wasEnabled ? R.string.toolbar_removed : R.string.toolbar_added,
+                        Toast.LENGTH_SHORT)
+                .show();
     }
 
     @Override
@@ -1850,8 +2010,11 @@ public class MultiKeyboardService extends InputMethodService
         if (toolbarMenuPanel != null) {
             toolbarMenuPanel.refresh();
         }
-        Toast.makeText(this, wasEnabled ? R.string.toolbar_moved
-                : R.string.toolbar_added, Toast.LENGTH_SHORT).show();
+        Toast.makeText(
+                        this,
+                        wasEnabled ? R.string.toolbar_moved : R.string.toolbar_added,
+                        Toast.LENGTH_SHORT)
+                .show();
     }
 
     // ---------------------------------------------------------------------
@@ -2117,7 +2280,8 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         try {
-            ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipboardManager manager =
+                    (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (manager != null) {
                 manager.setPrimaryClip(ClipData.newPlainText("", text));
             }
@@ -2128,7 +2292,8 @@ public class MultiKeyboardService extends InputMethodService
 
     private String readSystemClipboard() {
         try {
-            ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipboardManager manager =
+                    (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (manager != null && manager.hasPrimaryClip()) {
                 ClipData clip = manager.getPrimaryClip();
                 if (clip != null && clip.getItemCount() > 0) {
@@ -2170,8 +2335,9 @@ public class MultiKeyboardService extends InputMethodService
         }
         pushUndoSnapshot();
         if (isJapaneseComposing()
-                || (isKorean() ? (composer.hasComposing() || koreanWord.length() > 0)
-                : currentWord.length() > 0)) {
+                || (isKorean()
+                        ? (composer.hasComposing() || koreanWord.length() > 0)
+                        : currentWord.length() > 0)) {
             commitCurrentWord(false);
         }
         ic.commitText(emoji, 1);
@@ -2198,61 +2364,88 @@ public class MultiKeyboardService extends InputMethodService
         if (url == null) return;
         // Try to download and commit as image content (API 25+)
         final String gifUrl = url;
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
-                            new java.net.URL(gifUrl).openConnection();
-                    if (conn instanceof javax.net.ssl.HttpsURLConnection) {
-                        try {
-                            javax.net.ssl.SSLContext sc = javax.net.ssl.SSLContext.getInstance("TLSv1.3");
-                            sc.init(null, null, null);
-                            ((javax.net.ssl.HttpsURLConnection) conn).setSSLSocketFactory(sc.getSocketFactory());
-                        } catch (Exception e1) {
-                            try {
-                                javax.net.ssl.SSLContext sc = javax.net.ssl.SSLContext.getInstance("TLSv1.2");
-                                sc.init(null, null, null);
-                                ((javax.net.ssl.HttpsURLConnection) conn).setSSLSocketFactory(sc.getSocketFactory());
-                            } catch (Exception ignored) {}
-                        }
-                    }
-                    conn.setConnectTimeout(10000);
-                    conn.setReadTimeout(10000);
-                    conn.setRequestProperty("User-Agent", "MultiKeyboard/1.0");
-                    java.io.InputStream is = conn.getInputStream();
-                    java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                    byte[] buf = new byte[4096]; int n;
-                    while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
-                    try { is.close(); } catch (Exception ignored) {}
-                    conn.disconnect();
-                    byte[] bytes = bos.toByteArray();
-                    final java.io.File f = new java.io.File(getCacheDir(), "gif_" + System.currentTimeMillis() + ".gif");
-                    java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
-                    fos.write(bytes);
-                    fos.close();
-                    new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
-                        @Override
-                        public void run() {
-                            Uri uri = Uri.fromFile(f);
-                            boolean ok = commitImageUri(uri, "image/gif");
-                            if (!ok) {
-                                InputConnection ic = getCurrentInputConnection();
-                                if (ic != null) ic.commitText(gifUrl, 1);
+        new Thread(
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                try {
+                                    java.net.HttpURLConnection conn =
+                                            (java.net.HttpURLConnection)
+                                                    new java.net.URL(gifUrl).openConnection();
+                                    if (conn instanceof javax.net.ssl.HttpsURLConnection) {
+                                        try {
+                                            javax.net.ssl.SSLContext sc =
+                                                    javax.net.ssl.SSLContext.getInstance("TLSv1.3");
+                                            sc.init(null, null, null);
+                                            ((javax.net.ssl.HttpsURLConnection) conn)
+                                                    .setSSLSocketFactory(sc.getSocketFactory());
+                                        } catch (Exception e1) {
+                                            try {
+                                                javax.net.ssl.SSLContext sc =
+                                                        javax.net.ssl.SSLContext.getInstance(
+                                                                "TLSv1.2");
+                                                sc.init(null, null, null);
+                                                ((javax.net.ssl.HttpsURLConnection) conn)
+                                                        .setSSLSocketFactory(sc.getSocketFactory());
+                                            } catch (Exception ignored) {
+                                            }
+                                        }
+                                    }
+                                    conn.setConnectTimeout(10000);
+                                    conn.setReadTimeout(10000);
+                                    conn.setRequestProperty("User-Agent", "MultiKeyboard/1.0");
+                                    java.io.InputStream is = conn.getInputStream();
+                                    java.io.ByteArrayOutputStream bos =
+                                            new java.io.ByteArrayOutputStream();
+                                    byte[] buf = new byte[4096];
+                                    int n;
+                                    while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
+                                    try {
+                                        is.close();
+                                    } catch (Exception ignored) {
+                                    }
+                                    conn.disconnect();
+                                    byte[] bytes = bos.toByteArray();
+                                    final java.io.File f =
+                                            new java.io.File(
+                                                    getCacheDir(),
+                                                    "gif_" + System.currentTimeMillis() + ".gif");
+                                    java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+                                    fos.write(bytes);
+                                    fos.close();
+                                    new android.os.Handler(android.os.Looper.getMainLooper())
+                                            .post(
+                                                    new Runnable() {
+                                                        @Override
+                                                        public void run() {
+                                                            Uri uri = Uri.fromFile(f);
+                                                            boolean ok =
+                                                                    commitImageUri(
+                                                                            uri, "image/gif");
+                                                            if (!ok) {
+                                                                InputConnection ic =
+                                                                        getCurrentInputConnection();
+                                                                if (ic != null)
+                                                                    ic.commitText(gifUrl, 1);
+                                                            }
+                                                        }
+                                                    });
+                                } catch (final Exception e) {
+                                    new android.os.Handler(android.os.Looper.getMainLooper())
+                                            .post(
+                                                    new Runnable() {
+                                                        @Override
+                                                        public void run() {
+                                                            InputConnection ic =
+                                                                    getCurrentInputConnection();
+                                                            if (ic != null)
+                                                                ic.commitText(gifUrl, 1);
+                                                        }
+                                                    });
+                                }
                             }
-                        }
-                    });
-                } catch (final Exception e) {
-                    new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
-                        @Override
-                        public void run() {
-                            InputConnection ic = getCurrentInputConnection();
-                            if (ic != null) ic.commitText(gifUrl, 1);
-                        }
-                    });
-                }
-            }
-        }).start();
+                        })
+                .start();
     }
 
     public boolean commitImageUri(Uri uri, String mime) {
@@ -2262,8 +2455,9 @@ public class MultiKeyboardService extends InputMethodService
             if (Build.VERSION.SDK_INT >= 25) {
                 android.view.inputmethod.EditorInfo ei = getCurrentInputEditorInfo();
                 String authority = (ei != null && ei.packageName != null) ? ei.packageName : null;
-                android.content.ClipDescription desc = new android.content.ClipDescription(
-                        "image", new String[]{mime != null ? mime : "image/*"});
+                android.content.ClipDescription desc =
+                        new android.content.ClipDescription(
+                                "image", new String[] {mime != null ? mime : "image/*"});
                 android.view.inputmethod.InputContentInfo info =
                         new android.view.inputmethod.InputContentInfo(uri, desc);
                 int flags = 0;
@@ -2271,19 +2465,27 @@ public class MultiKeyboardService extends InputMethodService
                     try {
                         grantUriPermission(authority, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         flags = 1; // InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION
-                    } catch (Exception ignored) { }
+                    } catch (Exception ignored) {
+                    }
                 }
                 android.os.Bundle opts = new android.os.Bundle();
-                return (boolean) ic.getClass().getMethod("commitContent",
-                        android.view.inputmethod.InputContentInfo.class, int.class, android.os.Bundle.class)
-                        .invoke(ic, info, Integer.valueOf(flags), opts);
+                return (boolean)
+                        ic.getClass()
+                                .getMethod(
+                                        "commitContent",
+                                        android.view.inputmethod.InputContentInfo.class,
+                                        int.class,
+                                        android.os.Bundle.class)
+                                .invoke(ic, info, Integer.valueOf(flags), opts);
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) {
+        }
         // Fallback: insert URI as text
         try {
             ic.commitText(uri.toString(), 1);
             return true;
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) {
+        }
         return false;
     }
 
@@ -2392,8 +2594,7 @@ public class MultiKeyboardService extends InputMethodService
         if (!viewsReady) {
             return;
         }
-        if (!Prefs.getSuggestions(this) || noSuggestions
-                || mode != KeyboardLayout.MODE_LETTERS) {
+        if (!Prefs.getSuggestions(this) || noSuggestions || mode != KeyboardLayout.MODE_LETTERS) {
             suggestionsAreNextWord = false;
             suggestionBar.setExpandable(false);
             suggestionBar.setSuggestions(null);
@@ -2411,7 +2612,8 @@ public class MultiKeyboardService extends InputMethodService
                 }
                 return;
             }
-            List<String> all = engine.getPhoneticSuggestions(language, phoneticBuffer, CANDIDATE_MAX);
+            List<String> all =
+                    engine.getPhoneticSuggestions(language, phoneticBuffer, CANDIDATE_MAX);
             if (all.isEmpty()) {
                 suggestionBar.setExpandable(false);
                 suggestionBar.setSuggestions(null);
@@ -2481,8 +2683,9 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         if (Prefs.isNextWordEnabled(this) && previousWord.length() > 0) {
-            List<String> next = engine.getNextWords(language, previousPreviousWord, previousWord,
-                    SUGGESTION_MAX);
+            List<String> next =
+                    engine.getNextWords(
+                            language, previousPreviousWord, previousWord, SUGGESTION_MAX);
             addClipboardSuggestion(next);
             suggestionsAreNextWord = true;
             suggestionBar.setExpanded(false);
@@ -2642,7 +2845,20 @@ public class MultiKeyboardService extends InputMethodService
         updateSuggestions();
         Toast.makeText(this, language.nativeName, Toast.LENGTH_SHORT).show();
         long tEnd = android.os.SystemClock.uptimeMillis();
-        android.util.Log.d("MKPerf", "setLanguage " + language.code + " total=" + (tEnd - tStart) + " start=" + (tPre - tStart) + " preload=" + (tShow - tPre) + " show=" + (tApply - tShow) + " apply=" + (tEnd - tApply));
+        android.util.Log.d(
+                "MKPerf",
+                "setLanguage "
+                        + language.code
+                        + " total="
+                        + (tEnd - tStart)
+                        + " start="
+                        + (tPre - tStart)
+                        + " preload="
+                        + (tShow - tPre)
+                        + " show="
+                        + (tApply - tShow)
+                        + " apply="
+                        + (tEnd - tApply));
     }
 
     private void showLanguagePanel() {
@@ -2779,13 +2995,23 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     @Override
-    public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd,
-                                  int candidatesStart, int candidatesEnd) {
-        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
-                candidatesStart, candidatesEnd);
-        if (viewsReady && (isJapaneseComposing() || isPhoneticComposing() || currentWord.length() > 0
-                || composer.hasComposing() || koreanWord.length() > 0)
-                && candidatesStart < 0 && newSelStart != oldSelStart
+    public void onUpdateSelection(
+            int oldSelStart,
+            int oldSelEnd,
+            int newSelStart,
+            int newSelEnd,
+            int candidatesStart,
+            int candidatesEnd) {
+        super.onUpdateSelection(
+                oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
+        if (viewsReady
+                && (isJapaneseComposing()
+                        || isPhoneticComposing()
+                        || currentWord.length() > 0
+                        || composer.hasComposing()
+                        || koreanWord.length() > 0)
+                && candidatesStart < 0
+                && newSelStart != oldSelStart
                 && !composingStillAtCursor()) {
             resetComposing();
             updateSuggestions();
@@ -2793,9 +3019,9 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     /**
-     * Selection updates arrive asynchronously, so while typing fast one can describe
-     * the editor as it was before the current word was started. Ask the editor for
-     * its present state before discarding that word.
+     * Selection updates arrive asynchronously, so while typing fast one can describe the editor as
+     * it was before the current word was started. Ask the editor for its present state before
+     * discarding that word.
      */
     private boolean composingStillAtCursor() {
         InputConnection ic = getCurrentInputConnection();

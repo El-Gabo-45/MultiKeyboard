@@ -1,10 +1,9 @@
 package com.elgabo45.multikeyboard.input;
 
-import org.junit.Test;
+import static org.junit.Assert.*;
 
 import com.elgabo45.multikeyboard.TestTokens;
-
-import static org.junit.Assert.*;
+import org.junit.Test;
 
 public class AutoCorrectorTest {
 

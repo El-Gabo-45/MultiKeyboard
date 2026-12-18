@@ -2,22 +2,22 @@ package dev.swipetype.android;
 
 import android.content.Context;
 import android.util.Log;
-
 import java.io.File;
-import java.io.InputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Main Android-facing class for gesture recognition.
  *
- * <p>This is the primary entry point for keyboard apps using libswipetype.
- * It manages the native engine lifecycle, handles JNI calls, and delivers results
- * via the {@link SwipeTypeAdapter} interface.</p>
+ * <p>This is the primary entry point for keyboard apps using libswipetype. It manages the native
+ * engine lifecycle, handles JNI calls, and delivers results via the {@link SwipeTypeAdapter}
+ * interface.
  *
  * <h3>Usage:</h3>
+ *
  * <pre>{@code
  * SwipeTypeEngine engine = new SwipeTypeEngine();
  * engine.init(context, myAdapter);
@@ -32,9 +32,9 @@ import java.util.List;
  * engine.shutdown();
  * }</pre>
  *
- * <p>Thread safety: All public methods are synchronized on the engine instance.
- * {@code processGesture()} can be called from any thread; results are delivered
- * on the caller's thread via the adapter callback.</p>
+ * <p>Thread safety: All public methods are synchronized on the engine instance. {@code
+ * processGesture()} can be called from any thread; results are delivered on the caller's thread via
+ * the adapter callback.
  */
 public class SwipeTypeEngine {
 
@@ -56,31 +56,50 @@ public class SwipeTypeEngine {
     // ========================================================================
 
     private static native long nativeInit(
-            float[] keyPositionsX, float[] keyPositionsY,
-            float[] keyWidths, float[] keyHeights,
-            int[] keyCodePoints, int keyCount,
-            float layoutWidth, float layoutHeight,
-            String languageTag, String dictPath);
+            float[] keyPositionsX,
+            float[] keyPositionsY,
+            float[] keyWidths,
+            float[] keyHeights,
+            int[] keyCodePoints,
+            int keyCount,
+            float layoutWidth,
+            float layoutHeight,
+            String languageTag,
+            String dictPath);
 
     private static native long nativeInitWithData(
-            float[] keyPositionsX, float[] keyPositionsY,
-            float[] keyWidths, float[] keyHeights,
-            int[] keyCodePoints, int keyCount,
-            float layoutWidth, float layoutHeight,
-            String languageTag, byte[] dictData);
+            float[] keyPositionsX,
+            float[] keyPositionsY,
+            float[] keyWidths,
+            float[] keyHeights,
+            int[] keyCodePoints,
+            int keyCount,
+            float layoutWidth,
+            float layoutHeight,
+            String languageTag,
+            byte[] dictData);
 
     private static native int nativeRecognize(
             long handle,
-            float[] xCoords, float[] yCoords, long[] timestamps,
-            int pointCount, int maxCandidates,
-            String[] outWords, float[] outScores, int[] outFlags);
+            float[] xCoords,
+            float[] yCoords,
+            long[] timestamps,
+            int pointCount,
+            int maxCandidates,
+            String[] outWords,
+            float[] outScores,
+            int[] outFlags);
 
     private static native boolean nativeUpdateLayout(
             long handle,
-            float[] keyPositionsX, float[] keyPositionsY,
-            float[] keyWidths, float[] keyHeights,
-            int[] keyCodePoints, int keyCount,
-            float layoutWidth, float layoutHeight);
+            float[] keyPositionsX,
+            float[] keyPositionsY,
+            float[] keyWidths,
+            float[] keyHeights,
+            int[] keyCodePoints,
+            int keyCount,
+            float layoutWidth,
+            float layoutHeight);
 
     private static native void nativeShutdown(long handle);
 
@@ -93,8 +112,8 @@ public class SwipeTypeEngine {
     /**
      * Initialize the engine with an adapter.
      *
-     * @param context  Android context. Application context is stored internally.
-     * @param adapter  Adapter implementation. Must not be null.
+     * @param context Android context. Application context is stored internally.
+     * @param adapter Adapter implementation. Must not be null.
      * @throws IllegalArgumentException if adapter is null
      */
     public synchronized void init(Context context, SwipeTypeAdapter adapter) {
@@ -109,11 +128,11 @@ public class SwipeTypeEngine {
     /**
      * Load a dictionary from an InputStream.
      *
-     * <p>Copies the dictionary to the app's cache directory, then initializes
-     * the native engine with the keyboard layout from the adapter.</p>
+     * <p>Copies the dictionary to the app's cache directory, then initializes the native engine
+     * with the keyboard layout from the adapter.
      *
-     * @param languageTag  BCP 47 language tag (e.g., "en-US")
-     * @param dictStream   InputStream containing the .glide dictionary file
+     * @param languageTag BCP 47 language tag (e.g., "en-US")
+     * @param dictStream InputStream containing the .glide dictionary file
      * @return true on success
      */
     public synchronized boolean loadDictionary(String languageTag, InputStream dictStream) {
@@ -147,25 +166,34 @@ public class SwipeTypeEngine {
 
         // Step 3: Convert layout to native arrays
         int keyCount = layout.keys.size();
-        float[] keyX   = new float[keyCount];
-        float[] keyY   = new float[keyCount];
-        float[] keyW   = new float[keyCount];
-        float[] keyH   = new float[keyCount];
-        int[]   keyCps = new int[keyCount];
+        float[] keyX = new float[keyCount];
+        float[] keyY = new float[keyCount];
+        float[] keyW = new float[keyCount];
+        float[] keyH = new float[keyCount];
+        int[] keyCps = new int[keyCount];
 
         for (int i = 0; i < keyCount; i++) {
             KeyboardLayoutDescriptor.KeyInfo k = layout.keys.get(i);
-            keyX[i]   = k.centerX;
-            keyY[i]   = k.centerY;
-            keyW[i]   = k.width;
-            keyH[i]   = k.height;
+            keyX[i] = k.centerX;
+            keyY[i] = k.centerY;
+            keyW[i] = k.width;
+            keyH[i] = k.height;
             keyCps[i] = k.codePoint;
         }
 
         // Step 4: Initialize native engine
-        nativeHandle = nativeInit(keyX, keyY, keyW, keyH, keyCps, keyCount,
-                layout.layoutWidth, layout.layoutHeight,
-                languageTag, dictFile.getAbsolutePath());
+        nativeHandle =
+                nativeInit(
+                        keyX,
+                        keyY,
+                        keyW,
+                        keyH,
+                        keyCps,
+                        keyCount,
+                        layout.layoutWidth,
+                        layout.layoutHeight,
+                        languageTag,
+                        dictFile.getAbsolutePath());
 
         if (nativeHandle == 0) {
             Log.e(TAG, "Native engine initialization failed");
@@ -182,10 +210,10 @@ public class SwipeTypeEngine {
     /**
      * Process a gesture (swipe) and deliver word candidates to the adapter.
      *
-     * <p>Results are delivered synchronously via
-     * {@link SwipeTypeAdapter#onCandidatesReady} on the calling thread.</p>
+     * <p>Results are delivered synchronously via {@link SwipeTypeAdapter#onCandidatesReady} on the
+     * calling thread.
      *
-     * @param points  Ordered list of touch points. Must contain >= 2 points.
+     * @param points Ordered list of touch points. Must contain >= 2 points.
      */
     public synchronized void processGesture(List<GesturePoint> points) {
         if (!initialized || nativeHandle == 0) {
@@ -199,24 +227,32 @@ public class SwipeTypeEngine {
 
         // Convert list to arrays
         int n = points.size();
-        float[] xCoords    = new float[n];
-        float[] yCoords    = new float[n];
-        long[]  timestamps = new long[n];
+        float[] xCoords = new float[n];
+        float[] yCoords = new float[n];
+        long[] timestamps = new long[n];
         for (int i = 0; i < n; i++) {
             GesturePoint p = points.get(i);
-            xCoords[i]    = p.x;
-            yCoords[i]    = p.y;
+            xCoords[i] = p.x;
+            yCoords[i] = p.y;
             timestamps[i] = p.timestamp;
         }
 
         // Allocate output arrays
-        String[] outWords  = new String[DEFAULT_MAX_CANDIDATES];
-        float[]  outScores = new float[DEFAULT_MAX_CANDIDATES];
-        int[]    outFlags  = new int[DEFAULT_MAX_CANDIDATES];
+        String[] outWords = new String[DEFAULT_MAX_CANDIDATES];
+        float[] outScores = new float[DEFAULT_MAX_CANDIDATES];
+        int[] outFlags = new int[DEFAULT_MAX_CANDIDATES];
 
-        int count = nativeRecognize(nativeHandle,
-                xCoords, yCoords, timestamps, n, DEFAULT_MAX_CANDIDATES,
-                outWords, outScores, outFlags);
+        int count =
+                nativeRecognize(
+                        nativeHandle,
+                        xCoords,
+                        yCoords,
+                        timestamps,
+                        n,
+                        DEFAULT_MAX_CANDIDATES,
+                        outWords,
+                        outScores,
+                        outFlags);
 
         if (count < 0) {
             if (adapter != null) adapter.onError(SwipeTypeError.JNI_ERROR);
@@ -239,8 +275,8 @@ public class SwipeTypeEngine {
     /**
      * Notify the engine that the keyboard layout has changed.
      *
-     * <p>Call this when the user switches languages, rotates the device, or
-     * the keyboard layout changes for any reason.</p>
+     * <p>Call this when the user switches languages, rotates the device, or the keyboard layout
+     * changes for any reason.
      */
     public synchronized void notifyLayoutChanged() {
         if (!initialized || nativeHandle == 0 || adapter == null) return;
@@ -252,24 +288,32 @@ public class SwipeTypeEngine {
         }
 
         int keyCount = layout.keys.size();
-        float[] keyX   = new float[keyCount];
-        float[] keyY   = new float[keyCount];
-        float[] keyW   = new float[keyCount];
-        float[] keyH   = new float[keyCount];
-        int[]   keyCps = new int[keyCount];
+        float[] keyX = new float[keyCount];
+        float[] keyY = new float[keyCount];
+        float[] keyW = new float[keyCount];
+        float[] keyH = new float[keyCount];
+        int[] keyCps = new int[keyCount];
 
         for (int i = 0; i < keyCount; i++) {
             KeyboardLayoutDescriptor.KeyInfo k = layout.keys.get(i);
-            keyX[i]   = k.centerX;
-            keyY[i]   = k.centerY;
-            keyW[i]   = k.width;
-            keyH[i]   = k.height;
+            keyX[i] = k.centerX;
+            keyY[i] = k.centerY;
+            keyW[i] = k.width;
+            keyH[i] = k.height;
             keyCps[i] = k.codePoint;
         }
 
-        boolean ok = nativeUpdateLayout(nativeHandle,
-                keyX, keyY, keyW, keyH, keyCps, keyCount,
-                layout.layoutWidth, layout.layoutHeight);
+        boolean ok =
+                nativeUpdateLayout(
+                        nativeHandle,
+                        keyX,
+                        keyY,
+                        keyW,
+                        keyH,
+                        keyCps,
+                        keyCount,
+                        layout.layoutWidth,
+                        layout.layoutHeight);
 
         Log.i(TAG, "Layout updated: " + (ok ? "success" : "failed"));
     }
@@ -277,7 +321,7 @@ public class SwipeTypeEngine {
     /**
      * Shut down the engine and free all native resources.
      *
-     * <p>Safe to call multiple times.</p>
+     * <p>Safe to call multiple times.
      */
     public synchronized void shutdown() {
         if (nativeHandle != 0) {

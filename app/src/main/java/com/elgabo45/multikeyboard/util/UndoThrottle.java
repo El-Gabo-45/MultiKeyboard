@@ -1,9 +1,9 @@
 package com.elgabo45.multikeyboard.util;
 
 /**
- * Coalesces per-character undo snapshots during fast typing. Snapshotting
- * calls InputConnection.getTextBeforeCursor(), which is a binder round-trip
- * to the editor; doing that on every key causes visible lag on old devices.
+ * Coalesces per-character undo snapshots during fast typing. Snapshotting calls
+ * InputConnection.getTextBeforeCursor(), which is a binder round-trip to the editor; doing that on
+ * every key causes visible lag on old devices.
  */
 public class UndoThrottle {
     public static final long TYPING_INTERVAL_MS = 300;

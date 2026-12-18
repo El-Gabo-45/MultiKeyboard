@@ -3,9 +3,7 @@ package com.elgabo45.multikeyboard.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
-
 import com.elgabo45.multikeyboard.input.Language;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,12 +80,18 @@ public final class Prefs {
     public static final String TOOLBAR_UNDO = "undo";
     public static final String TOOLBAR_ONE_HANDED = "one_handed";
     public static final String[] TOOLBAR_ALL = {
-            TOOLBAR_MENU, TOOLBAR_EMOJI, TOOLBAR_CLIPBOARD, TOOLBAR_EDIT,
-            TOOLBAR_RESIZE, TOOLBAR_SETTINGS, TOOLBAR_HIDE,
-            TOOLBAR_LANGUAGES, TOOLBAR_UNDO, TOOLBAR_ONE_HANDED
+        TOOLBAR_MENU,
+        TOOLBAR_EMOJI,
+        TOOLBAR_CLIPBOARD,
+        TOOLBAR_EDIT,
+        TOOLBAR_RESIZE,
+        TOOLBAR_SETTINGS,
+        TOOLBAR_HIDE,
+        TOOLBAR_LANGUAGES,
+        TOOLBAR_UNDO,
+        TOOLBAR_ONE_HANDED
     };
-    private static final String TOOLBAR_DEFAULT =
-            "menu,emoji,clipboard,edit,resize,settings,hide";
+    private static final String TOOLBAR_DEFAULT = "menu,emoji,clipboard,edit,resize,settings,hide";
 
     private static final int CLIPBOARD_LIMIT = 24;
     private static final int CLIPBOARD_TEXT_LIMIT = 4000;
@@ -113,8 +117,7 @@ public final class Prefs {
     public static final String JP_KANA_KATAKANA = "katakana";
     public static final String JP_KANA_HALFWIDTH = "halfwidth";
 
-    private Prefs() {
-    }
+    private Prefs() {}
 
     private static SharedPreferences sp(Context context) {
         return PreferenceManager.getDefaultSharedPreferences(context);
@@ -165,8 +168,8 @@ public final class Prefs {
         if (!Language.supportsLayoutChoice(language)) {
             return language.layout;
         }
-        int stored = sp(context).getInt(
-                KEY_LANGUAGE_LAYOUT_PREFIX + language.code, language.layout);
+        int stored =
+                sp(context).getInt(KEY_LANGUAGE_LAYOUT_PREFIX + language.code, language.layout);
         return Language.isLayoutAllowed(language, stored) ? stored : language.layout;
     }
 
@@ -294,7 +297,6 @@ public final class Prefs {
     public static void setLearning(Context context, boolean value) {
         sp(context).edit().putBoolean(KEY_LEARNING, value).apply();
     }
-
 
     public static int getLongPressMs(Context context) {
         return Util.clamp(sp(context).getInt(KEY_LONG_PRESS_MS, 300), 200, 900);
@@ -502,7 +504,8 @@ public final class Prefs {
         return result;
     }
 
-    private static void saveToolbar(Context context, String key, List<String> items, boolean enabledList) {
+    private static void saveToolbar(
+            Context context, String key, List<String> items, boolean enabledList) {
         StringBuilder sb = new StringBuilder();
         for (String item : items) {
             if (!isToolbarItemKnown(item) || (enabledList && !isToolbarItemKnown(item))) {
@@ -545,9 +548,9 @@ public final class Prefs {
     }
 
     /**
-     * Pins a toolbar item and moves it to the given index among the enabled
-     * shortcuts (excluding the fixed tools-menu button). Used by long-press
-     * drag-and-drop from the tools panel onto the main toolbar.
+     * Pins a toolbar item and moves it to the given index among the enabled shortcuts (excluding
+     * the fixed tools-menu button). Used by long-press drag-and-drop from the tools panel onto the
+     * main toolbar.
      */
     public static void reorderToolbarItem(Context context, String item, int shortcutIndex) {
         if (!isToolbarItemKnown(item)) {
@@ -820,8 +823,10 @@ public final class Prefs {
         if (!isClipboardHistoryEnabled(context) || text == null || text.length() == 0) {
             return;
         }
-        String item = text.length() > CLIPBOARD_TEXT_LIMIT
-                ? text.substring(0, CLIPBOARD_TEXT_LIMIT) : text;
+        String item =
+                text.length() > CLIPBOARD_TEXT_LIMIT
+                        ? text.substring(0, CLIPBOARD_TEXT_LIMIT)
+                        : text;
         List<String> items = getClipboardHistory(context);
         items.remove(item);
         items.add(0, item);

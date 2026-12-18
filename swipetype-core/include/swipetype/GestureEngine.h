@@ -2,8 +2,9 @@
 
 #include <string>
 #include <vector>
-#include "GesturePath.h"
+
 #include "GestureCandidate.h"
+#include "GesturePath.h"
 #include "KeyboardLayout.h"
 #include "SwipeTypeTypes.h"
 
@@ -77,8 +78,7 @@ public:
      * @param dictSize  Size of dictionary data in bytes.
      * @return true on success.
      */
-    bool initWithData(const KeyboardLayout& layout,
-                      const uint8_t* dictData, size_t dictSize);
+    bool initWithData(const KeyboardLayout& layout, const uint8_t* dictData, size_t dictSize);
 
     /**
      * @brief Recognize a gesture path and return ranked word candidates.
@@ -96,7 +96,7 @@ public:
      * @pre rawPath.points.size() >= MIN_GESTURE_POINTS
      */
     std::vector<GestureCandidate> recognize(const RawGesturePath& rawPath,
-                                             int maxCandidates = DEFAULT_MAX_CANDIDATES);
+                                            int maxCandidates = DEFAULT_MAX_CANDIDATES);
 
     /**
      * @brief Shut down the engine and free all resources.
@@ -156,4 +156,4 @@ private:
     Impl* pImpl;
 };
 
-} // namespace swipetype
+}  // namespace swipetype

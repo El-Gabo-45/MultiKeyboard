@@ -3,7 +3,6 @@ package com.elgabo45.multikeyboard.input;
 import android.content.Context;
 import android.graphics.Paint;
 import android.os.Build;
-
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -11,9 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Unicode emoji catalog, loaded from assets/emoji/emoji.tsv (data from unicode-emoji-json,
- * MIT). Emoji are inserted as standard Unicode code points. Emoji that this device cannot
- * draw (its emoji font is older than the emoji) are hidden instead of showing blank boxes.
+ * Unicode emoji catalog, loaded from assets/emoji/emoji.tsv (data from unicode-emoji-json, MIT).
+ * Emoji are inserted as standard Unicode code points. Emoji that this device cannot draw (its emoji
+ * font is older than the emoji) are hidden instead of showing blank boxes.
  */
 public final class EmojiData {
 
@@ -29,19 +28,18 @@ public final class EmojiData {
     public static final int CATEGORY_FLAGS = 9;
 
     public static final String[] TAB_LABELS = {
-            "🕘", "😀", "👋", "🐶", "🍔", "⚽", "🚗", "💡", "❤️", "🏁"
+        "🕘", "😀", "👋", "🐶", "🍔", "⚽", "🚗", "💡", "❤️", "🏁"
     };
 
     public static final String[] CATEGORY_NAMES = {
-            "Recientes", "Caritas", "Personas", "Animales", "Comida",
-            "Actividades", "Viajes", "Objetos", "Símbolos", "Banderas"
+        "Recientes", "Caritas", "Personas", "Animales", "Comida",
+        "Actividades", "Viajes", "Objetos", "Símbolos", "Banderas"
     };
 
     private static final int CATEGORY_COUNT = 10;
     private static String[][] categories;
 
-    private EmojiData() {
-    }
+    private EmojiData() {}
 
     public static synchronized String[] forCategory(Context context, int category) {
         if (category < 0 || category >= CATEGORY_COUNT) {

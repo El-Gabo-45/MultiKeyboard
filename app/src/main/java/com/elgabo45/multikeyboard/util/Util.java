@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.util.DisplayMetrics;
-
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -16,8 +15,7 @@ import java.util.Locale;
 /** Small, dependency-free helpers shared by the keyboard and settings UI. */
 public final class Util {
 
-    private Util() {
-    }
+    private Util() {}
 
     /** Reads a bundled UTF-8 word/phrase data file; returns empty on any error. */
     public static List<String> readAssetLines(Context context, String assetName) {
@@ -114,8 +112,9 @@ public final class Util {
     }
 
     public static boolean isDarkColor(int color) {
-        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color)
-                + 0.114 * Color.blue(color)) / 255.0;
+        double luminance =
+                (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color))
+                        / 255.0;
         return luminance < 0.60;
     }
 

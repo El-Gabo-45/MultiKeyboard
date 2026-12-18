@@ -1,11 +1,13 @@
 #include <gtest/gtest.h>
-#include <swipetype/Scorer.h>
-#include <swipetype/GesturePath.h>
 #include <swipetype/GestureCandidate.h>
-#include "TestHelpers.h"
-#include <vector>
-#include <cmath>
+#include <swipetype/GesturePath.h>
+#include <swipetype/Scorer.h>
+
 #include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include "TestHelpers.h"
 
 using namespace swipetype;
 using namespace swipetype::test;
@@ -14,25 +16,13 @@ using namespace swipetype::test;
 // Helpers: create 64-point GesturePath objects directly
 // ---------------------------------------------------------------------------
 
-static GesturePath makeFlatPath(float x, float y) {
-    GesturePath p;
-    p.aspectRatio = 1.0f;
-    p.totalArcLength = 1.0f;
-    for (int i = 0; i < RESAMPLE_COUNT; ++i) {
-        float t = static_cast<float>(i) / static_cast<float>(RESAMPLE_COUNT - 1);
-        p.points.push_back(NormalizedPoint(x, y, t));
-    }
-    return p;
-}
-
 static GesturePath makeLinePath(float x0, float y0, float x1, float y1) {
     GesturePath p;
     p.aspectRatio = 1.0f;
-    p.totalArcLength = std::sqrt((x1-x0)*(x1-x0) + (y1-y0)*(y1-y0));
+    p.totalArcLength = std::sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
     for (int i = 0; i < RESAMPLE_COUNT; ++i) {
         float t = static_cast<float>(i) / static_cast<float>(RESAMPLE_COUNT - 1);
-        p.points.push_back(NormalizedPoint(x0 + (x1 - x0) * t,
-                                           y0 + (y1 - y0) * t, t));
+        p.points.push_back(NormalizedPoint(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, t));
     }
     return p;
 }
@@ -55,7 +45,7 @@ TEST_F(ScorerTest, IdenticalPathsScorePerfect) {
 
 TEST_F(ScorerTest, CompletelyDifferentPathsScoreHigh) {
     // Top-row path (y~0) vs bottom-row path (y~1) — very different
-    GesturePath top    = makeLinePath(0.0f, 0.0f, 1.0f, 0.0f);
+    GesturePath top = makeLinePath(0.0f, 0.0f, 1.0f, 0.0f);
     GesturePath bottom = makeLinePath(0.0f, 1.0f, 1.0f, 1.0f);
     float dist = scorer.computeDTWDistance(top, bottom);
     EXPECT_GT(dist, 0.3f) << "Very different paths should have large DTW distance";
@@ -85,14 +75,14 @@ TEST_F(ScorerTest, DTWIsSymmetric) {
 
 TEST_F(ScorerTest, FrequencyWeightingBoostsHighFrequencyWord) {
     // Same DTW distance, but different frequencies
-    float dtwDist   = 0.3f;
-    float maxDTW    = 1.0f;
+    float dtwDist = 0.3f;
+    float maxDTW = 1.0f;
     uint32_t highFreq = 1'000'000;
-    uint32_t lowFreq  = 1'000;
-    uint32_t maxFreq  = highFreq;
+    uint32_t lowFreq = 1'000;
+    uint32_t maxFreq = highFreq;
 
     float confHigh = scorer.computeConfidence(dtwDist, maxDTW, highFreq, maxFreq);
-    float confLow  = scorer.computeConfidence(dtwDist, maxDTW, lowFreq,  maxFreq);
+    float confLow = scorer.computeConfidence(dtwDist, maxDTW, lowFreq, maxFreq);
     EXPECT_GT(confHigh, confLow) << "Higher frequency should yield higher confidence";
 }
 

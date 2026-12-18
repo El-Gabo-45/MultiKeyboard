@@ -5,7 +5,6 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,19 +26,25 @@ public class UserDictionary extends SQLiteOpenHelper {
     }
 
     private void createTables(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE IF NOT EXISTS " + TABLE + " ("
-                + "word TEXT NOT NULL, "
-                + "lang TEXT NOT NULL, "
-                + "freq INTEGER NOT NULL DEFAULT 1, "
-                + "updated INTEGER NOT NULL DEFAULT 0, "
-                + "PRIMARY KEY (word, lang))");
-        db.execSQL("CREATE TABLE IF NOT EXISTS " + BIGRAM_TABLE + " ("
-                + "prev TEXT NOT NULL, "
-                + "next TEXT NOT NULL, "
-                + "lang TEXT NOT NULL, "
-                + "freq INTEGER NOT NULL DEFAULT 1, "
-                + "updated INTEGER NOT NULL DEFAULT 0, "
-                + "PRIMARY KEY (prev, next, lang))");
+        db.execSQL(
+                "CREATE TABLE IF NOT EXISTS "
+                        + TABLE
+                        + " ("
+                        + "word TEXT NOT NULL, "
+                        + "lang TEXT NOT NULL, "
+                        + "freq INTEGER NOT NULL DEFAULT 1, "
+                        + "updated INTEGER NOT NULL DEFAULT 0, "
+                        + "PRIMARY KEY (word, lang))");
+        db.execSQL(
+                "CREATE TABLE IF NOT EXISTS "
+                        + BIGRAM_TABLE
+                        + " ("
+                        + "prev TEXT NOT NULL, "
+                        + "next TEXT NOT NULL, "
+                        + "lang TEXT NOT NULL, "
+                        + "freq INTEGER NOT NULL DEFAULT 1, "
+                        + "updated INTEGER NOT NULL DEFAULT 0, "
+                        + "PRIMARY KEY (prev, next, lang))");
     }
 
     @Override
@@ -55,12 +60,17 @@ public class UserDictionary extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            db.execSQL("INSERT OR IGNORE INTO " + TABLE
+            db.execSQL(
+                    "INSERT OR IGNORE INTO "
+                            + TABLE
                             + " (word, lang, freq, updated) VALUES (?, ?, 1, ?)",
-                    new Object[]{clean, lang, System.currentTimeMillis()});
-            db.execSQL("UPDATE " + TABLE + " SET freq = freq + 1, updated = ?"
+                    new Object[] {clean, lang, System.currentTimeMillis()});
+            db.execSQL(
+                    "UPDATE "
+                            + TABLE
+                            + " SET freq = freq + 1, updated = ?"
                             + " WHERE word = ? AND lang = ?",
-                    new Object[]{System.currentTimeMillis(), clean, lang});
+                    new Object[] {System.currentTimeMillis(), clean, lang});
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -101,8 +111,16 @@ public class UserDictionary extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = null;
         try {
-            cursor = db.query(TABLE, new String[]{"word"}, "lang = ?", new String[]{lang},
-                    null, null, "freq DESC, updated DESC", "5000");
+            cursor =
+                    db.query(
+                            TABLE,
+                            new String[] {"word"},
+                            "lang = ?",
+                            new String[] {lang},
+                            null,
+                            null,
+                            "freq DESC, updated DESC",
+                            "5000");
             while (cursor.moveToNext()) {
                 result.add(cursor.getString(0));
             }
@@ -118,8 +136,10 @@ public class UserDictionary extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = null;
         try {
-            cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE + " WHERE lang = ?",
-                    new String[]{lang});
+            cursor =
+                    db.rawQuery(
+                            "SELECT COUNT(*) FROM " + TABLE + " WHERE lang = ?",
+                            new String[] {lang});
             if (cursor.moveToFirst()) {
                 return cursor.getInt(0);
             }
@@ -143,12 +163,17 @@ public class UserDictionary extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            db.execSQL("INSERT OR IGNORE INTO " + BIGRAM_TABLE
+            db.execSQL(
+                    "INSERT OR IGNORE INTO "
+                            + BIGRAM_TABLE
                             + " (prev, next, lang, freq, updated) VALUES (?, ?, ?, 1, ?)",
-                    new Object[]{prev, word, lang, System.currentTimeMillis()});
-            db.execSQL("UPDATE " + BIGRAM_TABLE + " SET freq = freq + 1, updated = ?"
+                    new Object[] {prev, word, lang, System.currentTimeMillis()});
+            db.execSQL(
+                    "UPDATE "
+                            + BIGRAM_TABLE
+                            + " SET freq = freq + 1, updated = ?"
                             + " WHERE prev = ? AND next = ? AND lang = ?",
-                    new Object[]{System.currentTimeMillis(), prev, word, lang});
+                    new Object[] {System.currentTimeMillis(), prev, word, lang});
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -163,9 +188,16 @@ public class UserDictionary extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = null;
         try {
-            cursor = db.query(BIGRAM_TABLE, new String[]{"next"},
-                    "lang = ? AND prev = ?", new String[]{lang, previous.toLowerCase()},
-                    null, null, "freq DESC, updated DESC", String.valueOf(Math.max(1, limit)));
+            cursor =
+                    db.query(
+                            BIGRAM_TABLE,
+                            new String[] {"next"},
+                            "lang = ? AND prev = ?",
+                            new String[] {lang, previous.toLowerCase()},
+                            null,
+                            null,
+                            "freq DESC, updated DESC",
+                            String.valueOf(Math.max(1, limit)));
             while (cursor.moveToNext()) {
                 result.add(cursor.getString(0));
             }

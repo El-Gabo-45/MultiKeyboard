@@ -81,6 +81,20 @@ JAVA_HOME=/path/to/jdk-17-full ./gradlew assembleDebug
 # Run unit tests
 JAVA_HOME=/path/to/jdk-17-full ./gradlew :app:testDebugUnitTest
 
+# Check / apply Java formatting (Spotless + google-java-format AOSP)
+JAVA_HOME=/path/to/jdk-17-full ./gradlew spotlessCheck
+JAVA_HOME=/path/to/jdk-17-full ./gradlew spotlessApply
+
+# Check / apply C++ formatting (clang-format)
+tools/check-cpp-format.sh
+tools/format-cpp.sh
+
+# Run native swipe-core tests with formatting and warnings as errors
+cmake -S swipetype-core -B build/swipetype-core \
+  -DCMAKE_BUILD_TYPE=Release -DSWIPETYPE_BUILD_TESTS=ON
+cmake --build build/swipetype-core --parallel
+ctest --test-dir build/swipetype-core --output-on-failure
+
 # Install on a connected device
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```

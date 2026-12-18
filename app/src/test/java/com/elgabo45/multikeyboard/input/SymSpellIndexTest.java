@@ -1,14 +1,12 @@
 package com.elgabo45.multikeyboard.input;
 
-import org.junit.Test;
+import static org.junit.Assert.*;
 
 import com.elgabo45.multikeyboard.TestTokens;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
-import static org.junit.Assert.*;
+import org.junit.Test;
 
 public class SymSpellIndexTest {
 
@@ -18,8 +16,8 @@ public class SymSpellIndexTest {
         assertEquals(0, SymSpellIndex.editDistance(base, base, 2));
         assertEquals(1, SymSpellIndex.editDistance(base, TestTokens.removeAt(base, 2), 2));
         assertEquals(1, SymSpellIndex.editDistance(base, TestTokens.replaceOne(base, 4), 2));
-        String inserted = base.substring(0, 2)
-                + TestTokens.otherLetter(base.charAt(2)) + base.substring(2);
+        String inserted =
+                base.substring(0, 2) + TestTokens.otherLetter(base.charAt(2)) + base.substring(2);
         assertEquals(1, SymSpellIndex.editDistance(base, inserted, 2));
         char[] aaa = new char[6];
         char[] zzz = new char[6];

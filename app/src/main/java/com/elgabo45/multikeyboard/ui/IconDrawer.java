@@ -4,17 +4,22 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
-
 import com.elgabo45.multikeyboard.input.Key;
 
 /** Hand-drawn icons keep the APK tiny and consistent on API 19. */
 public final class IconDrawer {
 
-    private IconDrawer() {
-    }
+    private IconDrawer() {}
 
-    public static void draw(Canvas canvas, int type, float cx, float cy, float size,
-                            Paint paint, int color, boolean active) {
+    public static void draw(
+            Canvas canvas,
+            int type,
+            float cx,
+            float cy,
+            float size,
+            Paint paint,
+            int color,
+            boolean active) {
         paint.setAntiAlias(true);
         paint.setColor(color);
         paint.setStyle(Paint.Style.STROKE);
@@ -192,8 +197,7 @@ public final class IconDrawer {
         float[] ys = {cy - gap - box, cy + gap};
         for (float x : xs) {
             for (float y : ys) {
-                c.drawRoundRect(new RectF(x, y, x + box, y + box),
-                        s * 0.10f, s * 0.10f, p);
+                c.drawRoundRect(new RectF(x, y, x + box, y + box), s * 0.10f, s * 0.10f, p);
             }
         }
     }
@@ -277,8 +281,8 @@ public final class IconDrawer {
         c.drawLine(cx, cy - s * 0.08f, cx, cy + s * 0.72f, p);
     }
 
-    private static void drawOneHanded(Canvas c, float cx, float cy, float s, Paint p,
-                                      boolean active) {
+    private static void drawOneHanded(
+            Canvas c, float cx, float cy, float s, Paint p, boolean active) {
         p.setStyle(Paint.Style.STROKE);
         RectF phone = new RectF(cx - s * 0.56f, cy - s * 0.72f, cx + s * 0.56f, cy + s * 0.72f);
         c.drawRoundRect(phone, s * 0.16f, s * 0.16f, p);

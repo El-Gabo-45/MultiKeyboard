@@ -1,8 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 #include <functional>
+#include <string>
 
 /**
  * @file SwipeTypeTypes.h
@@ -139,4 +139,4 @@ struct ScoringConfig {
     float maxDTWFloor = MAX_DTW_FLOOR;
 };
 
-} // namespace swipetype
+}  // namespace swipetype

@@ -1,8 +1,9 @@
-#include "swipetype/KeyboardLayout.h"
-#include <cmath>
-#include <cfloat>
 #include <algorithm>
 #include <cctype>
+#include <cfloat>
+#include <cmath>
+
+#include "swipetype/KeyboardLayout.h"
 
 namespace swipetype {
 
@@ -56,4 +57,4 @@ bool KeyboardLayout::isValid() const {
     return false;
 }
 
-} // namespace swipetype
+}  // namespace swipetype

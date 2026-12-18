@@ -1,14 +1,12 @@
 package dev.swipetype.android;
 
+import static org.junit.Assert.*;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
-import static org.junit.Assert.*;
-
-/**
- * Unit tests for {@link GesturePoint}.
- */
+/** Unit tests for {@link GesturePoint}. */
 @RunWith(JUnit4.class)
 public class GesturePointTest {
 

@@ -1,9 +1,11 @@
 #include "swipetype/Scorer.h"
-#include "swipetype/SwipeTypeTypes.h"
-#include <cmath>
+
 #include <algorithm>
-#include <vector>
 #include <cfloat>
+#include <cmath>
+#include <vector>
+
+#include "swipetype/SwipeTypeTypes.h"
 
 namespace swipetype {
 
@@ -23,7 +25,9 @@ struct Scorer::Impl {
 };
 
 Scorer::Scorer() : pImpl(new Impl()) {}
-Scorer::~Scorer() { delete pImpl; }
+Scorer::~Scorer() {
+    delete pImpl;
+}
 
 Scorer::Scorer(Scorer&& other) noexcept : pImpl(other.pImpl) {
     other.pImpl = nullptr;
@@ -42,8 +46,7 @@ void Scorer::configure(const ScoringConfig& config) {
     if (pImpl) pImpl->config = config;
 }
 
-float Scorer::computeDTWDistance(const GesturePath& gesture,
-                                  const GesturePath& idealPath) const {
+float Scorer::computeDTWDistance(const GesturePath& gesture, const GesturePath& idealPath) const {
     const int N = RESAMPLE_COUNT;
 
     if (static_cast<int>(gesture.points.size()) != N ||
@@ -70,8 +73,7 @@ float Scorer::computeDTWDistance(const GesturePath& gesture,
     dtw_prev[0] = Impl::pointDistanceSq(g[0], ideal[0]);
     for (int j = 1; j <= std::min(W, N - 1); ++j) {
         if (dtw_prev[j - 1] < FLT_MAX) {
-            dtw_prev[j] = dtw_prev[j - 1] +
-                Impl::pointDistanceSq(g[0], ideal[j]);
+            dtw_prev[j] = dtw_prev[j - 1] + Impl::pointDistanceSq(g[0], ideal[j]);
         }
     }
 
@@ -86,10 +88,8 @@ float Scorer::computeDTWDistance(const GesturePath& gesture,
             float cost = Impl::pointDistanceSq(g[i], ideal[j]);
 
             float best = dtw_prev[j];
-            if (j > 0 && dtw_curr[j - 1] < best)
-                best = dtw_curr[j - 1];
-            if (j > 0 && dtw_prev[j - 1] < best)
-                best = dtw_prev[j - 1];
+            if (j > 0 && dtw_curr[j - 1] < best) best = dtw_curr[j - 1];
+            if (j > 0 && dtw_prev[j - 1] < best) best = dtw_prev[j - 1];
 
             dtw_curr[j] = (best < FLT_MAX) ? (cost + best) : FLT_MAX;
         }
@@ -105,8 +105,8 @@ float Scorer::computeDTWDistance(const GesturePath& gesture,
     return std::sqrt(raw / static_cast<float>(N));
 }
 
-float Scorer::computeConfidence(float dtwDistance, float maxDTWDistance,
-                                 uint32_t frequency, uint32_t maxFrequency) const {
+float Scorer::computeConfidence(float dtwDistance, float maxDTWDistance, uint32_t frequency,
+                                uint32_t maxFrequency) const {
     float normalizedDTW = 1.0f;
     if (maxDTWDistance > 0.0f && dtwDistance < FLT_MAX) {
         normalizedDTW = std::min(1.0f, dtwDistance / maxDTWDistance);
@@ -114,8 +114,8 @@ float Scorer::computeConfidence(float dtwDistance, float maxDTWDistance,
 
     float normalizedFreq = 0.0f;
     if (maxFrequency > 0) {
-        normalizedFreq = std::min(1.0f, static_cast<float>(frequency) /
-                                        static_cast<float>(maxFrequency));
+        normalizedFreq =
+            std::min(1.0f, static_cast<float>(frequency) / static_cast<float>(maxFrequency));
     }
 
     float alpha = pImpl->config.frequencyWeight;
@@ -124,4 +124,4 @@ float Scorer::computeConfidence(float dtwDistance, float maxDTWDistance,
     return confidence;
 }
 
-} // namespace swipetype
+}  // namespace swipetype

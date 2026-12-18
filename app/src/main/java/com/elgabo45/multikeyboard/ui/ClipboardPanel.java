@@ -6,18 +6,15 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Prefs;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,14 +51,15 @@ public class ClipboardPanel extends LinearLayout {
         header.setGravity(Gravity.CENTER_VERTICAL);
 
         back = new IconButton(context, Key.TYPE_BACK);
-        back.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (listener != null) {
-                    listener.onAbc();
-                }
-            }
-        });
+        back.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (listener != null) {
+                            listener.onAbc();
+                        }
+                    }
+                });
         header.addView(back, new LayoutParams(dp(36), dp(36)));
 
         title = new TextView(context);
@@ -71,15 +69,17 @@ public class ClipboardPanel extends LinearLayout {
         header.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
         clear = new IconButton(context, Key.TYPE_TRASH);
-        clear.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Prefs.clearClipboardHistory(context);
-                clearSystemClipboard();
-                Toast.makeText(context, R.string.clipboard_cleared, Toast.LENGTH_SHORT).show();
-                refresh();
-            }
-        });
+        clear.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Prefs.clearClipboardHistory(context);
+                        clearSystemClipboard();
+                        Toast.makeText(context, R.string.clipboard_cleared, Toast.LENGTH_SHORT)
+                                .show();
+                        refresh();
+                    }
+                });
         header.addView(clear, new LayoutParams(dp(36), dp(36)));
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, dp(40)));
 
@@ -88,8 +88,9 @@ public class ClipboardPanel extends LinearLayout {
         scroll = scrollView;
         list = new LinearLayout(context);
         list.setOrientation(VERTICAL);
-        scroll.addView(list, new ScrollView.LayoutParams(
-                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        scroll.addView(
+                list,
+                new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
 
         empty = new TextView(context);
@@ -144,8 +145,9 @@ public class ClipboardPanel extends LinearLayout {
             if (i % 2 == 0) {
                 row = new LinearLayout(context);
                 row.setOrientation(HORIZONTAL);
-                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams rowParams =
+                        new LinearLayout.LayoutParams(
+                                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
                 rowParams.setMargins(0, dp(3), 0, dp(3));
                 list.addView(row, rowParams);
             }
@@ -159,29 +161,32 @@ public class ClipboardPanel extends LinearLayout {
             card.setMinHeight(dp(58));
             card.setClickable(true);
             card.setFocusable(true);
-            card.setOnClickListener(new OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (listener != null) {
-                        listener.onPaste(item);
-                    }
-                }
-            });
-            card.setOnLongClickListener(new OnLongClickListener() {
-                @Override
-                public boolean onLongClick(View v) {
-                    Prefs.removeClipboardItem(context, item);
-                    if (item.equals(readSystemClipboard())) {
-                        clearSystemClipboard();
-                    }
-                    Toast.makeText(context, R.string.clipboard_removed, Toast.LENGTH_SHORT).show();
-                    refresh();
-                    return true;
-                }
-            });
+            card.setOnClickListener(
+                    new OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            if (listener != null) {
+                                listener.onPaste(item);
+                            }
+                        }
+                    });
+            card.setOnLongClickListener(
+                    new OnLongClickListener() {
+                        @Override
+                        public boolean onLongClick(View v) {
+                            Prefs.removeClipboardItem(context, item);
+                            if (item.equals(readSystemClipboard())) {
+                                clearSystemClipboard();
+                            }
+                            Toast.makeText(context, R.string.clipboard_removed, Toast.LENGTH_SHORT)
+                                    .show();
+                            refresh();
+                            return true;
+                        }
+                    });
             styleCard(card);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
-                    LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams params =
+                    new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
             params.setMargins(dp(3), 0, dp(3), 0);
             if (row != null) {
                 row.addView(card, params);
@@ -189,8 +194,8 @@ public class ClipboardPanel extends LinearLayout {
         }
         if (items.size() % 2 == 1 && row != null) {
             View spacer = new View(context);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
-                    LayoutParams.MATCH_PARENT, 1f);
+            LinearLayout.LayoutParams params =
+                    new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
             params.setMargins(dp(3), 0, dp(3), 0);
             row.addView(spacer, params);
         }
@@ -220,8 +225,8 @@ public class ClipboardPanel extends LinearLayout {
 
     private String readSystemClipboard() {
         try {
-            ClipboardManager manager = (ClipboardManager) context
-                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipboardManager manager =
+                    (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (manager != null && manager.hasPrimaryClip()) {
                 ClipData clip = manager.getPrimaryClip();
                 if (clip != null && clip.getItemCount() > 0) {
@@ -238,8 +243,8 @@ public class ClipboardPanel extends LinearLayout {
 
     private void clearSystemClipboard() {
         try {
-            ClipboardManager manager = (ClipboardManager) context
-                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipboardManager manager =
+                    (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (manager != null) {
                 manager.setPrimaryClip(ClipData.newPlainText("", ""));
             }
@@ -273,8 +278,15 @@ public class ClipboardPanel extends LinearLayout {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            IconDrawer.draw(canvas, iconType, getWidth() / 2f, getHeight() / 2f,
-                    19 * density, paint, color, false);
+            IconDrawer.draw(
+                    canvas,
+                    iconType,
+                    getWidth() / 2f,
+                    getHeight() / 2f,
+                    19 * density,
+                    paint,
+                    color,
+                    false);
         }
     }
 }

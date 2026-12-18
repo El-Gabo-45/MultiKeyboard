@@ -1,17 +1,13 @@
 package com.elgabo45.multikeyboard.input;
 
-import org.junit.Test;
-
-import com.elgabo45.multikeyboard.TestTokens;
-
-import java.util.ArrayList;
-import java.util.List;
-
 import static org.junit.Assert.*;
 
-/**
- * Guard tests: catch obvious performance regressions (not device microbenchmarks).
- */
+import com.elgabo45.multikeyboard.TestTokens;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Test;
+
+/** Guard tests: catch obvious performance regressions (not device microbenchmarks). */
 public class PerformanceGuardTest {
 
     @Test

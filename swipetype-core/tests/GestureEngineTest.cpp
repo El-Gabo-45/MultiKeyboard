@@ -1,18 +1,20 @@
 #include <gtest/gtest.h>
-#include <swipetype/GestureEngine.h>
-#include <swipetype/KeyboardLayout.h>
-#include <swipetype/GesturePoint.h>
-#include <swipetype/GestureCandidate.h>
 #include <swipetype/DictionaryLoader.h>
+#include <swipetype/GestureCandidate.h>
+#include <swipetype/GestureEngine.h>
+#include <swipetype/GesturePoint.h>
+#include <swipetype/KeyboardLayout.h>
 #include <swipetype/SwipeTypeTypes.h>
-#include "TestHelpers.h"
-#include <vector>
-#include <string>
-#include <chrono>
-#include <memory>
-#include <fstream>
-#include <cstdio>
 #include <unistd.h>
+
+#include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "TestHelpers.h"
 
 using namespace swipetype;
 using namespace swipetype::test;
@@ -23,43 +25,43 @@ using namespace swipetype::test;
 // ---------------------------------------------------------------------------
 
 static std::string wordAlpha(const KeyboardLayout& layout) {
-    return wordFromKeys(layout, {12, 4, 8, 10, 15}); // d t o a h
+    return wordFromKeys(layout, {12, 4, 8, 10, 15});  // d t o a h
 }
 
 static std::string wordBeta(const KeyboardLayout& layout) {
-    return wordFromKeys(layout, {12, 14, 6, 4, 15}); // d g u t h
+    return wordFromKeys(layout, {12, 14, 6, 4, 15});  // d g u t h
 }
 
 static std::string wordGamma(const KeyboardLayout& layout) {
-    return wordFromKeys(layout, {25, 6, 25, 8}); // m u m o (repeated key)
+    return wordFromKeys(layout, {25, 6, 25, 8});  // m u m o (repeated key)
 }
 
 static std::string wordDelta(const KeyboardLayout& layout) {
-    return wordFromKeys(layout, {12, 10}); // d a
+    return wordFromKeys(layout, {12, 10});  // d a
 }
 
 static std::string wordEpsilon(const KeyboardLayout& layout) {
-    return wordFromKeys(layout, {19, 2, 19, 8}); // z e z o
+    return wordFromKeys(layout, {19, 2, 19, 8});  // z e z o
 }
 
 static std::vector<std::pair<std::string, uint32_t>> testLexicon(const KeyboardLayout& layout) {
     return {
-        {wordAlpha(layout),   50'000},
-        {wordBeta(layout),   900'000},
-        {wordGamma(layout),   20'000},
-        {wordDelta(layout),  150'000},
-        {wordEpsilon(layout), 30'000},
+        {wordAlpha(layout), 50'000},  {wordBeta(layout), 900'000},   {wordGamma(layout), 20'000},
+        {wordDelta(layout), 150'000}, {wordEpsilon(layout), 30'000},
     };
 }
 
 static std::vector<uint8_t> buildTestDict(
-        const std::vector<std::pair<std::string, uint32_t>>& words) {
+    const std::vector<std::pair<std::string, uint32_t>>& words) {
     auto writeU16 = [](std::vector<uint8_t>& b, size_t off, uint16_t v) {
-        b[off] = v & 0xFF; b[off + 1] = (v >> 8) & 0xFF;
+        b[off] = v & 0xFF;
+        b[off + 1] = (v >> 8) & 0xFF;
     };
     auto writeU32 = [](std::vector<uint8_t>& b, size_t off, uint32_t v) {
-        b[off] = v & 0xFF; b[off + 1] = (v >> 8) & 0xFF;
-        b[off + 2] = (v >> 16) & 0xFF; b[off + 3] = (v >> 24) & 0xFF;
+        b[off] = v & 0xFF;
+        b[off + 1] = (v >> 8) & 0xFF;
+        b[off + 2] = (v >> 16) & 0xFF;
+        b[off + 3] = (v >> 24) & 0xFF;
     };
 
     std::vector<uint8_t> entries;
@@ -70,7 +72,7 @@ static std::vector<uint8_t> buildTestDict(
         entries.push_back((freq >> 8) & 0xFF);
         entries.push_back((freq >> 16) & 0xFF);
         entries.push_back((freq >> 24) & 0xFF);
-        entries.push_back(0x00); // flags
+        entries.push_back(0x00);  // flags
     }
 
     std::vector<uint8_t> buf(DICT_HEADER_SIZE, 0);
@@ -78,8 +80,10 @@ static std::vector<uint8_t> buildTestDict(
     writeU16(buf, 4, DICT_VERSION);
     writeU16(buf, 6, 0);
     writeU32(buf, 8, static_cast<uint32_t>(words.size()));
-    buf[12] = 2; buf[13] = 0; // langLen = 2
-    buf[14] = 'e'; buf[15] = 'n';
+    buf[12] = 2;
+    buf[13] = 0;  // langLen = 2
+    buf[14] = 'e';
+    buf[15] = 'n';
 
     buf.insert(buf.end(), entries.begin(), entries.end());
     return buf;
@@ -195,8 +199,10 @@ TEST_F(GestureEngineTest, UpdateLayoutChangesResults) {
 
     KeyboardLayout modified = makeQwertyLayout();
     for (auto& key : modified.keys) {
-        if (key.codePoint == 'h') key.centerX = 224.0f;
-        else if (key.codePoint == 'j') key.centerX = 192.0f;
+        if (key.codePoint == 'h')
+            key.centerX = 224.0f;
+        else if (key.codePoint == 'j')
+            key.centerX = 192.0f;
     }
     engine->updateLayout(modified);
 
@@ -247,8 +253,7 @@ TEST_F(GestureEngineTest, RepeatedKeyWordNotFilteredByLengthEstimate) {
     ASSERT_FALSE(candidates.empty());
     EXPECT_TRUE(candidates[0].word == token ||
                 (candidates.size() > 1 && candidates[1].word == token))
-        << "Synthetic token should be top-2 for a clean gesture, top was: "
-        << candidates[0].word;
+        << "Synthetic token should be top-2 for a clean gesture, top was: " << candidates[0].word;
 }
 
 TEST_F(GestureEngineTest, SingleCandidateGetsReasonableConfidence) {

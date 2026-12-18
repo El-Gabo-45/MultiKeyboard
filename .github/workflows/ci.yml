@@ -38,6 +38,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Check Java formatting
+        run: ./gradlew spotlessCheck --console=plain
+
       - name: Run app unit tests
         run: ./gradlew :app:testDebugUnitTest --console=plain
 
@@ -75,6 +78,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install clang-format
+        run: pip install clang-format==21.1.8
+
+      - name: Check C++ formatting
+        run: tools/check-cpp-format.sh
 
       - name: Configure C++ core tests
         run: cmake -S swipetype-core -B build/swipetype-core -DCMAKE_BUILD_TYPE=Release -DSWIPETYPE_BUILD_TESTS=ON

@@ -21,8 +21,7 @@ struct GesturePoint {
     int64_t timestamp;  ///< Milliseconds since gesture start (monotonic, 0-based)
 
     GesturePoint() : x(0.0f), y(0.0f), timestamp(0) {}
-    GesturePoint(float x, float y, int64_t timestamp)
-        : x(x), y(y), timestamp(timestamp) {}
+    GesturePoint(float x, float y, int64_t timestamp) : x(x), y(y), timestamp(timestamp) {}
 };
 
 /**
@@ -37,8 +36,7 @@ struct NormalizedPoint {
     float t;  ///< Normalized time in [0.0, 1.0]
 
     NormalizedPoint() : x(0.0f), y(0.0f), t(0.0f) {}
-    NormalizedPoint(float x, float y, float t)
-        : x(x), y(y), t(t) {}
+    NormalizedPoint(float x, float y, float t) : x(x), y(y), t(t) {}
 };
 
-} // namespace swipetype
+}  // namespace swipetype

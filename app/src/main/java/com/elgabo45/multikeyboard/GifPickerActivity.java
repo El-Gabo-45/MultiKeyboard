@@ -19,11 +19,12 @@ public class GifPickerActivity extends Activity {
             Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("image/*");
-            String[] mimes = new String[]{"image/gif", "image/png", "image/webp", "image/jpeg"};
+            String[] mimes = new String[] {"image/gif", "image/png", "image/webp", "image/jpeg"};
             intent.putExtra(Intent.EXTRA_MIME_TYPES, mimes);
             if (Build.VERSION.SDK_INT >= 19) {
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                intent.addFlags(
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             }
             startActivityForResult(intent, REQ_PICK);
         } catch (Exception e) {
@@ -48,14 +49,17 @@ public class GifPickerActivity extends Activity {
                 Uri uri = data.getData();
                 if (uri != null) {
                     try {
-                        final int takeFlags = data.getFlags()
-                                & (Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        final int takeFlags =
+                                data.getFlags()
+                                        & (Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                         if (Build.VERSION.SDK_INT >= 19 && takeFlags != 0) {
-                            getContentResolver().takePersistableUriPermission(uri,
-                                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            getContentResolver()
+                                    .takePersistableUriPermission(
+                                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         }
-                    } catch (Exception ignored) { }
+                    } catch (Exception ignored) {
+                    }
                     MultiKeyboardService svc = MultiKeyboardService.getInstance();
                     boolean ok = false;
                     if (svc != null) {
