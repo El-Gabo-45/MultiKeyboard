@@ -21,6 +21,7 @@ import com.elgabo45.multikeyboard.util.ClipboardEntry;
 import com.elgabo45.multikeyboard.util.ClipboardImageStore;
 import com.elgabo45.multikeyboard.util.ClipboardReader;
 import com.elgabo45.multikeyboard.util.Prefs;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -138,7 +139,17 @@ public class ClipboardPanel extends LinearLayout {
         }
         if (Prefs.isClipboardHistoryEnabled(context)) {
             for (ClipboardEntry saved : Prefs.getClipboardEntries(context)) {
-                if (saved != null && !items.contains(saved)) {
+                if (saved == null) {
+                    continue;
+                }
+                if (saved.isImage()
+                        && (saved.path == null
+                                || !ClipboardImageStore.isCompleteImageFile(
+                                        new File(saved.path), saved.mime))) {
+                    Prefs.removeClipboardEntry(context, saved);
+                    continue;
+                }
+                if (!items.contains(saved)) {
                     items.add(saved);
                 }
             }

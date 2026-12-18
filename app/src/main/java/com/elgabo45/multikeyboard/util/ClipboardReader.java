@@ -363,6 +363,14 @@ public final class ClipboardReader {
         if (source == null || source.length() == 0) {
             return null;
         }
+        String own = ClipboardImageStore.resolveOwnContentUri(context, source);
+        if (own != null) {
+            String mime =
+                    ClipboardEntry.isImageMime(descriptionImageMime)
+                            ? descriptionImageMime
+                            : ClipboardEntry.mimeForFileName(own);
+            return ClipboardEntry.image(own, ClipboardEntry.normalizeImageMime(mime), source);
+        }
         String cached = ClipboardImageStore.findCached(context, source);
         if (cached != null) {
             String mime =

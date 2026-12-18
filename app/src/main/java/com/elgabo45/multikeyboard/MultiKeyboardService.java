@@ -4,10 +4,12 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.database.ContentObserver;
 import android.inputmethodservice.InputMethodService;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
+import android.provider.MediaStore;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.View;
@@ -39,6 +41,7 @@ import com.elgabo45.multikeyboard.util.ClipboardEntry;
 import com.elgabo45.multikeyboard.util.ClipboardImageStore;
 import com.elgabo45.multikeyboard.util.ClipboardReader;
 import com.elgabo45.multikeyboard.util.Prefs;
+import com.elgabo45.multikeyboard.util.ScreenshotImporter;
 import com.elgabo45.multikeyboard.util.Util;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -98,6 +101,9 @@ public class MultiKeyboardService extends InputMethodService
     private final ExecutorService clipboardExecutor = Executors.newSingleThreadExecutor();
     private ClipboardManager clipboardManager;
     private ClipboardManager.OnPrimaryClipChangedListener clipboardListener;
+    private ContentObserver screenshotObserver;
+    private Runnable pendingScreenshotImport;
+    private boolean reopenClipboardAfterPermission;
     private boolean clipboardServiceDestroyed;
     private long swipeRequestGeneration;
     private boolean swipeServiceDestroyed;
@@ -222,6 +228,8 @@ public class MultiKeyboardService extends InputMethodService
         super.onCreate();
         instance = this;
         startClipboardMonitor();
+        startScreenshotMonitor();
+        importScreenshotsAsync();
         try {
             java.security.Security.insertProviderAt(org.conscrypt.Conscrypt.newProvider(), 1);
         } catch (Throwable ignored) {
@@ -473,6 +481,10 @@ public class MultiKeyboardService extends InputMethodService
         }
         updateHeight();
         showKeyboardPanel();
+        if (reopenClipboardAfterPermission) {
+            reopenClipboardAfterPermission = false;
+            showClipboardPanel();
+        }
         shift = shouldAutoShift();
         capsLock = false;
         applyKeyboardState(false);
@@ -2495,6 +2507,129 @@ public class MultiKeyboardService extends InputMethodService
         }
     }
 
+    private void startScreenshotMonitor() {
+        if (screenshotObserver != null) {
+            return;
+        }
+        try {
+            screenshotObserver =
+                    new ContentObserver(mainHandler) {
+                        @Override
+                        public void onChange(boolean selfChange) {
+                            scheduleScreenshotImport(1000L);
+                        }
+                    };
+            getContentResolver()
+                    .registerContentObserver(
+                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, screenshotObserver);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void scheduleScreenshotImport(long delayMs) {
+        if (clipboardServiceDestroyed) {
+            return;
+        }
+        if (pendingScreenshotImport != null) {
+            mainHandler.removeCallbacks(pendingScreenshotImport);
+        }
+        pendingScreenshotImport =
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        pendingScreenshotImport = null;
+                        importScreenshotsAsync();
+                        if (!clipboardServiceDestroyed) {
+                            mainHandler.postDelayed(
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            importScreenshotsAsync();
+                                        }
+                                    },
+                                    2500L);
+                        }
+                    }
+                };
+        mainHandler.postDelayed(pendingScreenshotImport, delayMs);
+    }
+
+    public static void onScreenshotPermissionResult() {
+        final MultiKeyboardService service = instance;
+        if (service != null) {
+            service.importScreenshotsAsync();
+            service.mainHandler.postDelayed(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            if (service.clipboardServiceDestroyed
+                                    || !service.reopenClipboardAfterPermission) {
+                                return;
+                            }
+                            service.reopenClipboardAfterPermission = false;
+                            if (service.viewsReady) {
+                                service.showClipboardPanel();
+                            }
+                        }
+                    },
+                    800L);
+        }
+    }
+
+    private void requestScreenshotPermissionIfNeeded() {
+        if (ScreenshotImporter.hasPermission(this)) {
+            importScreenshotsAsync();
+            return;
+        }
+        if (Build.VERSION.SDK_INT < 23 || Prefs.wasScreenshotPermissionAsked(this)) {
+            return;
+        }
+        Prefs.setScreenshotPermissionAsked(this, true);
+        reopenClipboardAfterPermission = true;
+        try {
+            Intent intent = new Intent(this, ScreenshotPermissionActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Throwable ignored) {
+            reopenClipboardAfterPermission = false;
+        }
+    }
+
+    private void importScreenshotsAsync() {
+        if (clipboardServiceDestroyed) {
+            return;
+        }
+        try {
+            clipboardExecutor.execute(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            if (clipboardServiceDestroyed) {
+                                return;
+                            }
+                            int imported =
+                                    ScreenshotImporter.importRecent(MultiKeyboardService.this);
+                            if (imported <= 0 || clipboardServiceDestroyed) {
+                                return;
+                            }
+                            mainHandler.post(
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (!clipboardServiceDestroyed
+                                                    && clipboardPanel != null
+                                                    && clipboardPanel.getVisibility()
+                                                            == View.VISIBLE) {
+                                                clipboardPanel.refresh();
+                                            }
+                                        }
+                                    });
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void captureClipboardImageAsync() {
         if (clipboardServiceDestroyed) {
             return;
@@ -3254,6 +3389,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         hideAuxPanels();
+        requestScreenshotPermissionIfNeeded();
         captureClipboardImageAsync();
         clipboardPanel.refresh();
         clipboardPanel.setVisibility(View.VISIBLE);
@@ -3433,6 +3569,18 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public void onDestroy() {
         clipboardServiceDestroyed = true;
+        reopenClipboardAfterPermission = false;
+        if (pendingScreenshotImport != null) {
+            mainHandler.removeCallbacks(pendingScreenshotImport);
+            pendingScreenshotImport = null;
+        }
+        if (screenshotObserver != null) {
+            try {
+                getContentResolver().unregisterContentObserver(screenshotObserver);
+            } catch (Throwable ignored) {
+            }
+            screenshotObserver = null;
+        }
         if (clipboardManager != null && clipboardListener != null) {
             try {
                 clipboardManager.removePrimaryClipChangedListener(clipboardListener);

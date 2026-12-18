@@ -47,6 +47,7 @@ public final class Prefs {
     public static final String KEY_CLIPBOARD_HISTORY = "clipboard_history";
     public static final String KEY_CLIPBOARD_ITEMS = "clipboard_items";
     public static final String KEY_CLIPBOARD_ENTRIES = "clipboard_entries";
+    public static final String KEY_SCREENSHOT_PERMISSION_ASKED = "screenshot_permission_asked";
     public static final String KEY_TOOLBAR_ORDER = "toolbar_order";
     public static final String KEY_TOOLBAR_ENABLED = "toolbar_enabled";
     public static final String KEY_EMOJI_SIZE = "emoji_size";
@@ -801,6 +802,14 @@ public final class Prefs {
             }
         }
         return result;
+    }
+
+    public static boolean wasScreenshotPermissionAsked(Context context) {
+        return sp(context).getBoolean(KEY_SCREENSHOT_PERMISSION_ASKED, false);
+    }
+
+    public static void setScreenshotPermissionAsked(Context context, boolean value) {
+        sp(context).edit().putBoolean(KEY_SCREENSHOT_PERMISSION_ASKED, value).apply();
     }
 
     public static List<ClipboardEntry> getClipboardEntries(Context context) {
