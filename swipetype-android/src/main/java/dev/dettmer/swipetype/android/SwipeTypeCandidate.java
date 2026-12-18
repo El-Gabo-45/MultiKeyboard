@@ -3,7 +3,8 @@ package dev.dettmer.swipetype.android;
 /**
  * A word candidate produced by gesture recognition.
  *
- * <p>Candidates are ranked by confidence (highest first). This is an immutable value type.
+ * <p>Candidates are ranked by confidence (highest first). This is an
+ * immutable value type.</p>
  */
 public final class SwipeTypeCandidate {
 
@@ -28,8 +29,8 @@ public final class SwipeTypeCandidate {
     /**
      * Create a new candidate.
      *
-     * @param word The recognized word
-     * @param confidence Confidence score in [0.0, 1.0]
+     * @param word        The recognized word
+     * @param confidence  Confidence score in [0.0, 1.0]
      * @param sourceFlags Source flags bitmask
      */
     public SwipeTypeCandidate(String word, float confidence, int sourceFlags) {
@@ -38,9 +39,7 @@ public final class SwipeTypeCandidate {
         this.sourceFlags = sourceFlags;
     }
 
-    /**
-     * @return true if this candidate came from the main dictionary.
-     */
+    /** @return true if this candidate came from the main dictionary. */
     public boolean isFromMainDict() {
         return (sourceFlags & SOURCE_MAIN_DICT) != 0;
     }

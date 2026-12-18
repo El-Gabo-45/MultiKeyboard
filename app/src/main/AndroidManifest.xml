@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
  Copyright 2026 MultiKeyboard contributors.
- MultiKeyboard is licensed under the GNU General Public License v3.0 (see LICENSE).
  Derived from and inspired by OpenWnn (Copyright 2008-2012 OMRON SOFTWARE Co., Ltd.),
  licensed under the Apache License, Version 2.0.
 -->
@@ -52,12 +51,6 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-
-        <provider
-            android:name=".ClipboardImageProvider"
-            android:authorities="${applicationId}.clipboardimages"
-            android:exported="false"
-            android:grantUriPermissions="true" />
     </application>
 
 </manifest>

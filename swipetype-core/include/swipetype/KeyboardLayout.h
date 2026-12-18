@@ -1,8 +1,8 @@
 #pragma once
 
-#include <cstdint>
 #include <string>
 #include <vector>
+#include <cstdint>
 
 /**
  * @file KeyboardLayout.h
@@ -41,14 +41,11 @@ struct KeyDescriptor {
     float height = 0.0f;
 
     KeyDescriptor() = default;
-    KeyDescriptor(const std::string& label, int32_t codePoint, float centerX, float centerY,
-                  float width, float height)
-        : label(label),
-          codePoint(codePoint),
-          centerX(centerX),
-          centerY(centerY),
-          width(width),
-          height(height) {}
+    KeyDescriptor(const std::string& label, int32_t codePoint,
+                  float centerX, float centerY, float width, float height)
+        : label(label), codePoint(codePoint),
+          centerX(centerX), centerY(centerY),
+          width(width), height(height) {}
 
     /** @return true if this key represents a character (participates in gestures). */
     bool isCharacterKey() const { return codePoint >= 0; }
@@ -96,4 +93,4 @@ struct KeyboardLayout {
     bool isValid() const;
 };
 
-}  // namespace swipetype
+} // namespace swipetype

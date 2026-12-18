@@ -8,15 +8,19 @@ import android.graphics.RectF;
 import android.os.Handler;
 import android.os.Vibrator;
 import android.text.TextPaint;
+import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.SoundEffectConstants;
 import android.view.View;
+
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.input.KeyboardLayout;
 import com.elgabo45.multikeyboard.input.Language;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -60,7 +64,8 @@ public class KeyboardView extends View {
 
         void onUndo();
 
-        default void onSwipe(java.util.List<float[]> path) {}
+        default void onSwipe(java.util.List<float[]> path) {
+        }
     }
 
     private static class KeyRect {
@@ -77,8 +82,7 @@ public class KeyboardView extends View {
     private android.graphics.Typeface bopomofoTypeface;
     private android.graphics.Typeface symbolTypeface;
     private boolean symbolTypefaceTried;
-    private final android.graphics.Typeface defaultTypeface =
-            android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL);
+    private final android.graphics.Typeface defaultTypeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL);
     private final float density;
     private final Handler handler = new Handler();
     private final List<KeyRect> keyRects = new ArrayList<KeyRect>();
@@ -150,27 +154,23 @@ public class KeyboardView extends View {
     private boolean repeating;
     private int activePointerId = -1;
 
-    private final Runnable longPressRunnable =
-            new Runnable() {
-                @Override
-                public void run() {
-                    handleLongPress();
+    private final Runnable longPressRunnable = new Runnable() {
+        @Override
+        public void run() {
+            handleLongPress();
+        }
+    };
+    private final Runnable repeatRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (repeating && pressedKey != null && pressedKey.key.type == Key.TYPE_BACKSPACE) {
+                if (listener != null) {
+                    listener.onBackspace();
                 }
-            };
-    private final Runnable repeatRunnable =
-            new Runnable() {
-                @Override
-                public void run() {
-                    if (repeating
-                            && pressedKey != null
-                            && pressedKey.key.type == Key.TYPE_BACKSPACE) {
-                        if (listener != null) {
-                            listener.onBackspace();
-                        }
-                        handler.postDelayed(this, 55);
-                    }
-                }
-            };
+                handler.postDelayed(this, 55);
+            }
+        }
+    };
 
     public KeyboardView(Context context) {
         super(context);
@@ -221,128 +221,64 @@ public class KeyboardView extends View {
         Context ctx = getContext();
         boolean changed = false;
         int nextKeyRadius = Prefs.getKeyRadius(ctx);
-        if (nextKeyRadius != keyRadius) {
-            keyRadius = nextKeyRadius;
-            changed = true;
-        }
+        if (nextKeyRadius != keyRadius) { keyRadius = nextKeyRadius; changed = true; }
         int nextTextSize = Prefs.getKeyTextSize(ctx);
-        if (nextTextSize != keyTextSize) {
-            keyTextSize = nextTextSize;
-            changed = true;
-        }
+        if (nextTextSize != keyTextSize) { keyTextSize = nextTextSize; changed = true; }
         int nextLongPressMs = Prefs.getLongPressMs(ctx);
-        if (nextLongPressMs != longPressMs) {
-            longPressMs = nextLongPressMs;
-            changed = true;
-        }
+        if (nextLongPressMs != longPressMs) { longPressMs = nextLongPressMs; changed = true; }
         boolean nextShadow = Prefs.getKeyShadow(ctx);
-        if (nextShadow != keyShadow) {
-            keyShadow = nextShadow;
-            changed = true;
-        }
+        if (nextShadow != keyShadow) { keyShadow = nextShadow; changed = true; }
         boolean nextSpaceCursor = Prefs.isSpaceCursorEnabled(ctx);
-        if (nextSpaceCursor != spaceCursor) {
-            spaceCursor = nextSpaceCursor;
-            changed = true;
-        }
+        if (nextSpaceCursor != spaceCursor) { spaceCursor = nextSpaceCursor; changed = true; }
         boolean nextKanaHints = Prefs.getJapaneseKanaHints(ctx);
-        if (nextKanaHints != kanaHints) {
-            kanaHints = nextKanaHints;
-            changed = true;
-        }
+        if (nextKanaHints != kanaHints) { kanaHints = nextKanaHints; changed = true; }
         boolean nextBorders = Prefs.getKeyBorders(ctx);
-        if (nextBorders != keyBorders) {
-            keyBorders = nextBorders;
-            changed = true;
-        }
+        if (nextBorders != keyBorders) { keyBorders = nextBorders; changed = true; }
         boolean nextPopup = Prefs.getPopup(ctx);
-        if (nextPopup != popupEnabled) {
-            popupEnabled = nextPopup;
-            changed = true;
-        }
+        if (nextPopup != popupEnabled) { popupEnabled = nextPopup; changed = true; }
         boolean nextSound = Prefs.getSound(ctx);
-        if (nextSound != soundEnabled) {
-            soundEnabled = nextSound;
-            changed = true;
-        }
+        if (nextSound != soundEnabled) { soundEnabled = nextSound; changed = true; }
         boolean nextVibrate = Prefs.getVibrate(ctx);
-        if (nextVibrate != vibrateEnabled) {
-            vibrateEnabled = nextVibrate;
-            changed = true;
-        }
+        if (nextVibrate != vibrateEnabled) { vibrateEnabled = nextVibrate; changed = true; }
         int nextVibrateMs = Prefs.getVibrateMs(ctx);
-        if (nextVibrateMs != vibrateMs) {
-            vibrateMs = nextVibrateMs;
-            changed = true;
-        }
+        if (nextVibrateMs != vibrateMs) { vibrateMs = nextVibrateMs; changed = true; }
         int nextFlick = Prefs.getJapaneseFlickSensitivity(ctx);
-        if (nextFlick != flickSensitivityDp) {
-            flickSensitivityDp = nextFlick;
-            changed = true;
-        }
+        if (nextFlick != flickSensitivityDp) { flickSensitivityDp = nextFlick; changed = true; }
         String nextSpaceLabel = Prefs.getSpaceLabelMode(ctx);
         if (!prefSpaceLabelMode.equals(nextSpaceLabel)) {
-            prefSpaceLabelMode =
-                    nextSpaceLabel == null ? Prefs.SPACE_LABEL_LANGUAGE : nextSpaceLabel;
+            prefSpaceLabelMode = nextSpaceLabel == null ? Prefs.SPACE_LABEL_LANGUAGE : nextSpaceLabel;
             changed = true;
         }
         boolean nextEmojiKey = Prefs.isEmojiKeyEnabled(ctx);
-        if (nextEmojiKey != prefEmojiKey) {
-            prefEmojiKey = nextEmojiKey;
-            changed = true;
-        }
+        if (nextEmojiKey != prefEmojiKey) { prefEmojiKey = nextEmojiKey; changed = true; }
         boolean nextLanguageKey = Prefs.isLanguageSwitchKeyEnabled(ctx);
-        if (nextLanguageKey != prefLanguageKey) {
-            prefLanguageKey = nextLanguageKey;
-            changed = true;
-        }
+        if (nextLanguageKey != prefLanguageKey) { prefLanguageKey = nextLanguageKey; changed = true; }
         boolean nextCommaKey = Prefs.isCommaKeyEnabled(ctx);
-        if (nextCommaKey != prefCommaKey) {
-            prefCommaKey = nextCommaKey;
-            changed = true;
-        }
+        if (nextCommaKey != prefCommaKey) { prefCommaKey = nextCommaKey; changed = true; }
         boolean nextPeriodKey = Prefs.isPeriodKeyEnabled(ctx);
-        if (nextPeriodKey != prefPeriodKey) {
-            prefPeriodKey = nextPeriodKey;
-            changed = true;
-        }
+        if (nextPeriodKey != prefPeriodKey) { prefPeriodKey = nextPeriodKey; changed = true; }
         boolean nextLongPress = Prefs.isLongPressSymbolsEnabled(ctx);
-        if (nextLongPress != prefLongPressSymbols) {
-            prefLongPressSymbols = nextLongPress;
-            changed = true;
-        }
+        if (nextLongPress != prefLongPressSymbols) { prefLongPressSymbols = nextLongPress; changed = true; }
         boolean nextEmojiOnSymbols = Prefs.isEmojiOnSymbolsEnabled(ctx);
-        if (nextEmojiOnSymbols != prefEmojiOnSymbols) {
-            prefEmojiOnSymbols = nextEmojiOnSymbols;
-            changed = true;
-        }
+        if (nextEmojiOnSymbols != prefEmojiOnSymbols) { prefEmojiOnSymbols = nextEmojiOnSymbols; changed = true; }
         return changed;
     }
 
-    public void setKeyboard(
-            Language language,
-            int mode,
-            boolean shift,
-            boolean capsLock,
-            boolean numberRow,
-            boolean japaneseQwerty,
-            boolean japaneseNumber,
-            boolean japaneseAlphabet,
-            boolean japaneseAlphabetKeypad) {
+    public void setKeyboard(Language language, int mode, boolean shift, boolean capsLock,
+                            boolean numberRow, boolean japaneseQwerty, boolean japaneseNumber,
+                            boolean japaneseAlphabet, boolean japaneseAlphabetKeypad) {
         long t0 = android.os.SystemClock.uptimeMillis();
         boolean prefsChanged = loadPrefs();
-        boolean changed =
-                rows.isEmpty()
-                        || prefsChanged
-                        || this.language != language
-                        || this.mode != mode
-                        || this.shift != shift
-                        || this.capsLock != capsLock
-                        || this.numberRow != numberRow
-                        || this.japaneseQwerty != japaneseQwerty
-                        || this.japaneseNumber != japaneseNumber
-                        || this.japaneseAlphabet != japaneseAlphabet
-                        || this.japaneseAlphabetKeypad != japaneseAlphabetKeypad;
+        boolean changed = rows.isEmpty() || prefsChanged
+                || this.language != language
+                || this.mode != mode
+                || this.shift != shift
+                || this.capsLock != capsLock
+                || this.numberRow != numberRow
+                || this.japaneseQwerty != japaneseQwerty
+                || this.japaneseNumber != japaneseNumber
+                || this.japaneseAlphabet != japaneseAlphabet
+                || this.japaneseAlphabetKeypad != japaneseAlphabetKeypad;
         this.language = language;
         this.mode = mode;
         this.shift = shift;
@@ -354,8 +290,7 @@ public class KeyboardView extends View {
         this.japaneseAlphabetKeypad = japaneseAlphabetKeypad;
         if (!changed) {
             long ms = android.os.SystemClock.uptimeMillis() - t0;
-            if (ms >= 2)
-                android.util.Log.d("MKPerf", "KeyboardView.setKeyboard nochange " + ms + "ms");
+            if (ms >= 2) android.util.Log.d("MKPerf", "KeyboardView.setKeyboard nochange " + ms + "ms");
             return;
         }
         long tPrefs = android.os.SystemClock.uptimeMillis();
@@ -384,18 +319,7 @@ public class KeyboardView extends View {
         long tBuild = android.os.SystemClock.uptimeMillis();
         computeKeyRects(getWidth(), getHeight());
         long tEnd = android.os.SystemClock.uptimeMillis();
-        android.util.Log.d(
-                "MKPerf",
-                "KeyboardView.setKeyboard changed total="
-                        + (tEnd - t0)
-                        + " prefs="
-                        + (tPrefs - t0)
-                        + " build="
-                        + (tBuild - tPrefs)
-                        + " rects="
-                        + (tEnd - tBuild)
-                        + " rows="
-                        + rows.size());
+        android.util.Log.d("MKPerf", "KeyboardView.setKeyboard changed total=" + (tEnd - t0) + " prefs=" + (tPrefs - t0) + " build=" + (tBuild - tPrefs) + " rects=" + (tEnd - tBuild) + " rows=" + rows.size());
         invalidate();
     }
 
@@ -416,17 +340,15 @@ public class KeyboardView extends View {
     }
 
     private boolean japanese12Key() {
-        return language != null
-                && language.layout == Language.LAYOUT_JAPANESE
-                && !japaneseQwerty
-                && !japaneseNumber
-                && !japaneseAlphabet
+        return language != null && language.layout == Language.LAYOUT_JAPANESE
+                && !japaneseQwerty && !japaneseNumber && !japaneseAlphabet
                 && !japaneseAlphabetKeypad
                 && mode == KeyboardLayout.MODE_LETTERS;
     }
 
     private boolean dynamicDakutenKey(Key key) {
-        return key != null && key.type == Key.TYPE_LANG && japanese12Key() && japaneseComposing;
+        return key != null && key.type == Key.TYPE_LANG
+                && japanese12Key() && japaneseComposing;
     }
 
     private float dp(float value) {
@@ -450,7 +372,8 @@ public class KeyboardView extends View {
         float bottomPad = dp(3);
         float rowGap = dp(2);
         float keyGap = dp(4);
-        float availableHeight = height - topPad - bottomPad - rowGap * Math.max(0, rows.size() - 1);
+        float availableHeight = height - topPad - bottomPad
+                - rowGap * Math.max(0, rows.size() - 1);
         float rowHeight = availableHeight / rows.size();
         float availableWidth = width - sidePad * 2;
         float y = topPad;
@@ -468,11 +391,8 @@ public class KeyboardView extends View {
             for (Key key : row.keys) {
                 float keyWidth = key.weight * segment;
                 KeyRect keyRect = new KeyRect(key);
-                keyRect.rect.set(
-                        x + keyGap / 2f,
-                        y + keyGap / 2f,
-                        x + keyWidth - keyGap / 2f,
-                        y + rowHeight - keyGap / 2f);
+                keyRect.rect.set(x + keyGap / 2f, y + keyGap / 2f,
+                        x + keyWidth - keyGap / 2f, y + rowHeight - keyGap / 2f);
                 keyRects.add(keyRect);
                 x += keyWidth;
             }
@@ -491,10 +411,8 @@ public class KeyboardView extends View {
         if (width <= 0 || height <= 0) {
             return;
         }
-        if (baseCacheDirty
-                || baseBitmap == null
-                || baseBitmap.getWidth() != width
-                || baseBitmap.getHeight() != height) {
+        if (baseCacheDirty || baseBitmap == null
+                || baseBitmap.getWidth() != width || baseBitmap.getHeight() != height) {
             rebuildBaseBitmap(width, height);
         }
         if (baseBitmap != null) {
@@ -519,10 +437,8 @@ public class KeyboardView extends View {
         perfBgNs = 0;
         perfContentNs = 0;
         baseCacheDirty = false;
-        if (baseBitmap == null
-                || baseBitmap.isRecycled()
-                || baseBitmap.getWidth() != width
-                || baseBitmap.getHeight() != height) {
+        if (baseBitmap == null || baseBitmap.isRecycled()
+                || baseBitmap.getWidth() != width || baseBitmap.getHeight() != height) {
             if (baseBitmap != null) {
                 baseBitmap.recycle();
             }
@@ -545,19 +461,7 @@ public class KeyboardView extends View {
             }
         }
         long ms = android.os.SystemClock.uptimeMillis() - t0;
-        if (ms >= 2)
-            android.util.Log.d(
-                    "MKPerf",
-                    "rebuildBaseBitmap "
-                            + ms
-                            + "ms "
-                            + width
-                            + "x"
-                            + height
-                            + " bg="
-                            + (perfBgNs / 1000000)
-                            + " content="
-                            + (perfContentNs / 1000000));
+        if (ms >= 2) android.util.Log.d("MKPerf", "rebuildBaseBitmap " + ms + "ms " + width + "x" + height + " bg=" + (perfBgNs/1000000) + " content=" + (perfContentNs/1000000));
     }
 
     private void drawSwipeTrail(Canvas canvas) {
@@ -583,20 +487,16 @@ public class KeyboardView extends View {
     private void drawKey(Canvas canvas, KeyRect keyRect, boolean pressed) {
         Key key = keyRect.key;
         RectF rect = keyRect.rect;
-        boolean special =
-                key.type != Key.TYPE_CHAR
-                        && key.type != Key.TYPE_JP_PUNCT
-                        && !dynamicDakutenKey(key);
+        boolean special = key.type != Key.TYPE_CHAR && key.type != Key.TYPE_JP_PUNCT
+                && !dynamicDakutenKey(key);
         int background;
         int textColor;
         if (key.type == Key.TYPE_ENTER) {
             background = pressed ? Util.mix(theme.accent, 0xFF000000, 0.12f) : theme.accent;
             textColor = theme.accentText;
         } else if (key.type == Key.TYPE_SHIFT && (shift || capsLock)) {
-            background =
-                    pressed
-                            ? Util.mix(theme.accent, theme.keyBg, 0.55f)
-                            : Util.mix(theme.accent, theme.keyBg, 0.78f);
+            background = pressed ? Util.mix(theme.accent, theme.keyBg, 0.55f)
+                    : Util.mix(theme.accent, theme.keyBg, 0.78f);
             textColor = theme.accent;
         } else if (special) {
             background = pressed ? theme.specialKeyPressedBg : theme.specialKeyBg;
@@ -606,11 +506,9 @@ public class KeyboardView extends View {
             textColor = theme.keyText;
         }
 
-        boolean pill =
-                key.type == Key.TYPE_ENTER
-                        || (key.type == Key.TYPE_LAYOUT_TOGGLE
-                                && language != null
-                                && language.layout == Language.LAYOUT_JAPANESE);
+        boolean pill = key.type == Key.TYPE_ENTER
+                || (key.type == Key.TYPE_LAYOUT_TOGGLE && language != null
+                && language.layout == Language.LAYOUT_JAPANESE);
         float radius = pill ? rect.height() / 2f : dp(keyRadius);
         paint.setStyle(Paint.Style.FILL);
         if (keyShadow) {
@@ -637,13 +535,14 @@ public class KeyboardView extends View {
         }
     }
 
-    private void drawKeyContent(
-            Canvas canvas, Key key, RectF rect, int textColor, boolean special) {
+    private void drawKeyContent(Canvas canvas, Key key, RectF rect, int textColor,
+                                boolean special) {
         float cx = rect.centerX();
         float cy = rect.centerY();
         float iconSize = Math.max(dp(22), Math.min(dp(30), rect.height() * 0.38f));
         if (key.type == Key.TYPE_UNDO) {
-            int color = hasUndo ? Util.withAlpha(textColor, 225) : Util.withAlpha(textColor, 70);
+            int color = hasUndo ? Util.withAlpha(textColor, 225)
+                    : Util.withAlpha(textColor, 70);
             IconDrawer.draw(canvas, Key.TYPE_UNDO, cx, cy, iconSize, paint, color, false);
             return;
         }
@@ -657,14 +556,16 @@ public class KeyboardView extends View {
             return;
         }
         if (key.type == Key.TYPE_BACKSPACE) {
-            IconDrawer.draw(canvas, Key.TYPE_BACKSPACE, cx, cy, iconSize, paint, textColor, false);
+            IconDrawer.draw(canvas, Key.TYPE_BACKSPACE, cx, cy, iconSize, paint, textColor,
+                    false);
             return;
         }
         if (key.type == Key.TYPE_ENTER) {
             if (enterLabel.length() > 0 && rect.width() > dp(54)) {
                 drawCenteredText(canvas, enterLabel, cx, cy, dp(13), textColor);
             } else {
-                IconDrawer.draw(canvas, Key.TYPE_ENTER, cx, cy, iconSize, paint, textColor, false);
+                IconDrawer.draw(canvas, Key.TYPE_ENTER, cx, cy, iconSize, paint, textColor,
+                        false);
             }
             return;
         }
@@ -680,39 +581,37 @@ public class KeyboardView extends View {
             if (japanese12Key()) {
                 drawJapaneseSymbolsContent(canvas, rect, textColor);
             } else {
-                IconDrawer.draw(canvas, Key.TYPE_EMOJI, cx, cy, iconSize, paint, textColor, false);
+                IconDrawer.draw(canvas, Key.TYPE_EMOJI, cx, cy, iconSize, paint, textColor,
+                        false);
             }
             return;
         }
         if (key.type == Key.TYPE_CLIPBOARD) {
-            IconDrawer.draw(canvas, Key.TYPE_CLIPBOARD, cx, cy, iconSize, paint, textColor, false);
+            IconDrawer.draw(canvas, Key.TYPE_CLIPBOARD, cx, cy, iconSize, paint, textColor,
+                    false);
             return;
         }
         if (key.type == Key.TYPE_SETTINGS) {
-            IconDrawer.draw(canvas, Key.TYPE_SETTINGS, cx, cy, iconSize, paint, textColor, false);
+            IconDrawer.draw(canvas, Key.TYPE_SETTINGS, cx, cy, iconSize, paint, textColor,
+                    false);
             return;
         }
         if (key.type == Key.TYPE_SPACE) {
             if (language != null && language.layout == Language.LAYOUT_JAPANESE) {
                 if (japaneseComposing) {
                     float size = Math.max(dp(13), Math.min(dp(22), rect.height() * 0.25f));
-                    drawCenteredText(
-                            canvas, "\u5909\u63db", cx, cy, size, Util.withAlpha(textColor, 235));
+                    drawCenteredText(canvas, "\u5909\u63db", cx, cy, size,
+                            Util.withAlpha(textColor, 235));
                 } else if (japanese12Key() || japaneseNumber) {
                     drawSpaceIcon(canvas, rect, textColor);
                 } else {
                     float size = Math.max(dp(12), Math.min(dp(20), rect.height() * 0.22f));
-                    drawCenteredText(
-                            canvas,
-                            "\u65e5\u672c\u8a9e",
-                            cx,
-                            cy,
-                            size,
+                    drawCenteredText(canvas, "\u65e5\u672c\u8a9e", cx, cy, size,
                             Util.withAlpha(textColor, 230));
                 }
             } else {
-                drawCenteredText(
-                        canvas, key.displayLabel(), cx, cy, dp(12), Util.withAlpha(textColor, 190));
+                drawCenteredText(canvas, key.displayLabel(), cx, cy, dp(12),
+                        Util.withAlpha(textColor, 190));
             }
             return;
         }
@@ -737,14 +636,11 @@ public class KeyboardView extends View {
             return;
         }
         if (key.type == Key.TYPE_LAYOUT_TOGGLE
-                && language != null
-                && language.layout == Language.LAYOUT_JAPANESE) {
+                && language != null && language.layout == Language.LAYOUT_JAPANESE) {
             drawJapaneseLayoutToggleContent(canvas, rect, textColor);
             return;
         }
-        if (key.type == Key.TYPE_CHAR
-                && key.flick
-                && key.longPress != null
+        if (key.type == Key.TYPE_CHAR && key.flick && key.longPress != null
                 && key.longPress.length >= 5
                 && (key.subLabel == null || key.subLabel.length() == 0)) {
             if (kanaHints) {
@@ -756,32 +652,19 @@ public class KeyboardView extends View {
             }
             return;
         }
-        if (key.type == Key.TYPE_CHAR
-                && key.label != null
-                && key.label.length() > 1
-                && key.subLabel != null
-                && key.subLabel.length() > 0) {
+        if (key.type == Key.TYPE_CHAR && key.label != null && key.label.length() > 1
+                && key.subLabel != null && key.subLabel.length() > 0) {
             float big = Math.max(dp(16), rect.height() * 0.40f);
-            drawCenteredText(
-                    canvas,
-                    key.displayLabel(),
-                    cx,
-                    rect.top + rect.height() * 0.38f,
-                    big,
-                    Util.withAlpha(textColor, 240));
+            drawCenteredText(canvas, key.displayLabel(), cx,
+                    rect.top + rect.height() * 0.38f, big, Util.withAlpha(textColor, 240));
             float smallSize = Math.max(dp(7), rect.height() * 0.165f);
-            drawCenteredText(
-                    canvas,
-                    key.subLabel,
-                    cx,
-                    rect.top + rect.height() * 0.73f,
-                    smallSize,
+            drawCenteredText(canvas, key.subLabel, cx,
+                    rect.top + rect.height() * 0.73f, smallSize,
                     Util.withAlpha(textColor, 155));
             drawLongPressHint(canvas, key, rect, textColor);
             return;
         }
-        if (key.type == Key.TYPE_CHAR
-                || key.type == Key.TYPE_COMMA
+        if (key.type == Key.TYPE_CHAR || key.type == Key.TYPE_COMMA
                 || key.type == Key.TYPE_PERIOD) {
             String label = key.displayLabel();
             float size;
@@ -795,13 +678,8 @@ public class KeyboardView extends View {
             return;
         }
         if (key.type == Key.TYPE_SMALL_KANA) {
-            drawCenteredText(
-                    canvas,
-                    key.displayLabel(),
-                    cx,
-                    cy,
-                    Math.max(dp(12), rect.height() * 0.25f),
-                    textColor);
+            drawCenteredText(canvas, key.displayLabel(), cx, cy,
+                    Math.max(dp(12), rect.height() * 0.25f), textColor);
             drawLongPressHint(canvas, key, rect, textColor);
             return;
         }
@@ -817,14 +695,9 @@ public class KeyboardView extends View {
         if (language != null && language.layout == Language.LAYOUT_JAPANESE && key.flick) {
             return;
         }
-        boolean alphabetGroup =
-                key.type == Key.TYPE_CHAR && key.label != null && key.label.length() > 1;
+        boolean alphabetGroup = key.type == Key.TYPE_CHAR && key.label != null && key.label.length() > 1;
         String right = key.hintRight;
-        if (right == null
-                && !alphabetGroup
-                && key.subLabel != null
-                && key.subLabel.length() > 0
-                && (key.hintLeft != null || key.hintBottom != null)) {
+        if (right == null && !alphabetGroup && key.subLabel != null && key.subLabel.length() > 0 && (key.hintLeft != null || key.hintBottom != null)) {
             right = key.subLabel;
         }
         if (right != null) {
@@ -833,8 +706,7 @@ public class KeyboardView extends View {
         }
         if ((right == null || right.length() == 0)
                 && !(language != null && language.layout == Language.LAYOUT_JAPANESE)
-                && key.longPress != null
-                && key.longPress.length > 0) {
+                && key.longPress != null && key.longPress.length > 0) {
             right = key.longPress[0];
             if (right != null && right.length() > 0) {
                 int cp = right.codePointAt(0);
@@ -854,40 +726,27 @@ public class KeyboardView extends View {
         Paint.FontMetrics fm = fontMetrics;
         float topBaseline = rect.top + dp(2) - fm.ascent;
 
-        if (right != null
-                && right.length() > 0
-                && !right.equals(key.label)
-                && !right.equals(key.output)) {
+        if (right != null && right.length() > 0 && !right.equals(key.label) && !right.equals(key.output)) {
             textPaint.setTextAlign(Paint.Align.RIGHT);
-            textPaint.setTypeface(
-                    com.elgabo45.multikeyboard.util.GlyphFallback.pick(
-                            getContext(), defaultTypeface, right));
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), defaultTypeface, right));
             canvas.drawText(right, rect.right - margin, topBaseline, textPaint);
         }
-        if (left != null
-                && left.length() > 0
-                && !left.equals(key.label)
-                && !left.equals(key.output)
+        if (left != null && left.length() > 0 && !left.equals(key.label) && !left.equals(key.output)
                 && !left.equals(right)) {
             textPaint.setTextAlign(Paint.Align.LEFT);
-            textPaint.setTypeface(
-                    com.elgabo45.multikeyboard.util.GlyphFallback.pick(
-                            getContext(), defaultTypeface, left));
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), defaultTypeface, left));
             canvas.drawText(left, rect.left + margin, topBaseline, textPaint);
         }
-        if (bottom != null
-                && bottom.length() > 0
-                && !bottom.equals(key.label)
-                && !bottom.equals(key.output)
-                && !bottom.equals(right)
-                && !bottom.equals(left)) {
+        if (bottom != null && bottom.length() > 0 && !bottom.equals(key.label) && !bottom.equals(key.output)
+                && !bottom.equals(right) && !bottom.equals(left)) {
             textPaint.setTextAlign(Paint.Align.CENTER);
             float bottomBaseline = rect.bottom - dp(2) - fm.descent;
             // Keep bottom hint out of the main label area on small keys.
             if (bottomBaseline > rect.centerY() + dp(8)) {
-                textPaint.setTypeface(
-                        com.elgabo45.multikeyboard.util.GlyphFallback.pick(
-                                getContext(), defaultTypeface, bottom));
+                textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                        getContext(), defaultTypeface, bottom));
                 canvas.drawText(bottom, rect.centerX(), bottomBaseline, textPaint);
             }
         }
@@ -940,18 +799,10 @@ public class KeyboardView extends View {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(dp(1), h * 0.018f));
         paint.setColor(Util.withAlpha(textColor, 85));
-        RectF leftBox =
-                new RectF(
-                        cx - offset - box / 2f,
-                        boxCy - box / 2f,
-                        cx - offset + box / 2f,
-                        boxCy + box / 2f);
-        RectF rightBox =
-                new RectF(
-                        cx + offset - box / 2f,
-                        boxCy - box / 2f,
-                        cx + offset + box / 2f,
-                        boxCy + box / 2f);
+        RectF leftBox = new RectF(cx - offset - box / 2f, boxCy - box / 2f,
+                cx - offset + box / 2f, boxCy + box / 2f);
+        RectF rightBox = new RectF(cx + offset - box / 2f, boxCy - box / 2f,
+                cx + offset + box / 2f, boxCy + box / 2f);
         canvas.drawRoundRect(leftBox, dp(2), dp(2), paint);
         canvas.drawRoundRect(rightBox, dp(2), dp(2), paint);
 
@@ -970,18 +821,13 @@ public class KeyboardView extends View {
         canvas.drawLine(x2 - slant / 2f, bottomY, x2 + slant / 2f, topY, paint);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(dp(1.6f), box * 0.12f));
-        canvas.drawCircle(
-                rightBox.right - box * 0.05f, rightBox.top - box * 0.14f, box * 0.24f, paint);
+        canvas.drawCircle(rightBox.right - box * 0.05f, rightBox.top - box * 0.14f,
+                box * 0.24f, paint);
         paint.setStrokeCap(Paint.Cap.BUTT);
 
         float labelSize = Math.max(dp(9), h * 0.185f);
-        drawCenteredText(
-                canvas,
-                "\u5927\u21c4\u5c0f",
-                cx,
-                rect.top + h * 0.78f,
-                labelSize,
-                Util.withAlpha(textColor, 200));
+        drawCenteredText(canvas, "\u5927\u21c4\u5c0f", cx, rect.top + h * 0.78f,
+                labelSize, Util.withAlpha(textColor, 200));
     }
 
     private void drawJapanesePunctContent(Canvas canvas, RectF rect, int textColor) {
@@ -997,30 +843,21 @@ public class KeyboardView extends View {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(dp(1), h * 0.016f));
         paint.setColor(boxColor);
-        RectF b1 =
-                new RectF(cx - w * 0.26f, midY - box / 2f, cx - w * 0.26f + box, midY + box / 2f);
-        RectF b2 =
-                new RectF(cx - w * 0.02f, midY - box / 2f, cx - w * 0.02f + box, midY + box / 2f);
+        RectF b1 = new RectF(cx - w * 0.26f, midY - box / 2f,
+                cx - w * 0.26f + box, midY + box / 2f);
+        RectF b2 = new RectF(cx - w * 0.02f, midY - box / 2f,
+                cx - w * 0.02f + box, midY + box / 2f);
         canvas.drawRoundRect(b1, dp(1.5f), dp(1.5f), paint);
         canvas.drawRoundRect(b2, dp(1.5f), dp(1.5f), paint);
         float smallSize = Math.max(dp(11), h * 0.29f);
-        drawCenteredText(
-                canvas,
-                "\u3001",
-                b1.left + box * 0.18f,
-                b1.bottom - box * 0.05f,
-                smallSize,
-                primary);
-        drawCenteredText(
-                canvas,
-                "\u3002",
-                b2.left + box * 0.18f,
-                b2.bottom - box * 0.05f,
-                smallSize,
-                primary);
+        drawCenteredText(canvas, "\u3001", b1.left + box * 0.18f, b1.bottom - box * 0.05f,
+                smallSize, primary);
+        drawCenteredText(canvas, "\u3002", b2.left + box * 0.18f, b2.bottom - box * 0.05f,
+                smallSize, primary);
         drawCenteredText(canvas, "!", cx + w * 0.28f, midY, bigSize * 0.95f, primary);
         float dotsSize = Math.max(dp(10), h * 0.22f);
-        drawCenteredText(canvas, "\u2026", cx + w * 0.01f, rect.top + h * 0.82f, dotsSize, primary);
+        drawCenteredText(canvas, "\u2026", cx + w * 0.01f, rect.top + h * 0.82f, dotsSize,
+                primary);
     }
 
     private void drawJapaneseSymbolsContent(Canvas canvas, RectF rect, int textColor) {
@@ -1039,9 +876,11 @@ public class KeyboardView extends View {
         canvas.drawCircle(scx - r * 0.36f, cy - r * 0.22f, r * 0.14f, paint);
         canvas.drawCircle(scx + r * 0.36f, cy - r * 0.22f, r * 0.14f, paint);
         paint.setStyle(Paint.Style.STROKE);
-        RectF mouth = new RectF(scx - r * 0.48f, cy - r * 0.12f, scx + r * 0.48f, cy + r * 0.62f);
+        RectF mouth = new RectF(scx - r * 0.48f, cy - r * 0.12f,
+                scx + r * 0.48f, cy + r * 0.62f);
         canvas.drawArc(mouth, 20f, 140f, false, paint);
-        drawCenteredText(canvas, "\u8a18", rect.centerX() + w * 0.17f, cy, h * 0.36f, color);
+        drawCenteredText(canvas, "\u8a18", rect.centerX() + w * 0.17f, cy, h * 0.36f,
+                color);
     }
 
     private void drawJapaneseLayoutToggleContent(Canvas canvas, RectF rect, int textColor) {
@@ -1067,17 +906,13 @@ public class KeyboardView extends View {
         int activeColor = theme != null ? theme.accent : primaryA;
         for (int i = 0; i < labels.length; i++) {
             float size = i == active ? activeSize : inactiveSize;
-            textPaint.setTypeface(
-                    android.graphics.Typeface.create(
-                            "sans-serif",
-                            i == active
-                                    ? android.graphics.Typeface.BOLD
-                                    : android.graphics.Typeface.NORMAL));
+            textPaint.setTypeface(android.graphics.Typeface.create("sans-serif",
+                    i == active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
             textPaint.setTextSize(size);
-            textPaint.setColor(
-                    i == active ? Util.withAlpha(activeColor, 255) : Util.withAlpha(primaryA, 105));
+            textPaint.setColor(i == active ? Util.withAlpha(activeColor, 255)
+                    : Util.withAlpha(primaryA, 105));
             textPaint.getFontMetrics(fontMetrics);
-            Paint.FontMetrics fm = fontMetrics;
+        Paint.FontMetrics fm = fontMetrics;
             float baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f;
             canvas.drawText(labels[i], x, baseline, textPaint);
             x += widths[i] + gap;
@@ -1125,9 +960,8 @@ public class KeyboardView extends View {
                 y = rect.bottom - padY;
             }
             float baseline = y - (m.ascent + m.descent) / 2f;
-            textPaint.setTypeface(
-                    com.elgabo45.multikeyboard.util.GlyphFallback.pick(
-                            getContext(), defaultTypeface, s));
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), defaultTypeface, s));
             canvas.drawText(s, x, baseline, textPaint);
         }
     }
@@ -1152,8 +986,7 @@ public class KeyboardView extends View {
                     symbolTypeface = android.graphics.Typeface.createFromFile(f);
                     if (symbolTypeface != null) return;
                 }
-            } catch (Throwable ignored) {
-            }
+            } catch (Throwable ignored) { }
         }
     }
 
@@ -1169,14 +1002,13 @@ public class KeyboardView extends View {
             if (c >= 0x3000 && c <= 0x303F) return true; // CJK symbols/punct
             if (c >= 0xFE00 && c <= 0xFE0F) return true; // variation selectors
             if (c >= 0xFF00 && c <= 0xFF65) return true; // fullwidth
-            if (c == 0x2026 || c == 0x221E || c == 0x2260 || c == 0x2248 || c == 0x00B7)
-                return true;
+            if (c == 0x2026 || c == 0x221E || c == 0x2260 || c == 0x2248 || c == 0x00B7) return true;
         }
         return false;
     }
 
-    private void drawCenteredText(
-            Canvas canvas, String text, float cx, float cy, float size, int color) {
+    private void drawCenteredText(Canvas canvas, String text, float cx, float cy, float size,
+                                  int color) {
         if (text == null || text.length() == 0) {
             return;
         }
@@ -1185,18 +1017,9 @@ public class KeyboardView extends View {
         textPaint.setTextAlign(Paint.Align.CENTER);
         if (bopomofoTypeface != null && needsBopomofoFont(text)) {
             textPaint.setTypeface(bopomofoTypeface);
-        } else if (needsSymbolFont(text)) {
-            if (android.os.Build.VERSION.SDK_INT >= 23) {
-                // Use the device fonts; fall back to a bundled font only if they lack the glyph.
-                textPaint.setTypeface(
-                        com.elgabo45.multikeyboard.util.GlyphFallback.pick(
-                                getContext(), defaultTypeface, text));
-            } else {
-                ensureSymbolTypeface();
-                textPaint.setTypeface(symbolTypeface != null ? symbolTypeface : defaultTypeface);
-            }
         } else {
-            textPaint.setTypeface(defaultTypeface);
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), defaultTypeface, text));
         }
         textPaint.getFontMetrics(fontMetrics);
         float baseline = cy - (fontMetrics.ascent + fontMetrics.descent) / 2f;
@@ -1206,13 +1029,8 @@ public class KeyboardView extends View {
     public static class KeyInfo {
         public final String label;
         public final float cx, cy, w, h; // px
-
         public KeyInfo(String label, float cx, float cy, float w, float h) {
-            this.label = label;
-            this.cx = cx;
-            this.cy = cy;
-            this.w = w;
-            this.h = h;
+            this.label = label; this.cx = cx; this.cy = cy; this.w = w; this.h = h;
         }
     }
 
@@ -1221,16 +1039,9 @@ public class KeyboardView extends View {
         for (KeyRect kr : keyRects) {
             if (kr == null || kr.key == null || kr.key.type != Key.TYPE_CHAR) continue;
             String label = kr.key.displayLabel();
-            if (label == null || label.length() != 1 || !Character.isLetter(label.charAt(0)))
-                continue;
+            if (label == null || label.length() != 1 || !Character.isLetter(label.charAt(0))) continue;
             RectF r = kr.rect;
-            out.add(
-                    new KeyInfo(
-                            label.toLowerCase(java.util.Locale.ROOT),
-                            r.centerX(),
-                            r.centerY(),
-                            r.width(),
-                            r.height()));
+            out.add(new KeyInfo(label.toLowerCase(java.util.Locale.ROOT), r.centerX(), r.centerY(), r.width(), r.height()));
         }
         return out;
     }
@@ -1239,10 +1050,7 @@ public class KeyboardView extends View {
         if (text == null) return false;
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if ((c >= 0x3100 && c <= 0x312F)
-                    || (c >= 0x02C7 && c <= 0x02CB)
-                    || c == 0x02CA
-                    || c == 0x02D9) return true;
+            if ((c >= 0x3100 && c <= 0x312F) || (c >= 0x02C7 && c <= 0x02CB) || c == 0x02CA || c == 0x02D9) return true;
         }
         return false;
     }
@@ -1254,27 +1062,25 @@ public class KeyboardView extends View {
                 activePointerId = event.getPointerId(0);
                 handleDown(event.getX(), event.getY());
                 return true;
-            case MotionEvent.ACTION_POINTER_DOWN:
-                {
-                    // Fast typing: new finger down commits previous key and becomes active.
-                    int idx = event.getActionIndex();
-                    activePointerId = event.getPointerId(idx);
-                    handleDown(event.getX(idx), event.getY(idx));
-                    return true;
+            case MotionEvent.ACTION_POINTER_DOWN: {
+                // Fast typing: new finger down commits previous key and becomes active.
+                int idx = event.getActionIndex();
+                activePointerId = event.getPointerId(idx);
+                handleDown(event.getX(idx), event.getY(idx));
+                return true;
+            }
+            case MotionEvent.ACTION_MOVE: {
+                int idx = event.findPointerIndex(activePointerId);
+                if (idx < 0) return true;
+                // Include batched historical samples so quick swipes keep their
+                // corners instead of collapsing into a few coarse segments.
+                int historySize = event.getHistorySize();
+                for (int h = 0; h < historySize; h++) {
+                    handleMove(event.getHistoricalX(idx, h), event.getHistoricalY(idx, h));
                 }
-            case MotionEvent.ACTION_MOVE:
-                {
-                    int idx = event.findPointerIndex(activePointerId);
-                    if (idx < 0) return true;
-                    // Include batched historical samples so quick swipes keep their
-                    // corners instead of collapsing into a few coarse segments.
-                    int historySize = event.getHistorySize();
-                    for (int h = 0; h < historySize; h++) {
-                        handleMove(event.getHistoricalX(idx, h), event.getHistoricalY(idx, h));
-                    }
-                    handleMove(event.getX(idx), event.getY(idx));
-                    return true;
-                }
+                handleMove(event.getX(idx), event.getY(idx));
+                return true;
+            }
             case MotionEvent.ACTION_UP:
                 if (event.getPointerId(0) == activePointerId) {
                     int historySize = event.getHistorySize();
@@ -1285,15 +1091,14 @@ public class KeyboardView extends View {
                     activePointerId = -1;
                 }
                 return true;
-            case MotionEvent.ACTION_POINTER_UP:
-                {
-                    int idx = event.getActionIndex();
-                    if (event.getPointerId(idx) == activePointerId) {
-                        handleUp(event.getX(idx), event.getY(idx));
-                        activePointerId = -1;
-                    }
-                    return true;
+            case MotionEvent.ACTION_POINTER_UP: {
+                int idx = event.getActionIndex();
+                if (event.getPointerId(idx) == activePointerId) {
+                    handleUp(event.getX(idx), event.getY(idx));
+                    activePointerId = -1;
                 }
+                return true;
+            }
             case MotionEvent.ACTION_CANCEL:
                 cancelPress(true);
                 activePointerId = -1;
@@ -1320,7 +1125,7 @@ public class KeyboardView extends View {
             return;
         }
         if (isSwipeEligible(pressedKey)) {
-            swipePath.add(new float[] {downX, downY});
+            swipePath.add(new float[] { downX, downY });
             swipeLastKeyIndex = keyIndexFor(pressedKey);
         }
         longPressTriggered = false;
@@ -1333,12 +1138,9 @@ public class KeyboardView extends View {
         flickIndex = -1;
         feedback();
         Key key = pressedKey.key;
-        boolean showPopup =
-                popupEnabled
-                        && (key.type == Key.TYPE_CHAR
-                                || key.type == Key.TYPE_COMMA
-                                || key.type == Key.TYPE_PERIOD)
-                        && key.displayLabel().length() > 0;
+        boolean showPopup = popupEnabled && (key.type == Key.TYPE_CHAR
+                || key.type == Key.TYPE_COMMA || key.type == Key.TYPE_PERIOD)
+                && key.displayLabel().length() > 0;
         if (showPopup) {
             showPreview();
         }
@@ -1371,11 +1173,8 @@ public class KeyboardView extends View {
         if (isSwipeEligible(pressedKey) && moveDist > dp(6) * dp(6)) {
             handler.removeCallbacks(longPressRunnable);
         }
-        if (pressedKey.key.flick
-                && pressedKey.key.longPress != null
-                && pressedKey.key.longPress.length >= 5
-                && !alternativeMode
-                && !cursorDrag) {
+        if (pressedKey.key.flick && pressedKey.key.longPress != null
+                && pressedKey.key.longPress.length >= 5 && !alternativeMode && !cursorDrag) {
             float flickThreshold = dp(flickSensitivityDp);
             int direction = 0;
             if (dx * dx + dy * dy > flickThreshold * flickThreshold) {
@@ -1392,8 +1191,8 @@ public class KeyboardView extends View {
                     flickDirection = 0;
                     longPressTriggered = false;
                     if (popupEnabled && overlay != null) {
-                        overlay.showPreview(
-                                absoluteRect(pressedKey.rect), pressedKey.key.longPress[0]);
+                        overlay.showPreview(absoluteRect(pressedKey.rect),
+                                pressedKey.key.longPress[0]);
                     } else {
                         hideOverlay();
                     }
@@ -1411,8 +1210,8 @@ public class KeyboardView extends View {
                 longPressTriggered = true;
                 handler.removeCallbacks(longPressRunnable);
                 if (overlay != null) {
-                    overlay.showPreview(
-                            absoluteRect(pressedKey.rect), pressedKey.key.longPress[flickIndex]);
+                    overlay.showPreview(absoluteRect(pressedKey.rect),
+                            pressedKey.key.longPress[flickIndex]);
                 }
             }
             return;
@@ -1449,7 +1248,7 @@ public class KeyboardView extends View {
         if (!alternativeMode && !cursorDrag && !flickActive && isSwipeEligible(pressedKey)) {
             KeyRect current = findKey(x, y);
             if (swipeMode) {
-                swipePath.add(new float[] {x, y});
+                swipePath.add(new float[] { x, y });
                 if (isSwipeEligible(current)) {
                     int idx = keyIndexFor(current);
                     if (idx != swipeLastKeyIndex) swipeLastKeyIndex = idx;
@@ -1463,14 +1262,14 @@ public class KeyboardView extends View {
             // move a fair distance before crossing a key boundary. Otherwise the
             // large-move cancel below would swallow the whole gesture.
             boolean crossedKey = current != null && current != pressedKey;
-            boolean farEnough =
-                    moveDist > dp(20) * dp(20) && (crossedKey || moveDist > dp(30) * dp(30));
+            boolean farEnough = moveDist > dp(20) * dp(20)
+                    && (crossedKey || moveDist > dp(30) * dp(30));
             if (farEnough) {
                 swipeMode = true;
                 handler.removeCallbacks(longPressRunnable);
                 longPressTriggered = true; // prevent normal key commit
                 hideOverlay();
-                swipePath.add(new float[] {x, y});
+                swipePath.add(new float[] { x, y });
                 swipeLastKeyIndex = isSwipeEligible(current) ? keyIndexFor(current) : -1;
                 invalidate();
                 return;
@@ -1530,9 +1329,9 @@ public class KeyboardView extends View {
             // Include the release point: fast flicks may have their last
             // ACTION_MOVE sample well before the final key.
             if (swipePath.size() == 1) {
-                swipePath.add(new float[] {(downX + x) * 0.5f, (downY + y) * 0.5f});
+                swipePath.add(new float[] { (downX + x) * 0.5f, (downY + y) * 0.5f });
             }
-            swipePath.add(new float[] {x, y});
+            swipePath.add(new float[] { x, y });
         }
         if (swipeMode && swipePath.size() >= 3) {
             java.util.ArrayList<float[]> path = new java.util.ArrayList<float[]>(swipePath);
@@ -1719,20 +1518,12 @@ public class KeyboardView extends View {
         return closest;
     }
 
-    private void cancelPress() {
-        cancelPress(true);
-    }
+    private void cancelPress() { cancelPress(true); }
 
     private void cancelPress(boolean redraw) {
         handler.removeCallbacks(longPressRunnable);
         handler.removeCallbacks(repeatRunnable);
-        boolean hadState =
-                pressedKey != null
-                        || repeating
-                        || alternativeMode
-                        || cursorDrag
-                        || flickActive
-                        || swipeMode;
+        boolean hadState = pressedKey != null || repeating || alternativeMode || cursorDrag || flickActive || swipeMode;
         repeating = false;
         alternativeMode = false;
         cursorDrag = false;
@@ -1785,7 +1576,8 @@ public class KeyboardView extends View {
         if (vibrateEnabled) {
             try {
                 if (vibrator == null) {
-                    vibrator = (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+                    vibrator = (Vibrator) getContext()
+                            .getSystemService(Context.VIBRATOR_SERVICE);
                 }
                 if (vibrator != null) {
                     vibrator.vibrate(vibrateMs);

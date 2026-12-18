@@ -11,11 +11,12 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Packs the dictionary/ngram text sources into compact binary assets that are loaded straight into
- * off-heap ByteBuffers at runtime. Keeping the big arrays off the Dalvik heap avoids multi-megabyte
- * allocations and GC pauses while switching languages on Android 4.4 devices.
+ * Packs the dictionary/ngram text sources into compact binary assets that are
+ * loaded straight into off-heap ByteBuffers at runtime. Keeping the big arrays
+ * off the Dalvik heap avoids multi-megabyte allocations and GC pauses while
+ * switching languages on Android 4.4 devices.
  *
- * <p>Usage: java tools/PackDictionaries.java [repoRoot]
+ * Usage: java tools/PackDictionaries.java [repoRoot]
  */
 public final class PackDictionaries {
     private static final int DICT_MAGIC = 0x4D4B4442; // MKDB
@@ -60,8 +61,7 @@ public final class PackDictionaries {
             String code = name.substring(0, name.length() - 4);
             Path out = dictOut.resolve(code + ".bin");
             packDictionary(code, file, out);
-            System.out.println(
-                    "packed " + file + " -> " + out + " (" + Files.size(out) + " bytes)");
+            System.out.println("packed " + file + " -> " + out + " (" + Files.size(out) + " bytes)");
         }
         List<Path> ngramFiles = listTxt(ngramSrc);
         for (Path file : ngramFiles) {
@@ -69,8 +69,7 @@ public final class PackDictionaries {
             String code = name.substring(0, name.length() - 4);
             Path out = ngramOut.resolve(code + ".bin");
             packNgram(file, out);
-            System.out.println(
-                    "packed " + file + " -> " + out + " (" + Files.size(out) + " bytes)");
+            System.out.println("packed " + file + " -> " + out + " (" + Files.size(out) + " bytes)");
         }
     }
 
@@ -88,14 +87,12 @@ public final class PackDictionaries {
                 out.add(file.toPath());
             }
         }
-        Collections.sort(
-                out,
-                new Comparator<Path>() {
-                    @Override
-                    public int compare(Path a, Path b) {
-                        return a.getFileName().toString().compareTo(b.getFileName().toString());
-                    }
-                });
+        Collections.sort(out, new Comparator<Path>() {
+            @Override
+            public int compare(Path a, Path b) {
+                return a.getFileName().toString().compareTo(b.getFileName().toString());
+            }
+        });
         return out;
     }
 
@@ -118,21 +115,19 @@ public final class PackDictionaries {
             }
         }
         final boolean cjk = japaneseFamily;
-        Collections.sort(
-                entries,
-                new Comparator<Entry>() {
-                    @Override
-                    public int compare(Entry a, Entry b) {
-                        int c = a.norm.compareTo(b.norm);
-                        if (c != 0) {
-                            return c;
-                        }
-                        if (a.freq != b.freq) {
-                            return a.freq > b.freq ? -1 : 1;
-                        }
-                        return a.word.compareTo(b.word);
-                    }
-                });
+        Collections.sort(entries, new Comparator<Entry>() {
+            @Override
+            public int compare(Entry a, Entry b) {
+                int c = a.norm.compareTo(b.norm);
+                if (c != 0) {
+                    return c;
+                }
+                if (a.freq != b.freq) {
+                    return a.freq > b.freq ? -1 : 1;
+                }
+                return a.word.compareTo(b.word);
+            }
+        });
 
         int n = entries.size();
         int wordCharsTotal = 0;
@@ -185,30 +180,26 @@ public final class PackDictionaries {
                 wordIdx[i] = i;
                 freqIdx[i] = i;
             }
-            java.util.Arrays.sort(
-                    wordIdx,
-                    new Comparator<Integer>() {
-                        @Override
-                        public int compare(Integer a, Integer b) {
-                            return entries.get(a).word.compareTo(entries.get(b).word);
-                        }
-                    });
-            java.util.Arrays.sort(
-                    freqIdx,
-                    new Comparator<Integer>() {
-                        @Override
-                        public int compare(Integer a, Integer b) {
-                            Entry ea = entries.get(a);
-                            Entry eb = entries.get(b);
-                            if (ea.freq != eb.freq) {
-                                return ea.freq > eb.freq ? -1 : 1;
-                            }
-                            if (ea.word.length() != eb.word.length()) {
-                                return ea.word.length() < eb.word.length() ? -1 : 1;
-                            }
-                            return ea.word.compareTo(eb.word);
-                        }
-                    });
+            java.util.Arrays.sort(wordIdx, new Comparator<Integer>() {
+                @Override
+                public int compare(Integer a, Integer b) {
+                    return entries.get(a).word.compareTo(entries.get(b).word);
+                }
+            });
+            java.util.Arrays.sort(freqIdx, new Comparator<Integer>() {
+                @Override
+                public int compare(Integer a, Integer b) {
+                    Entry ea = entries.get(a);
+                    Entry eb = entries.get(b);
+                    if (ea.freq != eb.freq) {
+                        return ea.freq > eb.freq ? -1 : 1;
+                    }
+                    if (ea.word.length() != eb.word.length()) {
+                        return ea.word.length() < eb.word.length() ? -1 : 1;
+                    }
+                    return ea.word.compareTo(eb.word);
+                }
+            });
             wordOrder = new int[n];
             freqOrder = new int[n];
             for (int i = 0; i < n; i++) {
@@ -254,20 +245,9 @@ public final class PackDictionaries {
                 buf.putInt(freqOrder[i]);
             }
         }
-        putHeader(
-                buf,
-                DICT_MAGIC,
-                total,
-                n,
-                orderCount,
-                freqOrderCount,
-                wordCharsOff,
-                wordOffOff,
-                normCharsOff,
-                normOffOff,
-                freqOff,
-                wordOrderOff,
-                freqOrderOff);
+        putHeader(buf, DICT_MAGIC, total, n, orderCount, freqOrderCount,
+                wordCharsOff, wordOffOff, normCharsOff, normOffOff, freqOff,
+                wordOrderOff, freqOrderOff);
         Files.write(dst, buf.array());
     }
 
@@ -328,10 +308,8 @@ public final class PackDictionaries {
         String reading = trim(line.substring(0, tab1));
         String surface = trim(line.substring(tab1 + 1, tab2));
         String scoreText = trim(line.substring(tab2 + 1));
-        if (reading.length() == 0
-                || reading.length() > 40
-                || surface.length() == 0
-                || surface.length() > 24
+        if (reading.length() == 0 || reading.length() > 40
+                || surface.length() == 0 || surface.length() > 24
                 || scoreText.length() == 0) {
             return;
         }
@@ -443,13 +421,12 @@ public final class PackDictionaries {
                 trigrams.add(pair);
             }
         }
-        Comparator<Pair> byKey =
-                new Comparator<Pair>() {
-                    @Override
-                    public int compare(Pair a, Pair b) {
-                        return a.key.compareTo(b.key);
-                    }
-                };
+        Comparator<Pair> byKey = new Comparator<Pair>() {
+            @Override
+            public int compare(Pair a, Pair b) {
+                return a.key.compareTo(b.key);
+            }
+        };
         Collections.sort(bigrams, byKey);
         Collections.sort(trigrams, byKey);
 
@@ -564,20 +541,11 @@ public final class PackDictionaries {
         return (value + 3) & ~3;
     }
 
-    private static void putHeader(
-            ByteBuffer buf,
-            int magic,
-            int total,
-            int count,
-            int orderCount,
-            int freqOrderCount,
-            int wordCharsOff,
-            int wordOffOff,
-            int normCharsOff,
-            int normOffOff,
-            int freqOff,
-            int wordOrderOff,
-            int freqOrderOff) {
+    private static void putHeader(ByteBuffer buf, int magic, int total,
+                                  int count, int orderCount, int freqOrderCount,
+                                  int wordCharsOff, int wordOffOff,
+                                  int normCharsOff, int normOffOff,
+                                  int freqOff, int wordOrderOff, int freqOrderOff) {
         buf.putInt(0, magic);
         buf.putInt(4, VERSION);
         buf.putInt(8, total);

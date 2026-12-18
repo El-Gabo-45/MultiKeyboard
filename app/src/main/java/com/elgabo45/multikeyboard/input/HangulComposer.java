@@ -4,17 +4,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Two-beolsik Hangul automaton. It turns compatibility jamo into precomposed Hangul syllables using
- * the Unicode Hangul composition algorithm.
+ * Two-beolsik Hangul automaton. It turns compatibility jamo into precomposed
+ * Hangul syllables using the Unicode Hangul composition algorithm.
  */
 public class HangulComposer {
 
-    private static final String CHO =
-            "\u3131\u3132\u3134\u3137\u3138\u3139\u3141\u3142\u3143\u3145\u3146\u3147\u3148\u3149\u314a\u314b\u314c\u314d\u314e";
-    private static final String JUNG =
-            "\u314f\u3150\u3151\u3152\u3153\u3154\u3155\u3156\u3157\u3158\u3159\u315a\u315b\u315c\u315d\u315e\u315f\u3160\u3161\u3162\u3163";
-    private static final String JONG =
-            "\u0000\u3131\u3132\u3133\u3134\u3135\u3136\u3137\u3139\u313a\u313b\u313c\u313d\u313e\u313f\u3140\u3141\u3142\u3144\u3145\u3146\u3147\u3148\u314a\u314b\u314c\u314d\u314e";
+    private static final String CHO = "\u3131\u3132\u3134\u3137\u3138\u3139\u3141\u3142\u3143\u3145\u3146\u3147\u3148\u3149\u314a\u314b\u314c\u314d\u314e";
+    private static final String JUNG = "\u314f\u3150\u3151\u3152\u3153\u3154\u3155\u3156\u3157\u3158\u3159\u315a\u315b\u315c\u315d\u315e\u315f\u3160\u3161\u3162\u3163";
+    private static final String JONG = "\u0000\u3131\u3132\u3133\u3134\u3135\u3136\u3137\u3139\u313a\u313b\u313c\u313d\u313e\u313f\u3140\u3141\u3142\u3144\u3145\u3146\u3147\u3148\u314a\u314b\u314c\u314d\u314e";
 
     private static final Map<Character, Integer> CHO_INDEX = new HashMap<Character, Integer>();
     private static final Map<Character, Integer> JUNG_INDEX = new HashMap<Character, Integer>();
@@ -24,8 +21,7 @@ public class HangulComposer {
     private static final Map<String, Character> JONG_COMPOUND = new HashMap<String, Character>();
     private static final Map<Character, String> JUNG_SPLIT = new HashMap<Character, String>();
     private static final Map<Character, String> JONG_SPLIT = new HashMap<Character, String>();
-    private static final Map<Character, Character> JONG_TO_CHO =
-            new HashMap<Character, Character>();
+    private static final Map<Character, Character> JONG_TO_CHO = new HashMap<Character, Character>();
 
     static {
         for (int i = 0; i < CHO.length(); i++) {
@@ -133,8 +129,8 @@ public class HangulComposer {
     }
 
     /**
-     * Feeds one compatibility jamo and returns a syllable that had to be committed before the new
-     * jamo could be inserted (or an empty string).
+     * Feeds one compatibility jamo and returns a syllable that had to be committed
+     * before the new jamo could be inserted (or an empty string).
      */
     public String input(String text) {
         if (text == null || text.length() != 1) {

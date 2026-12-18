@@ -10,14 +10,17 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Language;
 import com.elgabo45.multikeyboard.util.Util;
+
 import java.util.List;
 
 /**
- * In-window language chooser. Unlike an AlertDialog, it is attached to the IME window itself, so it
- * works reliably on Android 4.4 where a Service context has no application window token.
+ * In-window language chooser. Unlike an AlertDialog, it is attached to the IME
+ * window itself, so it works reliably on Android 4.4 where a Service context
+ * has no application window token.
  */
 public class LanguagePanel extends FrameLayout {
 
@@ -35,37 +38,31 @@ public class LanguagePanel extends FrameLayout {
         density = context.getResources().getDisplayMetrics().density;
         setBackgroundColor(0x99000000);
         setClickable(true);
-        setOnClickListener(
-                new OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        setVisibility(GONE);
-                    }
-                });
+        setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                setVisibility(GONE);
+            }
+        });
 
         card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setClickable(true);
-        card.setOnClickListener(
-                new OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        // Consume taps on the card so only taps outside dismiss the panel.
-                    }
-                });
+        card.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                // Consume taps on the card so only taps outside dismiss the panel.
+            }
+        });
         card.setPadding(dp(12), dp(10), dp(12), dp(10));
         ScrollView scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(false);
-        scroll.addView(
-                card,
-                new ScrollView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        LayoutParams params =
-                new LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        Gravity.CENTER);
+        scroll.addView(card, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LayoutParams params = new LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER);
         int marginX = dp(22);
         int marginY = dp(8);
         params.setMargins(marginX, marginY, marginX, marginY);
@@ -100,35 +97,29 @@ public class LanguagePanel extends FrameLayout {
             final Language language = languages.get(i);
             final boolean selected = current != null && language.code.equals(current.code);
             TextView row = new TextView(getContext());
-            row.setText(
-                    (selected ? "\u2713  " : "    ")
-                            + language.nativeName
-                            + "  \u00b7  "
-                            + language.name);
+            row.setText((selected ? "\u2713  " : "    ") + language.nativeName
+                    + "  \u00b7  " + language.name);
             row.setTextSize(16);
             row.setTextColor(selected ? theme.accent : theme.keyText);
             row.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(10), dp(9), dp(10), dp(9));
             if (selected) {
-                row.setBackgroundDrawable(rounded(Util.withAlpha(theme.accent, 24), 10, 0, 0));
+                row.setBackgroundDrawable(rounded(Util.withAlpha(theme.accent, 24),
+                        10, 0, 0));
             }
             row.setClickable(true);
-            row.setOnClickListener(
-                    new OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            setVisibility(GONE);
-                            if (listener != null) {
-                                listener.onLanguageSelected(language);
-                            }
-                        }
-                    });
-            card.addView(
-                    row,
-                    new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    setVisibility(GONE);
+                    if (listener != null) {
+                        listener.onLanguageSelected(language);
+                    }
+                }
+            });
+            card.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         setVisibility(VISIBLE);
         bringToFront();
@@ -138,8 +129,7 @@ public class LanguagePanel extends FrameLayout {
         return Math.round(value * density);
     }
 
-    private GradientDrawable rounded(
-            int color, float radiusDp, int strokeColor, int strokeWidthDp) {
+    private GradientDrawable rounded(int color, float radiusDp, int strokeColor, int strokeWidthDp) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radiusDp));

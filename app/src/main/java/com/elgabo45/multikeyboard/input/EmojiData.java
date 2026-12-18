@@ -1,8 +1,10 @@
 package com.elgabo45.multikeyboard.input;
 
 import android.content.Context;
-import android.graphics.Paint;
-import android.os.Build;
+import android.graphics.Typeface;
+
+import com.elgabo45.multikeyboard.util.GlyphCheck;
+
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -10,9 +12,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Unicode emoji catalog, loaded from assets/emoji/emoji.tsv (data from unicode-emoji-json, MIT).
- * Emoji are inserted as standard Unicode code points. Emoji that this device cannot draw (its emoji
- * font is older than the emoji) are hidden instead of showing blank boxes.
+ * Unicode emoji catalog, loaded from assets/emoji/emoji.tsv (data from unicode-emoji-json,
+ * MIT). Emoji are inserted as standard Unicode code points. Emoji that this device cannot
+ * draw (its emoji font is older than the emoji) are hidden instead of showing blank spaces.
  */
 public final class EmojiData {
 
@@ -28,90 +30,97 @@ public final class EmojiData {
     public static final int CATEGORY_FLAGS = 9;
 
     public static final String[] TAB_LABELS = {
-        "🕘", "😀", "👋", "🐶", "🍔", "⚽", "🚗", "💡", "❤️", "🏁"
+            "🕘", "😀", "👋", "🐶", "🍔", "⚽", "🚗", "💡", "❤️", "🏁"
     };
 
     public static final String[] CATEGORY_NAMES = {
-        "Recientes", "Caritas", "Personas", "Animales", "Comida",
-        "Actividades", "Viajes", "Objetos", "Símbolos", "Banderas"
+            "Recientes", "Caritas", "Personas", "Animales", "Comida",
+            "Actividades", "Viajes", "Objetos", "Símbolos", "Banderas"
     };
 
     private static final int CATEGORY_COUNT = 10;
-    private static String[][] categories;
+    private static String[][] raw;
+    private static final String[][] shown = new String[CATEGORY_COUNT][];
+    private static Boolean filtering;
+    private static Typeface face;
 
-    private EmojiData() {}
+    /** The bundled emoji font (looks the same on every device); the system one if it cannot load. */
+    public static synchronized Typeface typeface(Context context) {
+        if (face == null) {
+            try {
+                face = Typeface.createFromAsset(context.getApplicationContext().getAssets(),
+                        "fonts/NotoColorEmoji.ttf");
+            } catch (Throwable t) {
+                face = Typeface.DEFAULT;
+            }
+        }
+        return face;
+    }
+
+    private EmojiData() {
+    }
 
     public static synchronized String[] forCategory(Context context, int category) {
         if (category < 0 || category >= CATEGORY_COUNT) {
             return new String[0];
         }
-        if (categories == null) {
-            categories = load(context.getApplicationContext());
+        if (raw == null) {
+            raw = load(context.getApplicationContext());
         }
-        return categories[category];
+        typeface(context);
+        if (shown[category] == null) {
+            shown[category] = filter(raw[category]);
+        }
+        return shown[category];
+    }
+
+    /**
+     * Hides emoji that the emoji font cannot draw as one picture (blank space or separate pieces). Each one is drawn once to find out.
+     */
+    private static String[] filter(String[] list) {
+        if (filtering == null) {
+            // If the very first emoji cannot be told apart from "missing", the test is not
+            // reliable on this device, so show everything.
+            filtering = Boolean.valueOf(GlyphCheck.canDraw(face, "\uD83D\uDE00", true));
+        }
+        if (!filtering.booleanValue()) {
+            return list;
+        }
+        List<String> out = new ArrayList<String>();
+        for (int i = 0; i < list.length; i++) {
+            if (GlyphCheck.canDraw(face, list[i], true)) {
+                out.add(list[i]);
+            }
+        }
+        return out.toArray(new String[out.size()]);
     }
 
     private static String[][] load(Context context) {
         List<List<String>> lists = new ArrayList<List<String>>();
-        List<List<Double>> versions = new ArrayList<List<Double>>();
         for (int i = 0; i < CATEGORY_COUNT; i++) {
             lists.add(new ArrayList<String>());
-            versions.add(new ArrayList<Double>());
         }
         try {
             InputStream in = context.getAssets().open("emoji/emoji.tsv");
             BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
             String line;
             while ((line = reader.readLine()) != null) {
-                String[] parts = line.split("\t");
+                String[] parts = line.split("\\t");
                 if (parts.length < 3) {
                     continue;
                 }
                 int cat = Integer.parseInt(parts[0]);
-                if (cat < 1 || cat >= CATEGORY_COUNT) {
-                    continue;
+                if (cat >= 1 && cat < CATEGORY_COUNT) {
+                    lists.get(cat).add(parts[1]);
                 }
-                lists.get(cat).add(parts[1]);
-                versions.get(cat).add(Double.valueOf(parts[2]));
             }
             reader.close();
         } catch (Exception e) {
             // Without the asset the panel is empty rather than crashing the keyboard.
         }
-        boolean[][] supported = new boolean[CATEGORY_COUNT][];
-        int total = 0;
-        int ok = 0;
-        Paint probe = new Paint();
-        for (int c = 0; c < CATEGORY_COUNT; c++) {
-            List<String> list = lists.get(c);
-            supported[c] = new boolean[list.size()];
-            for (int i = 0; i < list.size(); i++) {
-                boolean can;
-                if (Build.VERSION.SDK_INT >= 23) {
-                    can = probe.hasGlyph(list.get(i));
-                } else {
-                    // Android 4.4-5.1 draw roughly Emoji 0.6/0.7 and cannot report glyph support.
-                    can = versions.get(c).get(i).doubleValue() <= 0.7;
-                }
-                supported[c][i] = can;
-                total++;
-                if (can) {
-                    ok++;
-                }
-            }
-        }
-        // If almost nothing reports support, the device cannot tell us: show everything.
-        boolean filter = total > 0 && ok * 2 >= total;
         String[][] result = new String[CATEGORY_COUNT][];
         for (int c = 0; c < CATEGORY_COUNT; c++) {
-            List<String> out = new ArrayList<String>();
-            List<String> list = lists.get(c);
-            for (int i = 0; i < list.size(); i++) {
-                if (!filter || supported[c][i]) {
-                    out.add(list.get(i));
-                }
-            }
-            result[c] = out.toArray(new String[out.size()]);
+            result[c] = lists.get(c).toArray(new String[lists.get(c).size()]);
         }
         return result;
     }

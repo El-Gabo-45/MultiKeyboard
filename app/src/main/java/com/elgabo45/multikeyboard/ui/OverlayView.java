@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
+
 import com.elgabo45.multikeyboard.util.Util;
 
 /** Transparent overlay that draws Gboard-style key previews and accent pickers. */
@@ -100,7 +101,8 @@ public class OverlayView extends View {
         if (total > maxWidth) {
             alternativeItemWidth = maxWidth / values.length;
             total = maxWidth;
-            alternativeTextSize = Math.max(dp(13), Math.min(dp(23), alternativeItemWidth * 0.72f));
+            alternativeTextSize = Math.max(dp(13),
+                    Math.min(dp(23), alternativeItemWidth * 0.72f));
         }
         float gap = dp(7);
         float height = dp(52);
@@ -209,14 +211,12 @@ public class OverlayView extends View {
     private void drawToolbarDragGhost(Canvas canvas) {
         textPaint.setTextSize(dp(14));
         textPaint.setTypeface(android.graphics.Typeface.DEFAULT);
-        float textWidth = dragGhostLabel.length() == 0 ? 0 : textPaint.measureText(dragGhostLabel);
+        float textWidth = dragGhostLabel.length() == 0 ? 0
+                : textPaint.measureText(dragGhostLabel);
         float width = Math.min(getWidth() - dp(8), dp(46) + textWidth);
         float height = dp(42);
-        float left =
-                Util.clamp(
-                        dragGhostX - width / 2f,
-                        dp(4),
-                        Math.max(dp(4), getWidth() - width - dp(4)));
+        float left = Util.clamp(dragGhostX - width / 2f, dp(4),
+                Math.max(dp(4), getWidth() - width - dp(4)));
         float top = dragGhostY - height - dp(18);
         if (top < dp(4)) {
             top = dragGhostY + dp(18);
@@ -225,26 +225,16 @@ public class OverlayView extends View {
         RectF rect = new RectF(left, top, left + width, top + height);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(theme.shadow);
-        canvas.drawRoundRect(
-                new RectF(rect.left, rect.top + dp(2), rect.right, rect.bottom + dp(2)),
-                dp(12),
-                dp(12),
-                paint);
+        canvas.drawRoundRect(new RectF(rect.left, rect.top + dp(2), rect.right,
+                rect.bottom + dp(2)), dp(12), dp(12), paint);
         paint.setColor(theme.popupBg);
         canvas.drawRoundRect(rect, dp(12), dp(12), paint);
         paint.setColor(Util.withAlpha(theme.accent, 80));
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(dp(1.5f));
         canvas.drawRoundRect(rect, dp(12), dp(12), paint);
-        IconDrawer.draw(
-                canvas,
-                dragGhostIcon,
-                rect.left + dp(22),
-                rect.centerY(),
-                dp(21),
-                paint,
-                theme.accent,
-                false);
+        IconDrawer.draw(canvas, dragGhostIcon, rect.left + dp(22), rect.centerY(),
+                dp(21), paint, theme.accent, false);
         if (dragGhostLabel.length() > 0) {
             textPaint.setColor(theme.popupText);
             textPaint.setTextAlign(Paint.Align.LEFT);
@@ -266,16 +256,15 @@ public class OverlayView extends View {
         canvas.drawRoundRect(previewRect, dp(12), dp(12), paint);
 
         textPaint.setColor(theme.popupText);
-        float previewTextSize =
-                Math.min(previewText.length() > 2 ? dp(22) : dp(28), previewRect.height() * 0.62f);
+        float previewTextSize = Math.min(previewText.length() > 2 ? dp(22) : dp(28),
+                previewRect.height() * 0.62f);
         textPaint.setTextSize(previewTextSize);
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setFakeBoldText(false);
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
         float baseline = previewRect.centerY() - (metrics.ascent + metrics.descent) / 2f;
-        textPaint.setTypeface(
-                com.elgabo45.multikeyboard.util.GlyphFallback.pick(
-                        getContext(), android.graphics.Typeface.DEFAULT, previewText));
+        textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                getContext(), android.graphics.Typeface.DEFAULT, previewText));
         canvas.drawText(previewText, previewRect.centerX(), baseline, textPaint);
         textPaint.setTypeface(android.graphics.Typeface.DEFAULT);
     }
@@ -296,12 +285,8 @@ public class OverlayView extends View {
         textPaint.setTextSize(altSize);
         for (int i = 0; i < alternativeCount; i++) {
             float left = alternativesRect.left + i * alternativeItemWidth;
-            RectF item =
-                    new RectF(
-                            left,
-                            alternativesRect.top,
-                            left + alternativeItemWidth,
-                            alternativesRect.bottom);
+            RectF item = new RectF(left, alternativesRect.top,
+                    left + alternativeItemWidth, alternativesRect.bottom);
             if (i == selectedAlternative) {
                 paint.setColor(Util.withAlpha(theme.accent, 40));
                 canvas.drawRoundRect(item, dp(10), dp(10), paint);
@@ -311,9 +296,8 @@ public class OverlayView extends View {
             }
             Paint.FontMetrics metrics = textPaint.getFontMetrics();
             float baseline = item.centerY() - (metrics.ascent + metrics.descent) / 2f;
-            textPaint.setTypeface(
-                    com.elgabo45.multikeyboard.util.GlyphFallback.pick(
-                            getContext(), android.graphics.Typeface.DEFAULT, alternatives[i]));
+            textPaint.setTypeface(com.elgabo45.multikeyboard.util.GlyphFallback.pick(
+                    getContext(), android.graphics.Typeface.DEFAULT, alternatives[i]));
             canvas.drawText(alternatives[i], item.centerX(), baseline, textPaint);
         }
         textPaint.setTypeface(android.graphics.Typeface.DEFAULT);

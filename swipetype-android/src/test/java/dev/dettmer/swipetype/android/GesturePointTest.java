@@ -1,12 +1,14 @@
 package dev.dettmer.swipetype.android;
 
-import static org.junit.Assert.*;
-
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
-/** Unit tests for {@link GesturePoint}. */
+import static org.junit.Assert.*;
+
+/**
+ * Unit tests for {@link GesturePoint}.
+ */
 @RunWith(JUnit4.class)
 public class GesturePointTest {
 

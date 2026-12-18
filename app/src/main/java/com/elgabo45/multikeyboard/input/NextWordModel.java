@@ -1,17 +1,20 @@
 package com.elgabo45.multikeyboard.input;
 
 import android.content.Context;
+
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Compact statistical next-word model generated from the bundled open corpus. Each asset contains
- * the most frequent next words for one-word (bigram) and two-word (trigram) contexts. The model is
- * language independent: adding a language only requires generating another asset, not changing this
- * code.
+ * Compact statistical next-word model generated from the bundled open corpus.
+ * Each asset contains the most frequent next words for one-word (bigram) and
+ * two-word (trigram) contexts. The model is language independent: adding a
+ * language only requires generating another asset, not changing this code.
  *
- * <p>Keys, values and offset tables live in one off-heap ByteBuffer so language switches on old
- * Dalvik devices do not allocate megabyte-sized heap arrays or trigger stop-the-world GC pauses.
+ * <p>Keys, values and offset tables live in one off-heap ByteBuffer so language
+ * switches on old Dalvik devices do not allocate megabyte-sized heap arrays or
+ * trigger stop-the-world GC pauses.</p>
  */
 public class NextWordModel {
 
@@ -29,41 +32,25 @@ public class NextWordModel {
     }
 
     public static NextWordModel load(Context context, Language language) {
-        if (language == null
-                || Language.JA.equals(language.code)
+        if (language == null || Language.JA.equals(language.code)
                 || Language.isPhonetic(language.code)) {
             return new NextWordModel(Table.EMPTY, Table.EMPTY);
         }
         try {
-            ByteBuffer buffer =
-                    AssetBuffers.mapOrRead(
-                            context,
-                            "ngram/" + language.code + ".bin",
-                            MAGIC,
-                            VERSION,
-                            MAX_BINARY_BYTES);
+            ByteBuffer buffer = AssetBuffers.mapOrRead(context, "ngram/" + language.code + ".bin",
+                    MAGIC, VERSION, MAX_BINARY_BYTES);
             buffer.order(ByteOrder.BIG_ENDIAN);
             int bigramCount = buffer.getInt(12);
             int trigramCount = buffer.getInt(16);
             if (bigramCount < 0 || trigramCount < 0) {
                 return new NextWordModel(Table.EMPTY, Table.EMPTY);
             }
-            Table bigramTable =
-                    new Table(
-                            buffer,
-                            bigramCount,
-                            buffer.getInt(20),
-                            buffer.getInt(24),
-                            buffer.getInt(28),
-                            buffer.getInt(32));
-            Table trigramTable =
-                    new Table(
-                            buffer,
-                            trigramCount,
-                            buffer.getInt(36),
-                            buffer.getInt(40),
-                            buffer.getInt(44),
-                            buffer.getInt(48));
+            Table bigramTable = new Table(buffer, bigramCount,
+                    buffer.getInt(20), buffer.getInt(24),
+                    buffer.getInt(28), buffer.getInt(32));
+            Table trigramTable = new Table(buffer, trigramCount,
+                    buffer.getInt(36), buffer.getInt(40),
+                    buffer.getInt(44), buffer.getInt(48));
             return new NextWordModel(bigramTable, trigramTable);
         } catch (Throwable ignored) {
             // A missing model only means fewer next-word predictions.
@@ -83,24 +70,17 @@ public class NextWordModel {
         int total = buffer.getInt(8);
         int bigramCount = buffer.getInt(12);
         int trigramCount = buffer.getInt(16);
-        if (total < HEADER_BYTES || total > buffer.limit() || bigramCount < 0 || trigramCount < 0) {
+        if (total < HEADER_BYTES || total > buffer.limit()
+                || bigramCount < 0 || trigramCount < 0) {
             return new NextWordModel(Table.EMPTY, Table.EMPTY);
         }
         return new NextWordModel(
-                new Table(
-                        buffer,
-                        bigramCount,
-                        buffer.getInt(20),
-                        buffer.getInt(24),
-                        buffer.getInt(28),
-                        buffer.getInt(32)),
-                new Table(
-                        buffer,
-                        trigramCount,
-                        buffer.getInt(36),
-                        buffer.getInt(40),
-                        buffer.getInt(44),
-                        buffer.getInt(48)));
+                new Table(buffer, bigramCount,
+                        buffer.getInt(20), buffer.getInt(24),
+                        buffer.getInt(28), buffer.getInt(32)),
+                new Table(buffer, trigramCount,
+                        buffer.getInt(36), buffer.getInt(40),
+                        buffer.getInt(44), buffer.getInt(48)));
     }
 
     public String[] lookupBigram(String previousWord) {
@@ -111,10 +91,8 @@ public class NextWordModel {
     }
 
     public String[] lookupTrigram(String previousPreviousWord, String previousWord) {
-        if (previousPreviousWord == null
-                || previousPreviousWord.length() == 0
-                || previousWord == null
-                || previousWord.length() == 0) {
+        if (previousPreviousWord == null || previousPreviousWord.length() == 0
+                || previousWord == null || previousWord.length() == 0) {
             return null;
         }
         return trigrams.lookup(previousPreviousWord + " " + previousWord);
@@ -130,13 +108,8 @@ public class NextWordModel {
         private final int valuesOff;
         private final int valueOffsetsOff;
 
-        Table(
-                ByteBuffer data,
-                int count,
-                int keysOff,
-                int keyOffsetsOff,
-                int valuesOff,
-                int valueOffsetsOff) {
+        Table(ByteBuffer data, int count, int keysOff, int keyOffsetsOff,
+              int valuesOff, int valueOffsetsOff) {
             this.data = data;
             this.count = count;
             this.keysOff = keysOff;

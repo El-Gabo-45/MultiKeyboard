@@ -11,8 +11,10 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.Scroller;
+
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Util;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -190,9 +192,8 @@ public class CandidatePanel extends View {
                 float scaled = dp(17) * available / width;
                 textPaint.setTextSize(Math.max(dp(11), scaled));
             }
-            String shown =
-                    TextUtils.ellipsize(word, textPaint, available, TextUtils.TruncateAt.END)
-                            .toString();
+            String shown = TextUtils.ellipsize(word, textPaint, available,
+                    TextUtils.TruncateAt.END).toString();
             Paint.FontMetrics metrics = textPaint.getFontMetrics();
             float baseline = cell.centerY() - (metrics.ascent + metrics.descent) / 2f;
             canvas.drawText(shown, cell.centerX(), baseline, textPaint);
@@ -211,30 +212,16 @@ public class CandidatePanel extends View {
         textPaint.setColor(theme.barText);
         Paint.FontMetrics headerMetrics = textPaint.getFontMetrics();
         String label = reading.length() > 0 ? "\u300c" + reading + "\u300d" : "\u5019\u88dc";
-        float headerBaseline =
-                headerRect.centerY() - (headerMetrics.ascent + headerMetrics.descent) / 2f;
-        canvas.drawText(
-                TextUtils.ellipsize(
-                                label,
-                                textPaint,
-                                Math.max(0, collapseRect.left - dp(12)),
-                                TextUtils.TruncateAt.END)
-                        .toString(),
-                dp(10),
-                headerBaseline,
-                textPaint);
+        float headerBaseline = headerRect.centerY()
+                - (headerMetrics.ascent + headerMetrics.descent) / 2f;
+        canvas.drawText(TextUtils.ellipsize(label, textPaint,
+                        Math.max(0, collapseRect.left - dp(12)), TextUtils.TruncateAt.END).toString(),
+                dp(10), headerBaseline, textPaint);
 
         paint.setColor(collapsePressed ? theme.keyPressedBg : theme.specialKeyBg);
         canvas.drawRoundRect(collapseRect, dp(8), dp(8), paint);
-        IconDrawer.draw(
-                canvas,
-                Key.TYPE_HIDE,
-                collapseRect.centerX(),
-                collapseRect.centerY(),
-                dp(16),
-                paint,
-                collapsePressed ? theme.accent : theme.specialKeyText,
-                false);
+        IconDrawer.draw(canvas, Key.TYPE_HIDE, collapseRect.centerX(), collapseRect.centerY(),
+                dp(16), paint, collapsePressed ? theme.accent : theme.specialKeyText, false);
 
         // Slim scroll indicator when more candidates exist below the fold.
         if (maxScroll > 0) {
@@ -245,11 +232,8 @@ public class CandidatePanel extends View {
             float fraction = maxScroll > 0 ? (float) scrollY / (float) maxScroll : 0f;
             float thumbTop = trackTop + (trackH - thumbH) * fraction;
             paint.setColor(Util.withAlpha(theme.barText, 150));
-            canvas.drawRoundRect(
-                    new RectF(getWidth() - dp(4), thumbTop, getWidth() - dp(2), thumbTop + thumbH),
-                    dp(1),
-                    dp(1),
-                    paint);
+            canvas.drawRoundRect(new RectF(getWidth() - dp(4), thumbTop,
+                    getWidth() - dp(2), thumbTop + thumbH), dp(1), dp(1), paint);
         }
     }
 
@@ -336,10 +320,7 @@ public class CandidatePanel extends View {
                     return true;
                 }
                 int cell = cellAt(event.getX(), event.getY() + scrollY);
-                if (!collapsePressed
-                        && cell >= 0
-                        && cell == pressedCell
-                        && cell < candidates.size()) {
+                if (!collapsePressed && cell >= 0 && cell == pressedCell && cell < candidates.size()) {
                     String value = candidates.get(cell);
                     collapsePressed = false;
                     pressedCell = -1;

@@ -24,10 +24,8 @@ public class FlowLayout extends ViewGroup {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int widthMode = MeasureSpec.getMode(widthMeasureSpec);
         int widthSize = MeasureSpec.getSize(widthMeasureSpec);
-        int maxWidth =
-                widthMode == MeasureSpec.UNSPECIFIED
-                        ? Integer.MAX_VALUE
-                        : Math.max(0, widthSize - getPaddingLeft() - getPaddingRight());
+        int maxWidth = widthMode == MeasureSpec.UNSPECIFIED
+                ? Integer.MAX_VALUE : Math.max(0, widthSize - getPaddingLeft() - getPaddingRight());
 
         int x = 0;
         int y = 0;
@@ -39,14 +37,12 @@ public class FlowLayout extends ViewGroup {
                 continue;
             }
             ViewGroup.LayoutParams lp = child.getLayoutParams();
-            int childWidthSpec =
-                    lp != null && lp.width > 0
-                            ? MeasureSpec.makeMeasureSpec(lp.width, MeasureSpec.EXACTLY)
-                            : MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.AT_MOST);
-            int childHeightSpec =
-                    lp != null && lp.height > 0
-                            ? MeasureSpec.makeMeasureSpec(lp.height, MeasureSpec.EXACTLY)
-                            : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            int childWidthSpec = lp != null && lp.width > 0
+                    ? MeasureSpec.makeMeasureSpec(lp.width, MeasureSpec.EXACTLY)
+                    : MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.AT_MOST);
+            int childHeightSpec = lp != null && lp.height > 0
+                    ? MeasureSpec.makeMeasureSpec(lp.height, MeasureSpec.EXACTLY)
+                    : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
             child.measure(childWidthSpec, childHeightSpec);
             int cw = child.getMeasuredWidth();
             int ch = child.getMeasuredHeight();
@@ -67,11 +63,10 @@ public class FlowLayout extends ViewGroup {
             }
         }
         int contentHeight = y + rowHeight;
-        int measuredWidth =
-                resolveSize(maxRowWidth + getPaddingLeft() + getPaddingRight(), widthMeasureSpec);
-        int measuredHeight =
-                resolveSize(
-                        contentHeight + getPaddingTop() + getPaddingBottom(), heightMeasureSpec);
+        int measuredWidth = resolveSize(maxRowWidth + getPaddingLeft() + getPaddingRight(),
+                widthMeasureSpec);
+        int measuredHeight = resolveSize(contentHeight + getPaddingTop() + getPaddingBottom(),
+                heightMeasureSpec);
         setMeasuredDimension(measuredWidth, measuredHeight);
     }
 
@@ -91,8 +86,7 @@ public class FlowLayout extends ViewGroup {
     }
 
     @Override
-    protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        int available = Math.max(0, getWidth() - getPaddingLeft() - getPaddingRight());
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {        int available = Math.max(0, getWidth() - getPaddingLeft() - getPaddingRight());
         int x = 0;
         int y = 0;
         int rowHeight = 0;

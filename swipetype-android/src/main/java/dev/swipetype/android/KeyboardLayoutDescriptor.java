@@ -5,8 +5,9 @@ import java.util.List;
 /**
  * Describes the complete keyboard layout for gesture recognition.
  *
- * <p>Populated by the {@link SwipeTypeAdapter} implementation from the keyboard app's internal
- * layout representation. All coordinates are in density-independent pixels (dp).
+ * <p>Populated by the {@link SwipeTypeAdapter} implementation from the keyboard
+ * app's internal layout representation. All coordinates are in
+ * density-independent pixels (dp).</p>
  */
 public final class KeyboardLayoutDescriptor {
 
@@ -25,20 +26,22 @@ public final class KeyboardLayoutDescriptor {
     /**
      * Create a new layout descriptor.
      *
-     * @param languageTag BCP 47 language tag
-     * @param keys List of all keys
-     * @param layoutWidth Total keyboard width in dp
+     * @param languageTag  BCP 47 language tag
+     * @param keys         List of all keys
+     * @param layoutWidth  Total keyboard width in dp
      * @param layoutHeight Total keyboard height in dp
      */
-    public KeyboardLayoutDescriptor(
-            String languageTag, List<KeyInfo> keys, float layoutWidth, float layoutHeight) {
+    public KeyboardLayoutDescriptor(String languageTag, List<KeyInfo> keys,
+                                     float layoutWidth, float layoutHeight) {
         this.languageTag = languageTag;
         this.keys = keys;
         this.layoutWidth = layoutWidth;
         this.layoutHeight = layoutHeight;
     }
 
-    /** Describes a single key on the keyboard. */
+    /**
+     * Describes a single key on the keyboard.
+     */
     public static final class KeyInfo {
 
         /** Display label (e.g., "a", "shift"). */
@@ -62,20 +65,16 @@ public final class KeyboardLayoutDescriptor {
         /**
          * Create a new key info.
          *
-         * @param label Display label
+         * @param label     Display label
          * @param codePoint Unicode code point (-1 for non-character keys)
-         * @param centerX Center X in dp
-         * @param centerY Center Y in dp
-         * @param width Width in dp
-         * @param height Height in dp
+         * @param centerX   Center X in dp
+         * @param centerY   Center Y in dp
+         * @param width     Width in dp
+         * @param height    Height in dp
          */
-        public KeyInfo(
-                String label,
-                int codePoint,
-                float centerX,
-                float centerY,
-                float width,
-                float height) {
+        public KeyInfo(String label, int codePoint,
+                       float centerX, float centerY,
+                       float width, float height) {
             this.label = label;
             this.codePoint = codePoint;
             this.centerX = centerX;
@@ -84,9 +83,7 @@ public final class KeyboardLayoutDescriptor {
             this.height = height;
         }
 
-        /**
-         * @return true if this key represents a character.
-         */
+        /** @return true if this key represents a character. */
         public boolean isCharacterKey() {
             return codePoint >= 0;
         }

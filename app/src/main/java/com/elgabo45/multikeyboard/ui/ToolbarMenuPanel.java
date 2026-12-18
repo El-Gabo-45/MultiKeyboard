@@ -4,14 +4,17 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.LinearLayout;
+
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Prefs;
@@ -69,122 +72,77 @@ public class ToolbarMenuPanel extends LinearLayout {
         row1.setOrientation(HORIZONTAL);
         addView(row1, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
         int index = 0;
-        items[index++] =
-                addItem(
-                        row1,
-                        Key.TYPE_EMOJI,
-                        Prefs.TOOLBAR_EMOJI,
-                        R.string.panel_emoji,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onEmoji();
-                            }
-                        });
-        items[index++] =
-                addItem(
-                        row1,
-                        Key.TYPE_CLIPBOARD,
-                        Prefs.TOOLBAR_CLIPBOARD,
-                        R.string.panel_clipboard,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onClipboard();
-                            }
-                        });
-        items[index++] =
-                addItem(
-                        row1,
-                        Key.TYPE_EDIT,
-                        Prefs.TOOLBAR_EDIT,
-                        R.string.panel_edit_text,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onEditText();
-                            }
-                        });
+        items[index++] = addItem(row1, Key.TYPE_EMOJI, Prefs.TOOLBAR_EMOJI,
+                R.string.panel_emoji, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onEmoji();
+                    }
+                });
+        items[index++] = addItem(row1, Key.TYPE_CLIPBOARD, Prefs.TOOLBAR_CLIPBOARD,
+                R.string.panel_clipboard, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onClipboard();
+                    }
+                });
+        items[index++] = addItem(row1, Key.TYPE_EDIT, Prefs.TOOLBAR_EDIT,
+                R.string.panel_edit_text, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onEditText();
+                    }
+                });
 
         LinearLayout row2 = new LinearLayout(context);
         row2.setOrientation(HORIZONTAL);
         addView(row2, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
-        items[index++] =
-                addItem(
-                        row2,
-                        Key.TYPE_RESIZE,
-                        Prefs.TOOLBAR_RESIZE,
-                        R.string.panel_resize,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onResize();
-                            }
-                        });
-        items[index++] =
-                addItem(
-                        row2,
-                        Key.TYPE_LANG,
-                        Prefs.TOOLBAR_LANGUAGES,
-                        R.string.panel_languages,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onLanguages();
-                            }
-                        });
-        items[index++] =
-                addItem(
-                        row2,
-                        Key.TYPE_UNDO,
-                        Prefs.TOOLBAR_UNDO,
-                        R.string.panel_undo,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onUndo();
-                            }
-                        });
+        items[index++] = addItem(row2, Key.TYPE_RESIZE, Prefs.TOOLBAR_RESIZE,
+                R.string.panel_resize, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onResize();
+                    }
+                });
+        items[index++] = addItem(row2, Key.TYPE_LANG, Prefs.TOOLBAR_LANGUAGES,
+                R.string.panel_languages, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onLanguages();
+                    }
+                });
+        items[index++] = addItem(row2, Key.TYPE_UNDO, Prefs.TOOLBAR_UNDO,
+                R.string.panel_undo, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onUndo();
+                    }
+                });
 
         LinearLayout row3 = new LinearLayout(context);
         row3.setOrientation(HORIZONTAL);
         addView(row3, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
-        items[index++] =
-                addItem(
-                        row3,
-                        Key.TYPE_SETTINGS,
-                        Prefs.TOOLBAR_SETTINGS,
-                        R.string.panel_settings,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onSettings();
-                            }
-                        });
-        items[index++] =
-                addItem(
-                        row3,
-                        Key.TYPE_HIDE,
-                        Prefs.TOOLBAR_HIDE,
-                        R.string.panel_hide,
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onHide();
-                            }
-                        });
-        items[index] =
-                addItem(
-                        row3,
-                        Key.TYPE_ONE_HANDED,
-                        Prefs.TOOLBAR_ONE_HANDED,
-                        oneHandedLabel(),
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                if (listener != null) listener.onOneHanded();
-                            }
-                        });
+        items[index++] = addItem(row3, Key.TYPE_SETTINGS, Prefs.TOOLBAR_SETTINGS,
+                R.string.panel_settings, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onSettings();
+                    }
+                });
+        items[index++] = addItem(row3, Key.TYPE_HIDE, Prefs.TOOLBAR_HIDE,
+                R.string.panel_hide, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onHide();
+                    }
+                });
+        items[index] = addItem(row3, Key.TYPE_ONE_HANDED, Prefs.TOOLBAR_ONE_HANDED,
+                oneHandedLabel(), new Runnable() {
+                    @Override
+                    public void run() {
+                        if (listener != null) listener.onOneHanded();
+                    }
+                });
         syncOneHandedItem();
     }
 
@@ -215,21 +173,20 @@ public class ToolbarMenuPanel extends LinearLayout {
         }
     }
 
-    private MenuItemView addItem(
-            LinearLayout row, int iconType, String toolbarId, int labelRes, final Runnable action) {
+    private MenuItemView addItem(LinearLayout row, int iconType, String toolbarId,
+                                 int labelRes, final Runnable action) {
         return addItem(row, iconType, toolbarId, context.getString(labelRes), action);
     }
 
-    private MenuItemView addItem(
-            LinearLayout row, int iconType, String toolbarId, String label, final Runnable action) {
+    private MenuItemView addItem(LinearLayout row, int iconType, String toolbarId,
+                                 String label, final Runnable action) {
         MenuItemView view = new MenuItemView(context, iconType, toolbarId, label);
-        view.setOnClickListener(
-                new OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        action.run();
-                    }
-                });
+        view.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                action.run();
+            }
+        });
         LayoutParams params = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
         params.setMargins(dp(4), dp(4), dp(4), dp(4));
         row.addView(view, params);
@@ -342,18 +299,17 @@ public class ToolbarMenuPanel extends LinearLayout {
         private final float touchSlop;
         private float downRawX;
         private float downRawY;
-        private final Runnable longPressRunnable =
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        if (!pressed || pinPressed) {
-                            return;
-                        }
-                        pressed = false;
-                        invalidate();
-                        beginItemDrag(MenuItemView.this, downRawX, downRawY);
-                    }
-                };
+        private final Runnable longPressRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (!pressed || pinPressed) {
+                    return;
+                }
+                pressed = false;
+                invalidate();
+                beginItemDrag(MenuItemView.this, downRawX, downRawY);
+            }
+        };
 
         MenuItemView(Context context, int iconType, String toolbarId, String label) {
             super(context);
@@ -403,24 +359,16 @@ public class ToolbarMenuPanel extends LinearLayout {
             }
             if (pinPressed) {
                 paint.setColor(Util.withAlpha(itemTheme.accent, 34));
-                canvas.drawCircle(
-                        getWidth() - 14 * itemDensity, 14 * itemDensity, 14 * itemDensity, paint);
+                canvas.drawCircle(getWidth() - 14 * itemDensity, 14 * itemDensity,
+                        14 * itemDensity, paint);
             }
             float iconSize = 21 * itemDensity;
             float iconCenterX = Math.min(getWidth() * 0.23f, 26 * itemDensity);
             int color = pressed ? itemTheme.accent : itemTheme.specialKeyText;
-            boolean oneHandedActive =
-                    iconType == Key.TYPE_ONE_HANDED
-                            && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(getContext()));
-            IconDrawer.draw(
-                    canvas,
-                    iconType,
-                    iconCenterX,
-                    getHeight() / 2f,
-                    iconSize,
-                    paint,
-                    color,
-                    oneHandedActive);
+            boolean oneHandedActive = iconType == Key.TYPE_ONE_HANDED
+                    && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(getContext()));
+            IconDrawer.draw(canvas, iconType, iconCenterX, getHeight() / 2f,
+                    iconSize, paint, color, oneHandedActive);
 
             float textLeft = iconCenterX + 17 * itemDensity;
             float available = Math.max(0, getWidth() - textLeft - 8 * itemDensity);
@@ -433,9 +381,8 @@ public class ToolbarMenuPanel extends LinearLayout {
                 size = Math.max(9 * itemDensity, size * available / textPaint.measureText(label));
                 textPaint.setTextSize(size);
             }
-            String shown =
-                    TextUtils.ellipsize(label, textPaint, available, TextUtils.TruncateAt.END)
-                            .toString();
+            String shown = TextUtils.ellipsize(label, textPaint, available,
+                    TextUtils.TruncateAt.END).toString();
             Paint.FontMetrics metrics = textPaint.getFontMetrics();
             float baseline = getHeight() / 2f - (metrics.ascent + metrics.descent) / 2f;
             canvas.drawText(shown, textLeft, baseline, textPaint);
@@ -445,8 +392,10 @@ public class ToolbarMenuPanel extends LinearLayout {
             float pinSize = 12 * itemDensity;
             float pinCx = getWidth() - 14 * itemDensity;
             float pinCy = 14 * itemDensity;
-            int pinColor = pinned ? itemTheme.accent : Util.withAlpha(itemTheme.keyText, 105);
-            IconDrawer.draw(canvas, Key.TYPE_PIN, pinCx, pinCy, pinSize, paint, pinColor, pinned);
+            int pinColor = pinned ? itemTheme.accent
+                    : Util.withAlpha(itemTheme.keyText, 105);
+            IconDrawer.draw(canvas, Key.TYPE_PIN, pinCx, pinCy, pinSize, paint, pinColor,
+                    pinned);
         }
 
         @Override
@@ -466,8 +415,8 @@ public class ToolbarMenuPanel extends LinearLayout {
                     } else {
                         pressed = true;
                         pinPressed = false;
-                        dragHandler.postDelayed(
-                                longPressRunnable, ViewConfiguration.getLongPressTimeout());
+                        dragHandler.postDelayed(longPressRunnable,
+                                ViewConfiguration.getLongPressTimeout());
                     }
                     invalidate();
                     return true;

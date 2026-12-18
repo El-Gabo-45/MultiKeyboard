@@ -81,25 +81,9 @@ JAVA_HOME=/path/to/jdk-17-full ./gradlew assembleDebug
 # Run unit tests
 JAVA_HOME=/path/to/jdk-17-full ./gradlew :app:testDebugUnitTest
 
-# Check / apply Java formatting (Spotless + google-java-format AOSP)
-JAVA_HOME=/path/to/jdk-17-full ./gradlew spotlessCheck
-JAVA_HOME=/path/to/jdk-17-full ./gradlew spotlessApply
-
-# Check / apply C++ formatting (clang-format)
-tools/check-cpp-format.sh
-tools/format-cpp.sh
-
-# Run native swipe-core tests with formatting and warnings as errors
-cmake -S swipetype-core -B build/swipetype-core \
-  -DCMAKE_BUILD_TYPE=Release -DSWIPETYPE_BUILD_TESTS=ON
-cmake --build build/swipetype-core --parallel
-ctest --test-dir build/swipetype-core --output-on-failure
-
 # Install on a connected device
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
-
-Releases: each push to `main` publishes a `build-<run>` GitHub release with the debug APK attached; tags matching `v*` publish a release using the tag name.
 
 ## Enabling on a device
 
@@ -123,9 +107,7 @@ adb shell ime set com.elgabo45.multikeyboard/.MultiKeyboardService
 
 ## License and attribution
 
-MultiKeyboard is licensed under the **GNU General Public License v3.0** (see [`LICENSE`](LICENSE)).
-
-Third-party components retain their own licenses:
+MultiKeyboard is licensed under the **Apache License, Version 2.0** (see [`LICENSE`](LICENSE)).
 
 - Derived from and inspired by **[OpenWnn](https://github.com/changeworld/OpenWnn)** (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), Apache 2.0. Upstream source preserved under [`legacy/openwnn/`](legacy/openwnn/).
 - Frequency word lists derived from **[FrequencyWords](https://github.com/hermitdave/FrequencyWords)** (MIT).

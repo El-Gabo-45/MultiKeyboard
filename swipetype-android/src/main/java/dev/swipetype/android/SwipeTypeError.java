@@ -3,7 +3,7 @@ package dev.swipetype.android;
 /**
  * Error codes from the swipetype engine.
  *
- * <p>Delivered to the adapter via {@link SwipeTypeAdapter#onError(SwipeTypeError)}.
+ * <p>Delivered to the adapter via {@link SwipeTypeAdapter#onError(SwipeTypeError)}.</p>
  */
 public enum SwipeTypeError {
 

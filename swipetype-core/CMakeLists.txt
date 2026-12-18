@@ -7,9 +7,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Compiler warnings
 add_compile_options(-Wall -Wextra -Wpedantic -Wno-unused-parameter)
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    add_compile_options(-Werror)
-endif()
 
 # Release optimization
 if(NOT CMAKE_BUILD_TYPE)

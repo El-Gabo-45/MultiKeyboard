@@ -3,6 +3,7 @@ package com.elgabo45.multikeyboard.ui;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,55 +20,49 @@ import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
 import com.elgabo45.multikeyboard.R;
+import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Util;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.InetAddress;
-import java.net.Socket;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
+import java.net.InetAddress;
+import java.net.Socket;
 
 /** Simple GIF/sticker browser (Giphy public beta key) with search and trending. */
 public class GifPanel extends LinearLayout {
 
     static {
         try {
-            java.security.Security.insertProviderAt(org.conscrypt.Conscrypt.newProvider(), 1);
-        } catch (Throwable ignored) {
-        }
+            java.security.Security.insertProviderAt(
+                    org.conscrypt.Conscrypt.newProvider(), 1);
+        } catch (Throwable ignored) { }
     }
 
     public interface Listener {
         void onGifSelected(String url, String previewUrl);
-
         void onBackToKeyboard();
-
         void onBackspace();
     }
 
     private static final String GIPHY_KEY = "sXpGFDGZs0Dv1mmNFvYaGUvYwKX0PWIh";
-    private static final String TRENDING_GIF =
-            "https://api.giphy.com/v1/gifs/trending?api_key=" + GIPHY_KEY + "&limit=24&rating=g";
-    private static final String SEARCH_GIF =
-            "https://api.giphy.com/v1/gifs/search?api_key=" + GIPHY_KEY + "&limit=24&rating=g&q=";
-    private static final String TRENDING_STICKER =
-            "https://api.giphy.com/v1/stickers/trending?api_key="
-                    + GIPHY_KEY
-                    + "&limit=24&rating=g";
-    private static final String SEARCH_STICKER =
-            "https://api.giphy.com/v1/stickers/search?api_key="
-                    + GIPHY_KEY
-                    + "&limit=24&rating=g&q=";
+    private static final String TRENDING_GIF = "https://api.giphy.com/v1/gifs/trending?api_key=" + GIPHY_KEY + "&limit=24&rating=g";
+    private static final String SEARCH_GIF = "https://api.giphy.com/v1/gifs/search?api_key=" + GIPHY_KEY + "&limit=24&rating=g&q=";
+    private static final String TRENDING_STICKER = "https://api.giphy.com/v1/stickers/trending?api_key=" + GIPHY_KEY + "&limit=24&rating=g";
+    private static final String SEARCH_STICKER = "https://api.giphy.com/v1/stickers/search?api_key=" + GIPHY_KEY + "&limit=24&rating=g&q=";
 
     private final Context context;
     private final float density;
@@ -106,18 +101,8 @@ public class GifPanel extends LinearLayout {
 
         tabGifs = makeTab("GIFs", false);
         tabStickers = makeTab("Stickers", false);
-        tabGifs.setOnClickListener(
-                new OnClickListener() {
-                    public void onClick(View v) {
-                        setMode(false);
-                    }
-                });
-        tabStickers.setOnClickListener(
-                new OnClickListener() {
-                    public void onClick(View v) {
-                        setMode(true);
-                    }
-                });
+        tabGifs.setOnClickListener(new OnClickListener() { public void onClick(View v) { setMode(false); }});
+        tabStickers.setOnClickListener(new OnClickListener() { public void onClick(View v) { setMode(true); }});
         top.addView(tabGifs, new LinearLayout.LayoutParams(dp(72), dp(32)));
         LinearLayout.LayoutParams stLp = new LinearLayout.LayoutParams(dp(82), dp(32));
         stLp.setMargins(dp(6), 0, 0, 0);
@@ -130,22 +115,17 @@ public class GifPanel extends LinearLayout {
         search.setPadding(dp(10), dp(6), dp(10), dp(6));
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         search.setBackgroundDrawable(null);
-        LinearLayout.LayoutParams sLp =
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         sLp.setMargins(dp(8), 0, 0, 0);
         top.addView(search, sLp);
-        addView(
-                top,
-                new LayoutParams(LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         status = new TextView(context);
         status.setTextSize(12);
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(8), dp(4), dp(8), dp(4));
         status.setText(R.string.gif_loading);
-        addView(
-                status,
-                new LayoutParams(LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addView(status, new LayoutParams(LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         grid = new GridView(context);
         grid.setNumColumns(3);
@@ -163,12 +143,7 @@ public class GifPanel extends LinearLayout {
         abc.setText("ABC");
         abc.setTextSize(14);
         abc.setGravity(Gravity.CENTER);
-        abc.setOnClickListener(
-                new OnClickListener() {
-                    public void onClick(View v) {
-                        if (listener != null) listener.onBackToKeyboard();
-                    }
-                });
+        abc.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (listener != null) listener.onBackToKeyboard(); }});
         bottom.addView(abc, new LinearLayout.LayoutParams(0, dp(40), 1.5f));
 
         TextView hint = new TextView(context);
@@ -182,52 +157,34 @@ public class GifPanel extends LinearLayout {
         backspace.setText("⌫");
         backspace.setTextSize(18);
         backspace.setGravity(Gravity.CENTER);
-        backspace.setOnClickListener(
-                new OnClickListener() {
-                    public void onClick(View v) {
-                        if (listener != null) listener.onBackspace();
-                    }
-                });
+        backspace.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (listener != null) listener.onBackspace(); }});
         bottom.addView(backspace, new LinearLayout.LayoutParams(0, dp(40), 1.5f));
         addView(bottom, new LayoutParams(LayoutParams.MATCH_PARENT, dp(46)));
 
-        search.addTextChangedListener(
-                new TextWatcher() {
-                    public void beforeTextChanged(
-                            CharSequence s, int start, int count, int after) {}
-
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-                    public void afterTextChanged(Editable s) {
-                        final String q = s.toString().trim();
-                        handler.removeCallbacksAndMessages(null);
-                        handler.postDelayed(
-                                new Runnable() {
-                                    public void run() {
-                                        load(q);
-                                    }
-                                },
-                                450);
-                    }
-                });
-        search.setOnEditorActionListener(
-                new TextView.OnEditorActionListener() {
-                    public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-                        if (actionId == EditorInfo.IME_ACTION_SEARCH) {
-                            handler.removeCallbacksAndMessages(null);
-                            load(search.getText().toString().trim());
-                            return true;
-                        }
-                        return false;
-                    }
-                });
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable s) {
+                final String q = s.toString().trim();
+                handler.removeCallbacksAndMessages(null);
+                handler.postDelayed(new Runnable() { public void run() { load(q); } }, 450);
+            }
+        });
+        search.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    handler.removeCallbacksAndMessages(null);
+                    load(search.getText().toString().trim());
+                    return true;
+                }
+                return false;
+            }
+        });
 
         setMode(false);
     }
 
-    public void setListener(Listener l) {
-        this.listener = l;
-    }
+    public void setListener(Listener l) { this.listener = l; }
 
     public void setTheme(Theme theme) {
         this.theme = theme;
@@ -246,9 +203,7 @@ public class GifPanel extends LinearLayout {
         applyTabStyles();
     }
 
-    public void refresh() {
-        load(search.getText().toString().trim());
-    }
+    public void refresh() { load(search.getText().toString().trim()); }
 
     private void setMode(boolean stickersMode) {
         this.stickers = stickersMode;
@@ -283,41 +238,35 @@ public class GifPanel extends LinearLayout {
         status.setText(R.string.gif_loading);
         status.setVisibility(VISIBLE);
         final boolean st = stickers;
-        exec.execute(
-                new Runnable() {
-                    public void run() {
-                        try {
-                            String endpoint;
-                            if (query == null || query.length() == 0) {
-                                endpoint = st ? TRENDING_STICKER : TRENDING_GIF;
-                            } else {
-                                endpoint =
-                                        (st ? SEARCH_STICKER : SEARCH_GIF)
-                                                + URLEncoder.encode(query, "UTF-8");
-                            }
-                            String json = httpGet(endpoint);
-                            final List<GifItem> items = parseGiphy(json);
-                            handler.post(
-                                    new Runnable() {
-                                        public void run() {
-                                            if (!((query == null ? "" : query).equals(lastQuery)))
-                                                return;
-                                            adapter.setItems(items);
-                                            status.setVisibility(items.isEmpty() ? VISIBLE : GONE);
-                                            if (items.isEmpty()) status.setText(R.string.gif_empty);
-                                        }
-                                    });
-                        } catch (Exception e) {
-                            handler.post(
-                                    new Runnable() {
-                                        public void run() {
-                                            status.setVisibility(VISIBLE);
-                                            status.setText(R.string.gif_error);
-                                        }
-                                    });
-                        }
+        exec.execute(new Runnable() {
+            public void run() {
+                try {
+                    String endpoint;
+                    if (query == null || query.length() == 0) {
+                        endpoint = st ? TRENDING_STICKER : TRENDING_GIF;
+                    } else {
+                        endpoint = (st ? SEARCH_STICKER : SEARCH_GIF) + URLEncoder.encode(query, "UTF-8");
                     }
-                });
+                    String json = httpGet(endpoint);
+                    final List<GifItem> items = parseGiphy(json);
+                    handler.post(new Runnable() {
+                        public void run() {
+                            if (!((query == null ? "" : query).equals(lastQuery))) return;
+                            adapter.setItems(items);
+                            status.setVisibility(items.isEmpty() ? VISIBLE : GONE);
+                            if (items.isEmpty()) status.setText(R.string.gif_empty);
+                        }
+                    });
+                } catch (Exception e) {
+                    handler.post(new Runnable() {
+                        public void run() {
+                            status.setVisibility(VISIBLE);
+                            status.setText(R.string.gif_error);
+                        }
+                    });
+                }
+            }
+        });
     }
 
     private String httpGet(String urlStr) throws Exception {
@@ -337,10 +286,7 @@ public class GifPanel extends LinearLayout {
             while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
             return bos.toString("UTF-8");
         } finally {
-            try {
-                is.close();
-            } catch (Exception ignored) {
-            }
+            try { is.close(); } catch (Exception ignored) {}
             conn.disconnect();
         }
     }
@@ -348,11 +294,8 @@ public class GifPanel extends LinearLayout {
     static void enableTls12(HttpsURLConnection conn) {
         try {
             SSLContext sc;
-            try {
-                sc = SSLContext.getInstance("TLSv1.3");
-            } catch (Exception e) {
-                sc = SSLContext.getInstance("TLSv1.2");
-            }
+            try { sc = SSLContext.getInstance("TLSv1.3"); }
+            catch (Exception e) { sc = SSLContext.getInstance("TLSv1.2"); }
             sc.init(null, null, null);
             conn.setSSLSocketFactory(new Tls12SocketFactory(sc.getSocketFactory()));
         } catch (Exception ignored) {
@@ -362,56 +305,22 @@ public class GifPanel extends LinearLayout {
 
     static class Tls12SocketFactory extends SSLSocketFactory {
         private final SSLSocketFactory base;
-
-        Tls12SocketFactory(SSLSocketFactory base) {
-            this.base = base;
-        }
-
+        Tls12SocketFactory(SSLSocketFactory base) { this.base = base; }
         private Socket patch(Socket s) {
             if (s instanceof SSLSocket) {
-                try {
-                    ((SSLSocket) s).setEnabledProtocols(new String[] {"TLSv1.2", "TLSv1.3"});
-                } catch (Exception e) {
-                    try {
-                        ((SSLSocket) s).setEnabledProtocols(new String[] {"TLSv1.1", "TLSv1.2"});
-                    } catch (Exception ignored) {
-                    }
+                try { ((SSLSocket) s).setEnabledProtocols(new String[]{"TLSv1.2","TLSv1.3"}); } catch (Exception e) {
+                    try { ((SSLSocket) s).setEnabledProtocols(new String[]{"TLSv1.1","TLSv1.2"}); } catch (Exception ignored) {}
                 }
             }
             return s;
         }
-
-        public String[] getDefaultCipherSuites() {
-            return base.getDefaultCipherSuites();
-        }
-
-        public String[] getSupportedCipherSuites() {
-            return base.getSupportedCipherSuites();
-        }
-
-        public Socket createSocket(Socket s, String host, int port, boolean autoClose)
-                throws java.io.IOException {
-            return patch(base.createSocket(s, host, port, autoClose));
-        }
-
-        public Socket createSocket(String host, int port) throws java.io.IOException {
-            return patch(base.createSocket(host, port));
-        }
-
-        public Socket createSocket(String host, int port, InetAddress localHost, int localPort)
-                throws java.io.IOException {
-            return patch(base.createSocket(host, port, localHost, localPort));
-        }
-
-        public Socket createSocket(InetAddress host, int port) throws java.io.IOException {
-            return patch(base.createSocket(host, port));
-        }
-
-        public Socket createSocket(
-                InetAddress address, int port, InetAddress localAddress, int localPort)
-                throws java.io.IOException {
-            return patch(base.createSocket(address, port, localAddress, localPort));
-        }
+        public String[] getDefaultCipherSuites() { return base.getDefaultCipherSuites(); }
+        public String[] getSupportedCipherSuites() { return base.getSupportedCipherSuites(); }
+        public Socket createSocket(Socket s, String host, int port, boolean autoClose) throws java.io.IOException { return patch(base.createSocket(s, host, port, autoClose)); }
+        public Socket createSocket(String host, int port) throws java.io.IOException { return patch(base.createSocket(host, port)); }
+        public Socket createSocket(String host, int port, InetAddress localHost, int localPort) throws java.io.IOException { return patch(base.createSocket(host, port, localHost, localPort)); }
+        public Socket createSocket(InetAddress host, int port) throws java.io.IOException { return patch(base.createSocket(host, port)); }
+        public Socket createSocket(InetAddress address, int port, InetAddress localAddress, int localPort) throws java.io.IOException { return patch(base.createSocket(address, port, localAddress, localPort)); }
     }
 
     // Minimal JSON parsing for Giphy response (no JSON library dependency).
@@ -466,88 +375,60 @@ public class GifPanel extends LinearLayout {
         return d;
     }
 
-    private int dp(float v) {
-        return Math.round(v * density);
-    }
+    private int dp(float v) { return Math.round(v * density); }
 
     class GifAdapter extends BaseAdapter {
         private final List<GifItem> items = new ArrayList<GifItem>();
-
-        void setItems(List<GifItem> list) {
-            items.clear();
-            if (list != null) items.addAll(list);
-            notifyDataSetChanged();
-        }
-
-        public int getCount() {
-            return items.size();
-        }
-
-        public Object getItem(int p) {
-            return items.get(p);
-        }
-
-        public long getItemId(int p) {
-            return p;
-        }
-
+        void setItems(List<GifItem> list) { items.clear(); if (list != null) items.addAll(list); notifyDataSetChanged(); }
+        public int getCount() { return items.size(); }
+        public Object getItem(int p) { return items.get(p); }
+        public long getItemId(int p) { return p; }
         public View getView(final int position, View convertView, ViewGroup parent) {
             ImageView iv;
             if (convertView instanceof ImageView) iv = (ImageView) convertView;
             else {
                 iv = new ImageView(context);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iv.setLayoutParams(
-                        new GridView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90)));
+                iv.setLayoutParams(new GridView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(90)));
                 iv.setBackgroundColor(0x22000000);
             }
             final GifItem item = items.get(position);
             iv.setImageDrawable(null);
             iv.setTag(item.previewUrl);
             loadImage(item.previewUrl, iv);
-            iv.setOnClickListener(
-                    new OnClickListener() {
-                        public void onClick(View v) {
-                            if (listener != null)
-                                listener.onGifSelected(item.gifUrl, item.previewUrl);
-                        }
-                    });
+            iv.setOnClickListener(new OnClickListener() {
+                public void onClick(View v) {
+                    if (listener != null) listener.onGifSelected(item.gifUrl, item.previewUrl);
+                }
+            });
             return iv;
         }
     }
 
     private void loadImage(final String urlStr, final ImageView target) {
         if (urlStr == null) return;
-        exec.execute(
-                new Runnable() {
-                    public void run() {
-                        try {
-                            HttpURLConnection conn =
-                                    (HttpURLConnection) new URL(urlStr).openConnection();
-                            if (conn instanceof HttpsURLConnection)
-                                enableTls12((HttpsURLConnection) conn);
-                            conn.setConnectTimeout(10000);
-                            conn.setReadTimeout(10000);
-                            conn.setRequestProperty("User-Agent", "MultiKeyboard/1.0");
-                            InputStream is = conn.getInputStream();
-                            final Bitmap bmp = BitmapFactory.decodeStream(is);
-                            try {
-                                is.close();
-                            } catch (Exception ignored) {
+        exec.execute(new Runnable() {
+            public void run() {
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                    if (conn instanceof HttpsURLConnection) enableTls12((HttpsURLConnection) conn);
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(10000);
+                    conn.setRequestProperty("User-Agent", "MultiKeyboard/1.0");
+                    InputStream is = conn.getInputStream();
+                    final Bitmap bmp = BitmapFactory.decodeStream(is);
+                    try { is.close(); } catch (Exception ignored) {}
+                    conn.disconnect();
+                    if (bmp != null) {
+                        handler.post(new Runnable() {
+                            public void run() {
+                                Object tag = target.getTag();
+                                if (urlStr.equals(tag)) target.setImageBitmap(bmp);
                             }
-                            conn.disconnect();
-                            if (bmp != null) {
-                                handler.post(
-                                        new Runnable() {
-                                            public void run() {
-                                                Object tag = target.getTag();
-                                                if (urlStr.equals(tag)) target.setImageBitmap(bmp);
-                                            }
-                                        });
-                            }
-                        } catch (Exception ignored) {
-                        }
+                        });
                     }
-                });
+                } catch (Exception ignored) { }
+            }
+        });
     }
 }

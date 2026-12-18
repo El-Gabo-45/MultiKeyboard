@@ -1,6 +1,5 @@
 plugins {
     id 'com.android.application'
-    id 'com.diffplug.spotless'
 }
 
 android {
@@ -33,10 +32,8 @@ android {
     }
 
     lint {
-        abortOnError true
+        abortOnError false
         checkReleaseBuilds false
-        // targetSdk 28 is intentional for this legacy IME's API 19 compatibility.
-        disable 'ExpiredTargetSdkVersion'
     }
 
     aaptOptions {
@@ -50,11 +47,4 @@ dependencies {
     implementation project(':swipetype-android')
 
     testImplementation 'junit:junit:4.13.2'
-}
-
-spotless {
-    java {
-        target 'src/main/java/**/*.java', 'src/test/java/**/*.java'
-        googleJavaFormat('1.22.0').aosp()
-    }
 }

@@ -1,14 +1,18 @@
 package com.elgabo45.multikeyboard.input;
 
-import static org.junit.Assert.*;
+import org.junit.Test;
 
 import com.elgabo45.multikeyboard.TestTokens;
 import com.elgabo45.multikeyboard.swipe.SwipeTyper;
+
 import java.util.ArrayList;
 import java.util.List;
-import org.junit.Test;
 
-/** Real regression tests (not "always pass"). */
+import static org.junit.Assert.*;
+
+/**
+ * Real regression tests (not "always pass").
+ */
 public class AutocorrectRegressionTest {
 
     @Test
@@ -17,10 +21,8 @@ public class AutocorrectRegressionTest {
         String typo = TestTokens.replaceOne(target, 2);
         List<Dictionary.Entry> entries = new ArrayList<Dictionary.Entry>();
         entries.add(new Dictionary.Entry(target, target, 5000));
-        entries.add(
-                new Dictionary.Entry(TestTokens.letters(11, 5), TestTokens.letters(11, 5), 100));
-        entries.add(
-                new Dictionary.Entry(TestTokens.letters(12, 5), TestTokens.letters(12, 5), 100));
+        entries.add(new Dictionary.Entry(TestTokens.letters(11, 5), TestTokens.letters(11, 5), 100));
+        entries.add(new Dictionary.Entry(TestTokens.letters(12, 5), TestTokens.letters(12, 5), 100));
         SymSpellIndex idx = new SymSpellIndex();
         idx.build(entries, 1000);
         List<String> res = idx.lookup(typo, 1, 5);
@@ -50,7 +52,7 @@ public class AutocorrectRegressionTest {
         }
         List<float[]> path = new ArrayList<float[]>();
         for (int i = 0; i < pathWord.length(); i++) {
-            path.add(new float[] {i * 10, 0});
+            path.add(new float[]{i * 10, 0});
         }
         List<String> cands = new ArrayList<String>();
         cands.add(pathWord);

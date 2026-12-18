@@ -55,13 +55,8 @@ public class Key {
         this.longPress = new String[0];
     }
 
-    public static Key character(
-            String output,
-            String label,
-            String base,
-            String[] longPress,
-            boolean shifted,
-            float weight) {
+    public static Key character(String output, String label, String base, String[] longPress,
+                                boolean shifted, float weight) {
         Key key = new Key(TYPE_CHAR, label, weight);
         key.output = output;
         key.base = base;

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
     <style name="AppTheme" parent="@android:style/Theme.Holo.Light.NoActionBar">
         <item name="android:windowBackground">@color/theme_bg</item>
-        <item name="android:colorAccent" tools:targetApi="21">@color/accent</item>
+        <item name="android:colorAccent">@color/accent</item>
         <item name="android:windowNoTitle">true</item>
     </style>
 </resources>

@@ -1,11 +1,9 @@
 #include <gtest/gtest.h>
 #include <swipetype/IdealPathGenerator.h>
 #include <swipetype/KeyboardLayout.h>
-
-#include <cmath>
-#include <string>
-
 #include "TestHelpers.h"
+#include <string>
+#include <cmath>
 
 using namespace swipetype;
 using namespace swipetype::test;
@@ -15,11 +13,17 @@ protected:
     KeyboardLayout layout = makeQwertyLayout();
     IdealPathGenerator generator;
 
-    void SetUp() override { generator.setLayout(layout); }
+    void SetUp() override {
+        generator.setLayout(layout);
+    }
 
-    std::string wordAlpha() const { return wordFromKeys(layout, {12, 4, 8, 10, 15}); }
+    std::string wordAlpha() const {
+        return wordFromKeys(layout, {12, 4, 8, 10, 15});
+    }
 
-    std::string wordBeta() const { return wordFromKeys(layout, {12, 14, 6, 4, 15}); }
+    std::string wordBeta() const {
+        return wordFromKeys(layout, {12, 14, 6, 4, 15});
+    }
 };
 
 TEST_F(IdealPathGeneratorTest, IdealPathHas64Points) {
@@ -39,7 +43,8 @@ TEST_F(IdealPathGeneratorTest, IdealPathStartsAtFirstKeyCenter) {
     float backX = path.points.back().x;
     EXPECT_GE(frontX, 0.0f);
     EXPECT_LE(frontX, 1.0f);
-    EXPECT_GT(frontX, backX) << "The start key is to the right of the last key after normalization";
+    EXPECT_GT(frontX, backX)
+        << "The start key is to the right of the last key after normalization";
 }
 
 TEST_F(IdealPathGeneratorTest, IdealPathEndsAtLastKeyCenter) {
@@ -47,8 +52,10 @@ TEST_F(IdealPathGeneratorTest, IdealPathEndsAtLastKeyCenter) {
     GesturePath path = generator.getIdealPath(word);
     ASSERT_TRUE(path.isValid());
 
-    EXPECT_NEAR(path.points.back().x, 0.0f, 0.05f) << "Last key is the leftmost key in this path";
-    EXPECT_NEAR(path.points.back().y, 0.0f, 0.05f) << "Last key shares the top-row y-coordinate";
+    EXPECT_NEAR(path.points.back().x, 0.0f, 0.05f)
+        << "Last key is the leftmost key in this path";
+    EXPECT_NEAR(path.points.back().y, 0.0f, 0.05f)
+        << "Last key shares the top-row y-coordinate";
 }
 
 TEST_F(IdealPathGeneratorTest, SingleCharWordProducesSinglePoint64Times) {

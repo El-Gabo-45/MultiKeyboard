@@ -3,7 +3,9 @@ package com.elgabo45.multikeyboard.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
+
 import com.elgabo45.multikeyboard.input.Language;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,7 +48,6 @@ public final class Prefs {
     public static final String KEY_EMOJI_RECENTS_ENABLED = "emoji_recents_enabled";
     public static final String KEY_CLIPBOARD_HISTORY = "clipboard_history";
     public static final String KEY_CLIPBOARD_ITEMS = "clipboard_items";
-    public static final String KEY_CLIPBOARD_ENTRIES = "clipboard_entries";
     public static final String KEY_TOOLBAR_ORDER = "toolbar_order";
     public static final String KEY_TOOLBAR_ENABLED = "toolbar_enabled";
     public static final String KEY_EMOJI_SIZE = "emoji_size";
@@ -81,18 +82,12 @@ public final class Prefs {
     public static final String TOOLBAR_UNDO = "undo";
     public static final String TOOLBAR_ONE_HANDED = "one_handed";
     public static final String[] TOOLBAR_ALL = {
-        TOOLBAR_MENU,
-        TOOLBAR_EMOJI,
-        TOOLBAR_CLIPBOARD,
-        TOOLBAR_EDIT,
-        TOOLBAR_RESIZE,
-        TOOLBAR_SETTINGS,
-        TOOLBAR_HIDE,
-        TOOLBAR_LANGUAGES,
-        TOOLBAR_UNDO,
-        TOOLBAR_ONE_HANDED
+            TOOLBAR_MENU, TOOLBAR_EMOJI, TOOLBAR_CLIPBOARD, TOOLBAR_EDIT,
+            TOOLBAR_RESIZE, TOOLBAR_SETTINGS, TOOLBAR_HIDE,
+            TOOLBAR_LANGUAGES, TOOLBAR_UNDO, TOOLBAR_ONE_HANDED
     };
-    private static final String TOOLBAR_DEFAULT = "menu,emoji,clipboard,edit,resize,settings,hide";
+    private static final String TOOLBAR_DEFAULT =
+            "menu,emoji,clipboard,edit,resize,settings,hide";
 
     private static final int CLIPBOARD_LIMIT = 24;
     private static final int CLIPBOARD_TEXT_LIMIT = 4000;
@@ -118,7 +113,8 @@ public final class Prefs {
     public static final String JP_KANA_KATAKANA = "katakana";
     public static final String JP_KANA_HALFWIDTH = "halfwidth";
 
-    private Prefs() {}
+    private Prefs() {
+    }
 
     private static SharedPreferences sp(Context context) {
         return PreferenceManager.getDefaultSharedPreferences(context);
@@ -169,8 +165,8 @@ public final class Prefs {
         if (!Language.supportsLayoutChoice(language)) {
             return language.layout;
         }
-        int stored =
-                sp(context).getInt(KEY_LANGUAGE_LAYOUT_PREFIX + language.code, language.layout);
+        int stored = sp(context).getInt(
+                KEY_LANGUAGE_LAYOUT_PREFIX + language.code, language.layout);
         return Language.isLayoutAllowed(language, stored) ? stored : language.layout;
     }
 
@@ -298,6 +294,7 @@ public final class Prefs {
     public static void setLearning(Context context, boolean value) {
         sp(context).edit().putBoolean(KEY_LEARNING, value).apply();
     }
+
 
     public static int getLongPressMs(Context context) {
         return Util.clamp(sp(context).getInt(KEY_LONG_PRESS_MS, 300), 200, 900);
@@ -505,8 +502,7 @@ public final class Prefs {
         return result;
     }
 
-    private static void saveToolbar(
-            Context context, String key, List<String> items, boolean enabledList) {
+    private static void saveToolbar(Context context, String key, List<String> items, boolean enabledList) {
         StringBuilder sb = new StringBuilder();
         for (String item : items) {
             if (!isToolbarItemKnown(item) || (enabledList && !isToolbarItemKnown(item))) {
@@ -549,9 +545,9 @@ public final class Prefs {
     }
 
     /**
-     * Pins a toolbar item and moves it to the given index among the enabled shortcuts (excluding
-     * the fixed tools-menu button). Used by long-press drag-and-drop from the tools panel onto the
-     * main toolbar.
+     * Pins a toolbar item and moves it to the given index among the enabled
+     * shortcuts (excluding the fixed tools-menu button). Used by long-press
+     * drag-and-drop from the tools panel onto the main toolbar.
      */
     public static void reorderToolbarItem(Context context, String item, int shortcutIndex) {
         if (!isToolbarItemKnown(item)) {
@@ -795,187 +791,53 @@ public final class Prefs {
 
     public static List<String> getClipboardHistory(Context context) {
         List<String> result = new ArrayList<String>();
-        for (ClipboardEntry entry : getClipboardEntries(context)) {
-            if (entry.isText() && entry.text != null && entry.text.length() > 0) {
-                result.add(entry.text);
-            }
-        }
-        return result;
-    }
-
-    public static List<ClipboardEntry> getClipboardEntries(Context context) {
-        List<ClipboardEntry> result = new ArrayList<ClipboardEntry>();
-        String raw = sp(context).getString(KEY_CLIPBOARD_ENTRIES, "");
-        if (raw != null && raw.length() > 0) {
-            try {
-                org.json.JSONArray array = new org.json.JSONArray(raw);
-                for (int i = 0; i < array.length(); i++) {
-                    org.json.JSONObject object = array.optJSONObject(i);
-                    if (object != null) {
-                        int type = object.optInt("type", ClipboardEntry.TYPE_TEXT);
-                        if (type == ClipboardEntry.TYPE_IMAGE) {
-                            ClipboardEntry entry =
-                                    ClipboardEntry.image(
-                                            object.optString("path", ""),
-                                            object.optString("mime", "image/*"),
-                                            null);
-                            if (entry != null) {
-                                result.add(entry);
-                            }
-                        } else {
-                            ClipboardEntry entry =
-                                    ClipboardEntry.text(object.optString("text", ""));
-                            if (entry != null) {
-                                result.add(entry);
-                            }
-                        }
-                    } else {
-                        ClipboardEntry entry = ClipboardEntry.text(array.optString(i, ""));
-                        if (entry != null) {
-                            result.add(entry);
-                        }
-                    }
-                }
-            } catch (Exception ignored) {
-            }
+        String raw = sp(context).getString(KEY_CLIPBOARD_ITEMS, "");
+        if (raw == null || raw.length() == 0) {
             return result;
         }
-        // Migrate the old text-only history key once.
-        String legacy = sp(context).getString(KEY_CLIPBOARD_ITEMS, "");
-        if (legacy != null && legacy.length() > 0) {
-            try {
-                org.json.JSONArray array = new org.json.JSONArray(legacy);
-                for (int i = 0; i < array.length(); i++) {
-                    ClipboardEntry entry = ClipboardEntry.text(array.optString(i, ""));
-                    if (entry != null) {
-                        result.add(entry);
-                    }
+        try {
+            org.json.JSONArray array = new org.json.JSONArray(raw);
+            for (int i = 0; i < array.length(); i++) {
+                String item = array.optString(i, "");
+                if (item.length() > 0) {
+                    result.add(item);
                 }
-            } catch (Exception ignored) {
             }
-            saveClipboardEntries(context, result);
-            sp(context).edit().remove(KEY_CLIPBOARD_ITEMS).apply();
+        } catch (Exception ignored) {
         }
         return result;
     }
 
-    private static void saveClipboardEntries(Context context, List<ClipboardEntry> items) {
+    private static void saveClipboardHistory(Context context, List<String> items) {
         org.json.JSONArray array = new org.json.JSONArray();
-        for (ClipboardEntry entry : items) {
-            if (entry == null) {
-                continue;
-            }
-            try {
-                org.json.JSONObject object = new org.json.JSONObject();
-                if (entry.isImage()) {
-                    object.put("type", ClipboardEntry.TYPE_IMAGE);
-                    object.put("path", entry.path == null ? "" : entry.path);
-                    object.put("mime", entry.mime == null ? "image/*" : entry.mime);
-                } else {
-                    object.put("type", ClipboardEntry.TYPE_TEXT);
-                    object.put("text", entry.text == null ? "" : entry.text);
-                }
-                array.put(object);
-            } catch (Exception ignored) {
-            }
+        for (String item : items) {
+            array.put(item);
         }
-        sp(context).edit().putString(KEY_CLIPBOARD_ENTRIES, array.toString()).apply();
-    }
-
-    private static void trimClipboardEntries(Context context, List<ClipboardEntry> items) {
-        while (items.size() > CLIPBOARD_LIMIT) {
-            ClipboardEntry removed = items.remove(items.size() - 1);
-            if (removed.isImage() && removed.path != null && !hasImagePath(items, removed.path)) {
-                ClipboardImageStore.delete(removed.path);
-            }
-        }
-    }
-
-    private static boolean hasImagePath(List<ClipboardEntry> items, String path) {
-        for (ClipboardEntry item : items) {
-            if (item != null && item.isImage() && path.equals(item.path)) {
-                return true;
-            }
-        }
-        return false;
+        sp(context).edit().putString(KEY_CLIPBOARD_ITEMS, array.toString()).apply();
     }
 
     public static void addClipboardItem(Context context, String text) {
         if (!isClipboardHistoryEnabled(context) || text == null || text.length() == 0) {
             return;
         }
-        String item =
-                text.length() > CLIPBOARD_TEXT_LIMIT
-                        ? text.substring(0, CLIPBOARD_TEXT_LIMIT)
-                        : text;
-        ClipboardEntry entry = ClipboardEntry.text(item);
-        if (entry == null) {
-            return;
+        String item = text.length() > CLIPBOARD_TEXT_LIMIT
+                ? text.substring(0, CLIPBOARD_TEXT_LIMIT) : text;
+        List<String> items = getClipboardHistory(context);
+        items.remove(item);
+        items.add(0, item);
+        while (items.size() > CLIPBOARD_LIMIT) {
+            items.remove(items.size() - 1);
         }
-        List<ClipboardEntry> items = getClipboardEntries(context);
-        for (int i = items.size() - 1; i >= 0; i--) {
-            ClipboardEntry existing = items.get(i);
-            if (existing.isText() && item.equals(existing.text)) {
-                items.remove(i);
-            }
-        }
-        items.add(0, entry);
-        trimClipboardEntries(context, items);
-        saveClipboardEntries(context, items);
-    }
-
-    public static void addClipboardImage(Context context, String path, String mime) {
-        if (!isClipboardHistoryEnabled(context) || path == null || path.length() == 0) {
-            return;
-        }
-        ClipboardEntry entry = ClipboardEntry.image(path, mime, null);
-        if (entry == null) {
-            return;
-        }
-        List<ClipboardEntry> items = getClipboardEntries(context);
-        for (int i = items.size() - 1; i >= 0; i--) {
-            ClipboardEntry existing = items.get(i);
-            if (existing.isImage() && existing.path != null && existing.path.equals(entry.path)) {
-                items.remove(i);
-            }
-        }
-        items.add(0, entry);
-        trimClipboardEntries(context, items);
-        saveClipboardEntries(context, items);
-    }
-
-    public static void removeClipboardEntry(Context context, ClipboardEntry entry) {
-        if (entry == null) {
-            return;
-        }
-        List<ClipboardEntry> items = getClipboardEntries(context);
-        for (int i = items.size() - 1; i >= 0; i--) {
-            if (items.get(i).equals(entry)) {
-                items.remove(i);
-            }
-        }
-        if (entry.isImage() && entry.path != null && !hasImagePath(items, entry.path)) {
-            ClipboardImageStore.delete(entry.path);
-        }
-        saveClipboardEntries(context, items);
+        saveClipboardHistory(context, items);
     }
 
     public static void removeClipboardItem(Context context, String text) {
-        if (text == null) {
-            return;
-        }
-        List<ClipboardEntry> items = getClipboardEntries(context);
-        for (int i = items.size() - 1; i >= 0; i--) {
-            ClipboardEntry existing = items.get(i);
-            if (existing.isText() && text.equals(existing.text)) {
-                items.remove(i);
-            }
-        }
-        saveClipboardEntries(context, items);
+        List<String> items = getClipboardHistory(context);
+        items.remove(text);
+        saveClipboardHistory(context, items);
     }
 
     public static void clearClipboardHistory(Context context) {
-        sp(context).edit().remove(KEY_CLIPBOARD_ENTRIES).remove(KEY_CLIPBOARD_ITEMS).apply();
-        ClipboardImageStore.clearAll(context);
+        sp(context).edit().remove(KEY_CLIPBOARD_ITEMS).apply();
     }
 }

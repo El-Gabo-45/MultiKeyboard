@@ -1,9 +1,8 @@
 #pragma once
 
 #include <vector>
-
-#include "GestureCandidate.h"
 #include "GesturePath.h"
+#include "GestureCandidate.h"
 #include "SwipeTypeTypes.h"
 
 /**
@@ -54,7 +53,8 @@ public:
      * @pre gesture.points.size() == RESAMPLE_COUNT
      * @pre idealPath.points.size() == RESAMPLE_COUNT
      */
-    float computeDTWDistance(const GesturePath& gesture, const GesturePath& idealPath) const;
+    float computeDTWDistance(const GesturePath& gesture,
+                             const GesturePath& idealPath) const;
 
     /**
      * @brief Score a candidate by combining DTW distance with frequency.
@@ -68,12 +68,12 @@ public:
      * @param maxFrequency     Maximum frequency in the dictionary (for normalization)
      * @return Confidence score in [0.0, 1.0].
      */
-    float computeConfidence(float dtwDistance, float maxDTWDistance, uint32_t frequency,
-                            uint32_t maxFrequency) const;
+    float computeConfidence(float dtwDistance, float maxDTWDistance,
+                            uint32_t frequency, uint32_t maxFrequency) const;
 
 private:
     struct Impl;
     Impl* pImpl;
 };
 
-}  // namespace swipetype
+} // namespace swipetype

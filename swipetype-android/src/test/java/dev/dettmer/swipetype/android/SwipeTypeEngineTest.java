@@ -1,20 +1,23 @@
 package dev.dettmer.swipetype.android;
 
-import static org.junit.Assert.*;
-
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.*;
 
 /**
  * Unit tests for {@link SwipeTypeEngine} using Robolectric.
  *
- * <p>These tests run on the JVM without an Android device or emulator. They verify the Java-layer
- * logic (init, layout, gesture routing) and the JNI boundary contract.
+ * <p>These tests run on the JVM without an Android device or emulator.
+ * They verify the Java-layer logic (init, layout, gesture routing) and
+ * the JNI boundary contract.</p>
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
@@ -30,7 +33,7 @@ public class SwipeTypeEngineTest {
             engine = new SwipeTypeEngine();
         } catch (UnsatisfiedLinkError | NoClassDefFoundError e) {
             org.junit.Assume.assumeTrue(
-                    "Native library not available in JVM tests: " + e.getMessage(), false);
+                "Native library not available in JVM tests: " + e.getMessage(), false);
         }
     }
 

@@ -211,6 +211,5 @@ statistics generated from sentences of the Tatoeba Project
 Only aggregated word-transition frequencies are stored; no sentence text is
 included in the application.
 
-The remainder of this project is licensed under the GNU General Public
-License, version 3.0 (GPLv3); see LICENSE. Third-party components remain
-under their respective licenses listed above.
+The remainder of this project is licensed under the Apache License, Version 2.0;
+see LICENSE.

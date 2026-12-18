@@ -1,8 +1,7 @@
 #pragma once
 
-#include <cstdint>
 #include <vector>
-
+#include <cstdint>
 #include "GesturePoint.h"
 
 /**
@@ -58,8 +57,8 @@ struct GesturePath {
 
     /** @return true if the path has the expected number of points. */
     bool isValid() const {
-        return static_cast<int>(points.size()) == 64;  // RESAMPLE_COUNT
+        return static_cast<int>(points.size()) == 64; // RESAMPLE_COUNT
     }
 };
 
-}  // namespace swipetype
+} // namespace swipetype

@@ -2,6 +2,7 @@ package com.elgabo45.multikeyboard.input;
 
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
+
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -10,19 +11,22 @@ import java.nio.ByteOrder;
 import java.nio.channels.FileChannel;
 
 /**
- * Reads compact binary dictionary assets without putting the whole payload on the Dalvik heap.
+ * Reads compact binary dictionary assets without putting the whole payload on
+ * the Dalvik heap.
  *
- * <p>When the asset is stored uncompressed in the APK (aaptOptions noCompress "bin"), we memory-map
- * it for zero-copy access. Otherwise we fall back to reading into a direct ByteBuffer.
+ * <p>When the asset is stored uncompressed in the APK (aaptOptions noCompress
+ * "bin"), we memory-map it for zero-copy access. Otherwise we fall back to
+ * reading into a direct ByteBuffer.</p>
  */
 final class AssetBuffers {
     static final int HEADER_BYTES = 64;
 
-    private AssetBuffers() {}
+    private AssetBuffers() {
+    }
 
-    static ByteBuffer mapOrRead(
-            Context context, String assetName, int expectedMagic, int expectedVersion, int maxBytes)
-            throws IOException {
+    static ByteBuffer mapOrRead(Context context, String assetName,
+                                int expectedMagic, int expectedVersion,
+                                int maxBytes) throws IOException {
         // Preferred path: zero-copy mmap of an uncompressed asset.
         AssetFileDescriptor afd = null;
         FileInputStream fis = null;
@@ -32,16 +36,14 @@ final class AssetBuffers {
             if (length >= HEADER_BYTES && length <= maxBytes) {
                 fis = afd.createInputStream();
                 FileChannel channel = fis.getChannel();
-                ByteBuffer mapped =
-                        channel.map(FileChannel.MapMode.READ_ONLY, afd.getStartOffset(), length);
+                ByteBuffer mapped = channel.map(FileChannel.MapMode.READ_ONLY,
+                        afd.getStartOffset(), length);
                 mapped.order(ByteOrder.BIG_ENDIAN);
                 int magic = mapped.getInt(0);
                 int version = mapped.getInt(4);
                 int total = mapped.getInt(8);
-                if (magic == expectedMagic
-                        && version == expectedVersion
-                        && total >= HEADER_BYTES
-                        && total <= length) {
+                if (magic == expectedMagic && version == expectedVersion
+                        && total >= HEADER_BYTES && total <= length) {
                     if (mapped.limit() != total) {
                         mapped.limit(total);
                     }
@@ -64,9 +66,8 @@ final class AssetBuffers {
         }
     }
 
-    static ByteBuffer readDirect(
-            InputStream in, int expectedMagic, int expectedVersion, int maxBytes)
-            throws IOException {
+    static ByteBuffer readDirect(InputStream in, int expectedMagic, int expectedVersion,
+                                 int maxBytes) throws IOException {
         byte[] head = new byte[HEADER_BYTES];
         readFully(in, head, 0, HEADER_BYTES);
         ByteBuffer header = ByteBuffer.wrap(head).order(ByteOrder.BIG_ENDIAN);
@@ -97,8 +98,8 @@ final class AssetBuffers {
         return out;
     }
 
-    static ByteBuffer readHeap(InputStream in, int expectedMagic, int expectedVersion, int maxBytes)
-            throws IOException {
+    static ByteBuffer readHeap(InputStream in, int expectedMagic, int expectedVersion,
+                               int maxBytes) throws IOException {
         byte[] head = new byte[HEADER_BYTES];
         readFully(in, head, 0, HEADER_BYTES);
         ByteBuffer header = ByteBuffer.wrap(head).order(ByteOrder.BIG_ENDIAN);
@@ -124,7 +125,8 @@ final class AssetBuffers {
         return ByteBuffer.wrap(all).order(ByteOrder.BIG_ENDIAN);
     }
 
-    private static void readFully(InputStream in, byte[] dst, int off, int len) throws IOException {
+    private static void readFully(InputStream in, byte[] dst, int off, int len)
+            throws IOException {
         int done = 0;
         while (done < len) {
             int read = in.read(dst, off + done, len - done);
@@ -137,19 +139,13 @@ final class AssetBuffers {
 
     private static void closeQuietly(InputStream in) {
         if (in != null) {
-            try {
-                in.close();
-            } catch (Throwable ignored) {
-            }
+            try { in.close(); } catch (Throwable ignored) { }
         }
     }
 
     private static void closeQuietly(AssetFileDescriptor afd) {
         if (afd != null) {
-            try {
-                afd.close();
-            } catch (Throwable ignored) {
-            }
+            try { afd.close(); } catch (Throwable ignored) { }
         }
     }
 }

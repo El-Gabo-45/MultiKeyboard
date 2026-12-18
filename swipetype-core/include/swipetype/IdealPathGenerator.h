@@ -1,9 +1,8 @@
 #pragma once
 
 #include <string>
-#include <unordered_map>
 #include <vector>
-
+#include <unordered_map>
 #include "GesturePath.h"
 #include "KeyboardLayout.h"
 #include "SwipeTypeTypes.h"
@@ -93,4 +92,4 @@ private:
     Impl* pImpl;
 };
 
-}  // namespace swipetype
+} // namespace swipetype

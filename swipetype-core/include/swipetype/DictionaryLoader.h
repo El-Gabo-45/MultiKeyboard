@@ -1,9 +1,8 @@
 #pragma once
 
-#include <cstdint>
 #include <string>
 #include <vector>
-
+#include <cstdint>
 #include "SwipeTypeTypes.h"
 
 /**
@@ -139,7 +138,8 @@ public:
      * @param endChar    Last character (lowercase ASCII)
      * @return Vector of matching entries. Empty if none found.
      */
-    std::vector<const DictionaryEntry*> getEntriesWithStartEnd(char startChar, char endChar) const;
+    std::vector<const DictionaryEntry*> getEntriesWithStartEnd(char startChar,
+                                                                char endChar) const;
 
     /**
      * @brief Look up a specific word.
@@ -160,4 +160,4 @@ private:
     Impl* pImpl;
 };
 
-}  // namespace swipetype
+} // namespace swipetype

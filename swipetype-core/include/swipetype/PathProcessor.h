@@ -49,7 +49,8 @@ public:
      * @pre raw.points.size() >= MIN_GESTURE_POINTS
      * @post result.points.size() == RESAMPLE_COUNT || result.points.empty()
      */
-    GesturePath normalize(const RawGesturePath& raw, const KeyboardLayout& layout) const;
+    GesturePath normalize(const RawGesturePath& raw,
+                          const KeyboardLayout& layout) const;
 
     /**
      * @brief Configure the minimum point distance for deduplication.
@@ -71,4 +72,4 @@ private:
     Impl* pImpl;
 };
 
-}  // namespace swipetype
+} // namespace swipetype

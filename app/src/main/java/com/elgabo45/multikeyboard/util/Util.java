@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.util.DisplayMetrics;
+
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -15,7 +16,8 @@ import java.util.Locale;
 /** Small, dependency-free helpers shared by the keyboard and settings UI. */
 public final class Util {
 
-    private Util() {}
+    private Util() {
+    }
 
     /** Reads a bundled UTF-8 word/phrase data file; returns empty on any error. */
     public static List<String> readAssetLines(Context context, String assetName) {
@@ -93,74 +95,6 @@ public final class Util {
         return true;
     }
 
-    public static boolean isWordCodePoint(int cp) {
-        return Character.isLetter(cp) || cp == '\'' || cp == '\u2019' || cp == '-';
-    }
-
-    /**
-     * Returns the contiguous word characters immediately before the cursor, or an empty string when
-     * the cursor is not directly after a word (for example after a space or punctuation).
-     */
-    public static String wordEndingAtCursor(CharSequence textBeforeCursor) {
-        if (textBeforeCursor == null || textBeforeCursor.length() == 0) {
-            return "";
-        }
-        String text = textBeforeCursor.toString();
-        int start = text.length();
-        while (start > 0) {
-            int cp = text.codePointBefore(start);
-            if (!isWordCodePoint(cp)) {
-                break;
-            }
-            start -= Character.charCount(cp);
-        }
-        return text.substring(start);
-    }
-
-    /**
-     * Extracts the word ending just before the cursor and the word before it.
-     *
-     * @return a two-element array: {@code [lastWord, previousWord]}; empty strings when absent.
-     */
-    public static String[] previousWords(CharSequence textBeforeCursor) {
-        String absent = "";
-        if (textBeforeCursor == null || textBeforeCursor.length() == 0) {
-            return new String[] {absent, absent};
-        }
-        String text = textBeforeCursor.toString();
-        int end = text.length();
-        String last = "";
-        String previous = "";
-        for (int pass = 0; pass < 2; pass++) {
-            while (end > 0) {
-                int cp = text.codePointBefore(end);
-                if (isWordCodePoint(cp)) {
-                    break;
-                }
-                end -= Character.charCount(cp);
-            }
-            if (end <= 0) {
-                break;
-            }
-            int start = end;
-            while (start > 0) {
-                int cp = text.codePointBefore(start);
-                if (!isWordCodePoint(cp)) {
-                    break;
-                }
-                start -= Character.charCount(cp);
-            }
-            String token = text.substring(start, end);
-            if (pass == 0) {
-                last = token;
-            } else {
-                previous = token;
-            }
-            end = start;
-        }
-        return new String[] {last, previous};
-    }
-
     public static String lastCodePoint(String text) {
         if (text == null || text.length() == 0) {
             return "";
@@ -180,9 +114,8 @@ public final class Util {
     }
 
     public static boolean isDarkColor(int color) {
-        double luminance =
-                (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color))
-                        / 255.0;
+        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color)
+                + 0.114 * Color.blue(color)) / 255.0;
         return luminance < 0.60;
     }
 

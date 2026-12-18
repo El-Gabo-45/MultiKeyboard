@@ -1,7 +1,9 @@
 package com.elgabo45.multikeyboard.input;
 
 import android.content.Context;
+
 import com.elgabo45.multikeyboard.util.Util;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -17,13 +19,14 @@ import java.util.Locale;
 /**
  * A compact, frequency-ranked word list loaded from a binary asset.
  *
- * <p>All word/reading characters, offsets and frequencies live in a single off-heap ByteBuffer (and
- * small index metadata). The Japanese asset has >200k entries; keeping it off the Dalvik heap
- * avoids multi-megabyte allocations and the long stop-the-world GC pauses they cause while
- * switching languages on old Android devices.
+ * <p>All word/reading characters, offsets and frequencies live in a single
+ * off-heap ByteBuffer (and small index metadata). The Japanese asset has
+ * >200k entries; keeping it off the Dalvik heap avoids multi-megabyte
+ * allocations and the long stop-the-world GC pauses they cause while
+ * switching languages on old Android devices.</p>
  *
- * <p>Text dictionaries are still supported through {@link #fromReader} for unit tests and as a
- * fallback if the generated binary asset is absent.
+ * <p>Text dictionaries are still supported through {@link #fromReader} for
+ * unit tests and as a fallback if the generated binary asset is absent.</p>
  */
 public class Dictionary {
 
@@ -79,9 +82,8 @@ public class Dictionary {
         String code = language.code;
         String base = stripExtension(language.dictionaryAsset);
         try {
-            ByteBuffer buffer =
-                    AssetBuffers.mapOrRead(
-                            context, "dict/" + base + ".bin", MAGIC, VERSION, MAX_BINARY_BYTES);
+            ByteBuffer buffer = AssetBuffers.mapOrRead(context, "dict/" + base + ".bin",
+                    MAGIC, VERSION, MAX_BINARY_BYTES);
             Dictionary dictionary = new Dictionary(code);
             if (dictionary.bind(buffer)) {
                 return dictionary;
@@ -155,10 +157,8 @@ public class Dictionary {
         int f = buffer.getInt(40);
         int wordOrd = buffer.getInt(44);
         int freqOrd = buffer.getInt(48);
-        if (wc < HEADER_BYTES
-                || nc < HEADER_BYTES
-                || wo < HEADER_BYTES
-                || no < HEADER_BYTES
+        if (wc < HEADER_BYTES || nc < HEADER_BYTES
+                || wo < HEADER_BYTES || no < HEADER_BYTES
                 || f < HEADER_BYTES
                 || wo + (n + 1) * 4 > total
                 || no + (n + 1) * 4 > total
@@ -196,8 +196,8 @@ public class Dictionary {
     /** Parses and indexes dictionary entries; package-visible for unit tests. */
     static Dictionary fromReader(String languageCode, Reader reader) {
         Dictionary dictionary = new Dictionary(languageCode);
-        boolean japaneseFamily =
-                Language.JA.equals(languageCode) || Language.isPhonetic(languageCode);
+        boolean japaneseFamily = Language.JA.equals(languageCode)
+                || Language.isPhonetic(languageCode);
         Builder builder = new Builder();
         try {
             if (japaneseFamily) {
@@ -335,15 +335,13 @@ public class Dictionary {
     }
 
     /**
-     * Builds the SymSpell correction index. Call from a background thread (or lazily when only a
-     * small dictionary needs it); never build it for CJK dictionaries that do not use
-     * autocorrection.
+     * Builds the SymSpell correction index. Call from a background thread (or
+     * lazily when only a small dictionary needs it); never build it for CJK
+     * dictionaries that do not use autocorrection.
      */
     public void ensureCorrectionIndex() {
-        if (Language.JA.equals(languageCode)
-                || Language.isPhonetic(languageCode)
-                || freqOrderCount == 0
-                || data == null) {
+        if (Language.JA.equals(languageCode) || Language.isPhonetic(languageCode)
+                || freqOrderCount == 0 || data == null) {
             return;
         }
         ensureDeletes();
@@ -716,8 +714,8 @@ public class Dictionary {
         return aLen - bLen;
     }
 
-    private static int comparePrimary(
-            int ia, int ib, char[] chars, int[] off, int[] len, int[] frequencies) {
+    private static int comparePrimary(int ia, int ib, char[] chars, int[] off, int[] len,
+                                      int[] frequencies) {
         int c = compareSlices(chars, off[ia], len[ia], off[ib], len[ib]);
         if (c != 0) {
             return c;
@@ -730,40 +728,17 @@ public class Dictionary {
         return 0;
     }
 
-    private static void swapEntries(
-            int ia,
-            int ib,
-            int[] wordOff,
-            int[] wordLen,
-            int[] normOff,
-            int[] normLen,
-            int[] freq) {
-        int t = wordOff[ia];
-        wordOff[ia] = wordOff[ib];
-        wordOff[ib] = t;
-        t = wordLen[ia];
-        wordLen[ia] = wordLen[ib];
-        wordLen[ib] = t;
-        t = normOff[ia];
-        normOff[ia] = normOff[ib];
-        normOff[ib] = t;
-        t = normLen[ia];
-        normLen[ia] = normLen[ib];
-        normLen[ib] = t;
-        t = freq[ia];
-        freq[ia] = freq[ib];
-        freq[ib] = t;
+    private static void swapEntries(int ia, int ib, int[] wordOff, int[] wordLen,
+                                    int[] normOff, int[] normLen, int[] freq) {
+        int t = wordOff[ia]; wordOff[ia] = wordOff[ib]; wordOff[ib] = t;
+        t = wordLen[ia]; wordLen[ia] = wordLen[ib]; wordLen[ib] = t;
+        t = normOff[ia]; normOff[ia] = normOff[ib]; normOff[ib] = t;
+        t = normLen[ia]; normLen[ia] = normLen[ib]; normLen[ib] = t;
+        t = freq[ia]; freq[ia] = freq[ib]; freq[ib] = t;
     }
 
-    private static void siftPrimary(
-            int root,
-            int end,
-            char[] chars,
-            int[] wordOff,
-            int[] wordLen,
-            int[] normOff,
-            int[] normLen,
-            int[] freq) {
+    private static void siftPrimary(int root, int end, char[] chars, int[] wordOff,
+                                    int[] wordLen, int[] normOff, int[] normLen, int[] freq) {
         while (true) {
             int child = (root << 1) + 1;
             if (child >= end) {
@@ -781,14 +756,8 @@ public class Dictionary {
         }
     }
 
-    private static void heapSortPrimary(
-            int n,
-            char[] chars,
-            int[] wordOff,
-            int[] wordLen,
-            int[] normOff,
-            int[] normLen,
-            int[] freq) {
+    private static void heapSortPrimary(int n, char[] chars, int[] wordOff, int[] wordLen,
+                                        int[] normOff, int[] normLen, int[] freq) {
         for (int start = (n >> 1) - 1; start >= 0; start--) {
             siftPrimary(start, n, chars, wordOff, wordLen, normOff, normLen, freq);
         }
@@ -807,14 +776,13 @@ public class Dictionary {
             siftWord(idx, start, n, chars, off, len);
         }
         for (int end = n - 1; end > 0; end--) {
-            int t = idx[0];
-            idx[0] = idx[end];
-            idx[end] = t;
+            int t = idx[0]; idx[0] = idx[end]; idx[end] = t;
             siftWord(idx, 0, end, chars, off, len);
         }
     }
 
-    private static void siftWord(int[] idx, int root, int end, char[] chars, int[] off, int[] len) {
+    private static void siftWord(int[] idx, int root, int end, char[] chars,
+                                 int[] off, int[] len) {
         while (true) {
             int child = (root << 1) + 1;
             if (child >= end) {
@@ -826,15 +794,13 @@ public class Dictionary {
             if (compareWords(idx[root], idx[child], chars, off, len) >= 0) {
                 return;
             }
-            int t = idx[root];
-            idx[root] = idx[child];
-            idx[child] = t;
+            int t = idx[root]; idx[root] = idx[child]; idx[child] = t;
             root = child;
         }
     }
 
-    private static int compareFrequency(
-            int ia, int ib, int[] frequencies, int[] lengths, char[] wordChars, int[] wordOff) {
+    private static int compareFrequency(int ia, int ib, int[] frequencies, int[] lengths,
+                                        char[] wordChars, int[] wordOff) {
         int fa = frequencies[ia];
         int fb = frequencies[ib];
         if (fa != fb) {
@@ -848,50 +814,33 @@ public class Dictionary {
         return compareSlices(wordChars, wordOff[ia], la, wordOff[ib], lb);
     }
 
-    private static void heapSortFrequency(
-            int[] idx, int n, int[] frequencies, int[] lengths, char[] wordChars, int[] wordOff) {
+    private static void heapSortFrequency(int[] idx, int n, int[] frequencies, int[] lengths,
+                                          char[] wordChars, int[] wordOff) {
         for (int start = (n >> 1) - 1; start >= 0; start--) {
             siftFrequency(idx, start, n, frequencies, lengths, wordChars, wordOff);
         }
         for (int end = n - 1; end > 0; end--) {
-            int t = idx[0];
-            idx[0] = idx[end];
-            idx[end] = t;
+            int t = idx[0]; idx[0] = idx[end]; idx[end] = t;
             siftFrequency(idx, 0, end, frequencies, lengths, wordChars, wordOff);
         }
     }
 
-    private static void siftFrequency(
-            int[] idx,
-            int root,
-            int end,
-            int[] frequencies,
-            int[] lengths,
-            char[] wordChars,
-            int[] wordOff) {
+    private static void siftFrequency(int[] idx, int root, int end, int[] frequencies,
+                                      int[] lengths, char[] wordChars, int[] wordOff) {
         while (true) {
             int child = (root << 1) + 1;
             if (child >= end) {
                 return;
             }
-            if (child + 1 < end
-                    && compareFrequency(
-                                    idx[child],
-                                    idx[child + 1],
-                                    frequencies,
-                                    lengths,
-                                    wordChars,
-                                    wordOff)
-                            < 0) {
+            if (child + 1 < end && compareFrequency(idx[child], idx[child + 1],
+                    frequencies, lengths, wordChars, wordOff) < 0) {
                 child++;
             }
-            if (compareFrequency(idx[root], idx[child], frequencies, lengths, wordChars, wordOff)
-                    >= 0) {
+            if (compareFrequency(idx[root], idx[child], frequencies, lengths,
+                    wordChars, wordOff) >= 0) {
                 return;
             }
-            int t = idx[root];
-            idx[root] = idx[child];
-            idx[child] = t;
+            int t = idx[root]; idx[root] = idx[child]; idx[child] = t;
             root = child;
         }
     }
@@ -1151,7 +1100,8 @@ public class Dictionary {
 
     /** Exact kanji conversion lookup by hiragana reading, best ranked first. */
     public List<String> lookupJapaneseExact(String reading, int max) {
-        if (reading == null || reading.length() == 0 || max <= 0 || data == null || count == 0) {
+        if (reading == null || reading.length() == 0 || max <= 0
+                || data == null || count == 0) {
             return Collections.emptyList();
         }
         String key = toHiragana(reading);
@@ -1196,7 +1146,8 @@ public class Dictionary {
 
     /** Predictive kanji conversion: words whose reading starts with the input. */
     public List<String> lookupJapanesePredictive(String reading, int max) {
-        if (reading == null || reading.length() == 0 || max <= 0 || data == null || count == 0) {
+        if (reading == null || reading.length() == 0 || max <= 0
+                || data == null || count == 0) {
             return Collections.emptyList();
         }
         String key = toHiragana(reading);

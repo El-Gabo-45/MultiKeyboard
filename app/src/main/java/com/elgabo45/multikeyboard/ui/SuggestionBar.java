@@ -13,10 +13,12 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.widget.Scroller;
+
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -91,26 +93,25 @@ public class SuggestionBar extends View {
     private float toolbarDownRawY;
     private float toolbarRawX;
     private float toolbarRawY;
-    private final Runnable toolbarLongPress =
-            new Runnable() {
-                @Override
-                public void run() {
-                    if (!editMode || editPressIndex < 0 || editPressIndex >= editCount) {
-                        return;
-                    }
-                    toolbarDragging = true;
-                    toolbarDragId = editIds[editPressIndex];
-                    toolbarDragIcon = editIcons[editPressIndex];
-                    editPressIndex = -1;
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    if (overlay != null) {
-                        overlay.showToolbarDragGhost(
-                                toolbarRawX, toolbarRawY, toolbarDragIcon, null);
-                    }
-                    updateToolbarDrop(toolbarRawX, toolbarRawY);
-                    invalidate();
-                }
-            };
+    private final Runnable toolbarLongPress = new Runnable() {
+        @Override
+        public void run() {
+            if (!editMode || editPressIndex < 0 || editPressIndex >= editCount) {
+                return;
+            }
+            toolbarDragging = true;
+            toolbarDragId = editIds[editPressIndex];
+            toolbarDragIcon = editIcons[editPressIndex];
+            editPressIndex = -1;
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            if (overlay != null) {
+                overlay.showToolbarDragGhost(toolbarRawX, toolbarRawY,
+                        toolbarDragIcon, null);
+            }
+            updateToolbarDrop(toolbarRawX, toolbarRawY);
+            invalidate();
+        }
+    };
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -308,7 +309,8 @@ public class SuggestionBar extends View {
                 if (value == null || value.length() == 0) {
                     continue;
                 }
-                if (matched >= suggestions.size() || !value.equals(suggestions.get(matched))) {
+                if (matched >= suggestions.size()
+                        || !value.equals(suggestions.get(matched))) {
                     return false;
                 }
                 matched++;
@@ -374,7 +376,8 @@ public class SuggestionBar extends View {
             if (editCount > 0) {
                 float cell = (w - startX) / editCount;
                 for (int i = 0; i < editCount; i++) {
-                    editRects[i].set(startX + i * cell, 0, startX + (i + 1) * cell, h);
+                    editRects[i].set(startX + i * cell, 0,
+                            startX + (i + 1) * cell, h);
                 }
             }
             for (int i = editCount; i < editRects.length; i++) {
@@ -429,9 +432,8 @@ public class SuggestionBar extends View {
             }
             rect.set(x, dp(2), x + width, h - dp(2));
             float labelWidth = Math.max(0, width - dp(18));
-            CharSequence label =
-                    TextUtils.ellipsize(
-                            suggestions.get(i), textPaint, labelWidth, TextUtils.TruncateAt.END);
+            CharSequence label = TextUtils.ellipsize(suggestions.get(i), textPaint,
+                    labelWidth, TextUtils.TruncateAt.END);
             suggestionLabels.add(label == null ? "" : label.toString());
             x += width;
         }
@@ -516,12 +518,8 @@ public class SuggestionBar extends View {
             drawIcon(canvas, Key.TYPE_MENU, menuRect, iconSize, TARGET_MENU);
         }
         if (expandable) {
-            drawIcon(
-                    canvas,
-                    expanded ? Key.TYPE_CHEVRON_UP : Key.TYPE_HIDE,
-                    expandRect,
-                    dp(20),
-                    TARGET_EXPAND);
+            drawIcon(canvas, expanded ? Key.TYPE_CHEVRON_UP : Key.TYPE_HIDE,
+                    expandRect, dp(20), TARGET_EXPAND);
         } else if (toolbarCount > 1) {
             drawIcon(canvas, toolbarIcons[1], actionRect, iconSize, toolbarTargets[1]);
         } else {
@@ -549,8 +547,8 @@ public class SuggestionBar extends View {
             }
             if (i > 0) {
                 paint.setColor(theme.divider);
-                canvas.drawRect(
-                        rect.left, rect.top + dp(8), rect.left + dp(1), rect.bottom - dp(8), paint);
+                canvas.drawRect(rect.left, rect.top + dp(8), rect.left + dp(1),
+                        rect.bottom - dp(8), paint);
             }
             String text = suggestionLabels.get(i);
             float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
@@ -597,26 +595,13 @@ public class SuggestionBar extends View {
         // Done button replaces the tools button while editing.
         if (editCheckPressed) {
             paint.setColor(Util.withAlpha(theme.accent, 45));
-            canvas.drawRoundRect(
-                    new RectF(
-                            editCheckRect.left + dp(4),
-                            dp(4),
-                            editCheckRect.right - dp(4),
-                            h - dp(4)),
-                    dp(12),
-                    dp(12),
-                    paint);
+            canvas.drawRoundRect(new RectF(editCheckRect.left + dp(4), dp(4),
+                    editCheckRect.right - dp(4), h - dp(4)), dp(12), dp(12), paint);
         }
         int iconColor = theme.dark ? 0xFFAEB1B4 : theme.barText;
-        IconDrawer.draw(
-                canvas,
-                Key.TYPE_CHECK,
-                editCheckRect.centerX(),
-                editCheckRect.centerY(),
-                dp(21),
-                paint,
-                editCheckPressed ? theme.accent : iconColor,
-                false);
+        IconDrawer.draw(canvas, Key.TYPE_CHECK, editCheckRect.centerX(),
+                editCheckRect.centerY(), dp(21), paint,
+                editCheckPressed ? theme.accent : iconColor, false);
 
         float iconSize = dp(21);
         for (int i = 0; i < editCount; i++) {
@@ -627,25 +612,14 @@ public class SuggestionBar extends View {
             boolean isDragSource = toolbarDragging && editIds[i].equals(toolbarDragId);
             if (isDragSource || (toolbarDropOver && toolbarDropIndex == i && toolbarDragging)) {
                 paint.setColor(Util.withAlpha(theme.accent, 40));
-                canvas.drawRoundRect(
-                        new RectF(rect.left + dp(4), dp(4), rect.right - dp(4), h - dp(4)),
-                        dp(12),
-                        dp(12),
-                        paint);
+                canvas.drawRoundRect(new RectF(rect.left + dp(4), dp(4),
+                        rect.right - dp(4), h - dp(4)), dp(12), dp(12), paint);
             }
             int color = isDragSource || toolbarDropOver ? theme.accent : iconColor;
-            boolean oneHandedActive =
-                    editIcons[i] == Key.TYPE_ONE_HANDED
-                            && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(context));
-            IconDrawer.draw(
-                    canvas,
-                    editIcons[i],
-                    rect.centerX(),
-                    rect.centerY(),
-                    iconSize,
-                    paint,
-                    color,
-                    oneHandedActive);
+            boolean oneHandedActive = editIcons[i] == Key.TYPE_ONE_HANDED
+                    && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(context));
+            IconDrawer.draw(canvas, editIcons[i], rect.centerX(), rect.centerY(),
+                    iconSize, paint, color, oneHandedActive);
         }
 
         // Insertion marker while dragging a tool or reordering the toolbar.
@@ -655,11 +629,8 @@ public class SuggestionBar extends View {
             float markerX = startX + toolbarDropIndex * cell;
             markerX = Util.clamp(markerX, startX + dp(2), w - dp(2));
             paint.setColor(theme.accent);
-            canvas.drawRoundRect(
-                    new RectF(markerX - dp(2), dp(3), markerX + dp(2), h - dp(3)),
-                    dp(2),
-                    dp(2),
-                    paint);
+            canvas.drawRoundRect(new RectF(markerX - dp(2), dp(3),
+                    markerX + dp(2), h - dp(3)), dp(2), dp(2), paint);
         }
 
         if (editCount == 0) {
@@ -668,11 +639,9 @@ public class SuggestionBar extends View {
             textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setFakeBoldText(false);
             Paint.FontMetrics fm = textPaint.getFontMetrics();
-            canvas.drawText(
-                    context.getString(R.string.toolbar_empty_hint),
+            canvas.drawText(context.getString(R.string.toolbar_empty_hint),
                     editCheckRect.right + (w - editCheckRect.right) / 2f,
-                    h / 2f - (fm.ascent + fm.descent) / 2f,
-                    textPaint);
+                    h / 2f - (fm.ascent + fm.descent) / 2f, textPaint);
         }
     }
 
@@ -738,7 +707,8 @@ public class SuggestionBar extends View {
         getLocationOnScreen(loc);
         float lx = rawX - loc[0];
         float ly = rawY - loc[1];
-        boolean over = lx >= 0 && lx <= getWidth() && ly >= -dp(28) && ly <= getHeight() + dp(28);
+        boolean over = lx >= 0 && lx <= getWidth()
+                && ly >= -dp(28) && ly <= getHeight() + dp(28);
         int index = computeToolbarDropIndex(lx);
         if (over != toolbarDropOver || index != toolbarDropIndex) {
             toolbarDropOver = over;
@@ -766,22 +736,15 @@ public class SuggestionBar extends View {
         }
         if (pressedTarget == target) {
             paint.setColor(Util.withAlpha(theme.accent, 38));
-            canvas.drawRoundRect(
-                    new RectF(
-                            rect.left + dp(4),
-                            rect.top + dp(4),
-                            rect.right - dp(4),
-                            rect.bottom - dp(4)),
-                    dp(10),
-                    dp(10),
-                    paint);
+            canvas.drawRoundRect(new RectF(rect.left + dp(4), rect.top + dp(4),
+                    rect.right - dp(4), rect.bottom - dp(4)), dp(10), dp(10), paint);
         }
         int iconColor = theme.dark ? 0xFFAEB1B4 : theme.barText;
         int color = pressedTarget == target ? theme.accent : iconColor;
-        boolean active =
-                type == Key.TYPE_ONE_HANDED
-                        && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(context));
-        IconDrawer.draw(canvas, type, rect.centerX(), rect.centerY(), size, paint, color, active);
+        boolean active = type == Key.TYPE_ONE_HANDED
+                && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(context));
+        IconDrawer.draw(canvas, type, rect.centerX(), rect.centerY(), size, paint, color,
+                active);
     }
 
     @Override
@@ -806,10 +769,8 @@ public class SuggestionBar extends View {
                 }
                 velocityTracker.addMovement(event);
                 pressedTarget = findTarget(downX, downY);
-                boolean inScrollableStrip =
-                        !suggestions.isEmpty()
-                                && maxScrollX > 0
-                                && suggestionViewport.contains(downX, downY);
+                boolean inScrollableStrip = !suggestions.isEmpty() && maxScrollX > 0
+                        && suggestionViewport.contains(downX, downY);
                 if (pressedTarget == TARGET_NONE && !inScrollableStrip) {
                     invalidate();
                     return false;
@@ -820,15 +781,12 @@ public class SuggestionBar extends View {
                 if (velocityTracker != null) {
                     velocityTracker.addMovement(event);
                 }
-                if (!suggestions.isEmpty()
-                        && !menuRect.contains(downX, downY)
+                if (!suggestions.isEmpty() && !menuRect.contains(downX, downY)
                         && !actionRect.contains(downX, downY)
                         && !expandRect.contains(downX, downY)) {
                     float dx = event.getX() - downX;
                     float dy = event.getY() - downY;
-                    if (!dragging
-                            && maxScrollX > 0
-                            && Math.abs(dx) > touchSlop
+                    if (!dragging && maxScrollX > 0 && Math.abs(dx) > touchSlop
                             && Math.abs(dx) > Math.abs(dy)) {
                         dragging = true;
                         pressedTarget = TARGET_NONE;
@@ -914,7 +872,8 @@ public class SuggestionBar extends View {
                 }
                 handler.removeCallbacks(toolbarLongPress);
                 if (editPressIndex >= 0) {
-                    handler.postDelayed(toolbarLongPress, ViewConfiguration.getLongPressTimeout());
+                    handler.postDelayed(toolbarLongPress,
+                            ViewConfiguration.getLongPressTimeout());
                 }
                 invalidate();
                 return editCheckPressed || editPressIndex >= 0;
@@ -935,7 +894,8 @@ public class SuggestionBar extends View {
                         editCheckPressed = false;
                         invalidate();
                     }
-                } else if (editPressIndex >= 0 && dx * dx + dy * dy > touchSlop * touchSlop) {
+                } else if (editPressIndex >= 0
+                        && dx * dx + dy * dy > touchSlop * touchSlop) {
                     handler.removeCallbacks(toolbarLongPress);
                     editPressIndex = -1;
                     invalidate();

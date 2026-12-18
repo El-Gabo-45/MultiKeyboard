@@ -1,26 +1,20 @@
 #include "swipetype/GestureEngine.h"
-
+#include "swipetype/PathProcessor.h"
+#include "swipetype/IdealPathGenerator.h"
+#include "swipetype/Scorer.h"
+#include "swipetype/DictionaryLoader.h"
+#include "swipetype/SwipeTypeTypes.h"
 #include <algorithm>
 #include <cctype>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
 
-#include "swipetype/DictionaryLoader.h"
-#include "swipetype/IdealPathGenerator.h"
-#include "swipetype/PathProcessor.h"
-#include "swipetype/Scorer.h"
-#include "swipetype/SwipeTypeTypes.h"
-
 #ifdef __ANDROID__
 #include <android/log.h>
 #define ST_LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, "SwipeTypeCore", __VA_ARGS__)
 #else
-#define ST_LOGD(...)                       \
-    do {                                   \
-        std::fprintf(stderr, __VA_ARGS__); \
-        std::fprintf(stderr, "\n");        \
-    } while (0)
+#define ST_LOGD(...) do { std::fprintf(stderr, __VA_ARGS__); std::fprintf(stderr, "\n"); } while(0)
 #endif
 
 namespace swipetype {
@@ -40,19 +34,10 @@ int32_t decodeUtf8At(const std::string& s, size_t pos, size_t* nextPos = nullptr
     }
     int extra = 0;
     uint32_t cp = 0;
-    if ((c & 0xE0) == 0xC0) {
-        extra = 1;
-        cp = c & 0x1F;
-    } else if ((c & 0xF0) == 0xE0) {
-        extra = 2;
-        cp = c & 0x0F;
-    } else if ((c & 0xF8) == 0xF0) {
-        extra = 3;
-        cp = c & 0x07;
-    } else {
-        if (nextPos) *nextPos = pos + 1;
-        return static_cast<int32_t>(c);
-    }
+    if ((c & 0xE0) == 0xC0) { extra = 1; cp = c & 0x1F; }
+    else if ((c & 0xF0) == 0xE0) { extra = 2; cp = c & 0x0F; }
+    else if ((c & 0xF8) == 0xF0) { extra = 3; cp = c & 0x07; }
+    else { if (nextPos) *nextPos = pos + 1; return static_cast<int32_t>(c); }
 
     if (pos + static_cast<size_t>(extra) >= s.size()) {
         if (nextPos) *nextPos = s.size();
@@ -104,7 +89,8 @@ float pointDistanceToKey(const GesturePoint& p, const KeyDescriptor& key) {
  * drifted slightly onto a neighbouring key). Results are ordered by how
  * well the endpoint lands inside the key rectangle and capped to a few keys.
  */
-std::vector<int32_t> nearbyEndpointChars(const KeyboardLayout& layout, float x, float y,
+std::vector<int32_t> nearbyEndpointChars(const KeyboardLayout& layout,
+                                         float x, float y,
                                          float scoreMargin, int maxCount) {
     struct ScoredKey {
         int32_t cp;
@@ -150,7 +136,7 @@ std::vector<int32_t> nearbyEndpointChars(const KeyboardLayout& layout, float x, 
     return result;
 }
 
-}  // namespace
+} // namespace
 
 struct GestureEngine::Impl {
     PathProcessor pathProcessor;
@@ -172,13 +158,10 @@ struct GestureEngine::Impl {
 };
 
 GestureEngine::GestureEngine() : pImpl(new Impl()) {}
-GestureEngine::~GestureEngine() {
-    delete pImpl;
-}
+GestureEngine::~GestureEngine() { delete pImpl; }
 
-GestureEngine::GestureEngine(GestureEngine&& other) noexcept : pImpl(other.pImpl) {
-    other.pImpl = nullptr;
-}
+GestureEngine::GestureEngine(GestureEngine&& other) noexcept
+    : pImpl(other.pImpl) { other.pImpl = nullptr; }
 
 GestureEngine& GestureEngine::operator=(GestureEngine&& other) noexcept {
     if (this != &other) {
@@ -210,8 +193,8 @@ bool GestureEngine::init(const KeyboardLayout& layout, const std::string& dictPa
     return true;
 }
 
-bool GestureEngine::initWithData(const KeyboardLayout& layout, const uint8_t* dictData,
-                                 size_t dictSize) {
+bool GestureEngine::initWithData(const KeyboardLayout& layout,
+                                  const uint8_t* dictData, size_t dictSize) {
     if (!pImpl) return false;
 
     if (!layout.isValid()) {
@@ -233,7 +216,7 @@ bool GestureEngine::initWithData(const KeyboardLayout& layout, const uint8_t* di
 }
 
 std::vector<GestureCandidate> GestureEngine::recognize(const RawGesturePath& rawPath,
-                                                       int maxCandidates) {
+                                                        int maxCandidates) {
     std::vector<GestureCandidate> results;
     if (!pImpl) return results;
 
@@ -261,15 +244,17 @@ std::vector<GestureCandidate> GestureEngine::recognize(const RawGesturePath& raw
     const GesturePoint& endPoint = rawPath.points.back();
 
     std::vector<int32_t> startKeys =
-        nearbyEndpointChars(pImpl->layout, startPoint.x, startPoint.y, 0.55f, 4);
+            nearbyEndpointChars(pImpl->layout, startPoint.x, startPoint.y, 0.55f, 4);
     std::vector<int32_t> endKeys =
-        nearbyEndpointChars(pImpl->layout, endPoint.x, endPoint.y, 0.55f, 4);
+            nearbyEndpointChars(pImpl->layout, endPoint.x, endPoint.y, 0.55f, 4);
 
-    ST_LOGD("PIPELINE: startKeys=%zu endKeys=%zu rawPts=%zu arc=%.1f", startKeys.size(),
-            endKeys.size(), rawPath.points.size(), normalizedPath.totalArcLength);
+    ST_LOGD("PIPELINE: startKeys=%zu endKeys=%zu rawPts=%zu arc=%.1f",
+            startKeys.size(), endKeys.size(), rawPath.points.size(),
+            normalizedPath.totalArcLength);
 
     // Step 3: Candidate retrieval.
-    auto gatherEntries = [&](const std::vector<int32_t>& starts, const std::vector<int32_t>& ends) {
+    auto gatherEntries = [&](const std::vector<int32_t>& starts,
+                             const std::vector<int32_t>& ends) {
         std::vector<const DictionaryEntry*> out;
         if (starts.empty()) return out;
         const auto& all = pImpl->dictLoader.getAllEntries();
@@ -374,14 +359,15 @@ std::vector<GestureCandidate> GestureEngine::recognize(const RawGesturePath& raw
 
     if (scored.empty()) return results;
 
-    std::sort(scored.begin(), scored.end(), [](const ScoredEntry& a, const ScoredEntry& b) {
-        if (a.rankCost != b.rankCost) return a.rankCost < b.rankCost;
-        if (a.dtwDistance != b.dtwDistance) return a.dtwDistance < b.dtwDistance;
-        return a.entry->frequency > b.entry->frequency;
-    });
+    std::sort(scored.begin(), scored.end(),
+              [](const ScoredEntry& a, const ScoredEntry& b) {
+                  if (a.rankCost != b.rankCost) return a.rankCost < b.rankCost;
+                  if (a.dtwDistance != b.dtwDistance) return a.dtwDistance < b.dtwDistance;
+                  return a.entry->frequency > b.entry->frequency;
+              });
 
-    ST_LOGD("PIPELINE: scored=%zu  bestDtw=%.4f  bestCost=%.4f  top='%s'", scored.size(),
-            scored.front().dtwDistance, scored.front().rankCost,
+    ST_LOGD("PIPELINE: scored=%zu  bestDtw=%.4f  bestCost=%.4f  top='%s'",
+            scored.size(), scored.front().dtwDistance, scored.front().rankCost,
             scored.front().entry->word.c_str());
 
     uint32_t maxFreq = pImpl->dictLoader.getMaxFrequency();
@@ -394,9 +380,9 @@ std::vector<GestureCandidate> GestureEngine::recognize(const RawGesturePath& raw
         candidate.confidence = s.confidence;
         candidate.sourceFlags = SOURCE_MAIN_DICT;
         candidate.dtwScore = s.dtwDistance;
-        candidate.frequencyScore =
-            (maxFreq > 0) ? static_cast<float>(s.entry->frequency) / static_cast<float>(maxFreq)
-                          : 0.0f;
+        candidate.frequencyScore = (maxFreq > 0)
+            ? static_cast<float>(s.entry->frequency) / static_cast<float>(maxFreq)
+            : 0.0f;
         results.push_back(std::move(candidate));
     }
 
@@ -422,7 +408,7 @@ bool GestureEngine::updateLayout(const KeyboardLayout& layout) {
         return false;
     }
     pImpl->layout = layout;
-    pImpl->idealPathGen.setLayout(layout);  // clears cache
+    pImpl->idealPathGen.setLayout(layout); // clears cache
     return true;
 }
 
@@ -441,4 +427,4 @@ ErrorInfo GestureEngine::getLastError() const {
     return pImpl ? pImpl->lastError : ErrorInfo();
 }
 
-}  // namespace swipetype
+} // namespace swipetype
