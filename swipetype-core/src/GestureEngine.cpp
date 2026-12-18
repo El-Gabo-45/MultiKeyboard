@@ -35,31 +35,6 @@ struct GestureEngine::Impl {
             errorCallback(lastError);
         }
     }
-
-    /**
-     * Estimate word length by counting distinct key transitions along the raw path.
-     *
-     * Walks the raw gesture points, snapping each to the nearest key center.
-     * When the nearest key changes, that counts as one key transition.
-     * The estimated word length is the number of distinct keys visited.
-     *
-     * This replaces the previous arc-length heuristic which overestimated
-     * zigzag words (e.g. "hello" estimated as 17+ chars instead of 5).
-     */
-    float estimateWordLengthByKeyTransitions(const RawGesturePath& rawPath) const {
-        if (rawPath.points.size() < 2) return 1.0f;
-
-        int32_t prevKey = -1;
-        int transitions = 0;
-        for (const auto& pt : rawPath.points) {
-            int32_t key = layout.findNearestKey(pt.x, pt.y);
-            if (key >= 0 && key != prevKey) {
-                transitions++;
-                prevKey = key;
-            }
-        }
-        return std::max(1.0f, static_cast<float>(transitions));
-    }
 };
 
 GestureEngine::GestureEngine() : pImpl(new Impl()) {}
@@ -181,27 +156,11 @@ std::vector<GestureCandidate> GestureEngine::recognize(const RawGesturePath& raw
         }
     }
 
-    // Apply word-length filter (key-transition count, not arc length)
-    float estimatedLen = pImpl->estimateWordLengthByKeyTransitions(rawPath);
-    float tol = pImpl->config.lengthFilterTolerance;
-
-    std::vector<const DictionaryEntry*> filtered;
-    filtered.reserve(dictEntries.size());
-    for (const auto* entry : dictEntries) {
-        float wordLen = static_cast<float>(entry->word.size());
-        if (std::abs(wordLen - estimatedLen) <= tol) {
-            filtered.push_back(entry);
-        }
-    }
-    ST_LOGD("PIPELINE: estWordLen=%.1f  dictEntries=%zu  afterLenFilter=%zu  tol=%.1f",
-            estimatedLen, dictEntries.size(), filtered.size(), tol);
-
-    // If filter removed everything, fall back to unfiltered
-    if (filtered.empty()) {
-        ST_LOGD("PIPELINE: length filter removed ALL — falling back to unfiltered (%zu)",
-                dictEntries.size());
-        filtered = dictEntries;
-    }
+    // Do not hard-filter candidates by gesture key-transition count: a swipe
+    // can cross many intermediate keys regardless of the intended word length
+    // (especially quick/sparse gestures), so that heuristic discards the real
+    // word and leaves only unrelated long words with matching endpoints.
+    // Shape matching (DTW) already handles length differences.
 
     // Step 4: Scoring
     struct ScoredEntry {
@@ -209,10 +168,10 @@ std::vector<GestureCandidate> GestureEngine::recognize(const RawGesturePath& raw
         float dtwDistance;
     };
     std::vector<ScoredEntry> scored;
-    scored.reserve(filtered.size());
+    scored.reserve(dictEntries.size());
 
-    for (const auto* entry : filtered) {
-        GesturePath ideal = pImpl->idealPathGen.getIdealPath(entry->word);
+    for (const auto* entry : dictEntries) {
+        const GesturePath& ideal = pImpl->idealPathGen.getIdealPathRef(entry->word);
         if (!ideal.isValid()) continue;
 
         float dtw = pImpl->scorer.computeDTWDistance(normalizedPath, ideal);

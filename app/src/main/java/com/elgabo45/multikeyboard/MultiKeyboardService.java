@@ -1257,7 +1257,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onSwipe(java.util.List<float[]> path) {
-        if (path == null || path.size() < 4 || keyboardView == null || language == null) return;
+        if (path == null || path.size() < 3 || keyboardView == null || language == null) return;
         if (noSuggestions || password) return;
         if (Language.JA.equals(language.code) || Language.isPhonetic(language.code)) return;
         try {

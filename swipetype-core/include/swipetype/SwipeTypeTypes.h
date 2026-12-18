@@ -50,10 +50,6 @@ static constexpr int DEFAULT_MAX_CANDIDATES = 8;
 /** Hard upper limit for maxCandidates parameter. */
 static constexpr int MAX_MAX_CANDIDATES = 20;
 
-/** Word length estimate tolerance (±). Used for candidate filtering.
- *  With key-transition estimation this can be tighter than the old arc-length heuristic. */
-static constexpr float LENGTH_FILTER_TOLERANCE = 3.0f;
-
 /** Floor for maxDTW normalization. Prevents single-candidate results from
  *  always receiving normalizedDTW=1.0 and thus near-zero confidence.
  *  A good gesture match typically yields DTW ~0.2–0.5; poor ~2–4. */
@@ -139,7 +135,6 @@ struct ScoringConfig {
     float dtwBandwidthRatio = DTW_BANDWIDTH_RATIO;
     float frequencyWeight = FREQUENCY_WEIGHT;
     int maxCandidatesEvaluated = MAX_MAX_CANDIDATES;
-    float lengthFilterTolerance = LENGTH_FILTER_TOLERANCE;
     float maxDTWFloor = MAX_DTW_FLOOR;
 };
 

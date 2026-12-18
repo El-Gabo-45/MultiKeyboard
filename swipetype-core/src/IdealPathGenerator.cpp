@@ -198,7 +198,19 @@ void IdealPathGenerator::setLayout(const KeyboardLayout& layout) {
 }
 
 GesturePath IdealPathGenerator::getIdealPath(const std::string& word) {
-    if (!pImpl || !pImpl->layoutSet) return GesturePath();
+    return GesturePath(getIdealPathRef(word));
+}
+
+const GesturePath& IdealPathGenerator::getIdealPathRef(const std::string& word) {
+    static const GesturePath kEmpty;
+    if (!pImpl || !pImpl->layoutSet) return kEmpty;
+
+    // Fast path: dictionary words are normally already lowercase, so avoid
+    // allocating a lowercased key on every cached lookup.
+    auto direct = pImpl->cache.find(word);
+    if (direct != pImpl->cache.end()) {
+        return direct->second;
+    }
 
     // Lowercase the word for cache key
     std::string key;
@@ -214,8 +226,8 @@ GesturePath IdealPathGenerator::getIdealPath(const std::string& word) {
     }
 
     GesturePath path = pImpl->generate(key);
-    pImpl->cache[key] = path;
-    return path;
+    auto inserted = pImpl->cache.emplace(std::move(key), std::move(path));
+    return inserted.first->second;
 }
 
 void IdealPathGenerator::pregenerate(const std::vector<std::string>& words) {

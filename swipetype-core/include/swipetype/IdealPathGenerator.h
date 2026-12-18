@@ -59,6 +59,14 @@ public:
     GesturePath getIdealPath(const std::string& word);
 
     /**
+     * @brief Retrieve the cached ideal path without copying it.
+     *
+     * Returns a reference valid until the next setLayout(), clearCache(), or
+     * cache insertion. Returns a shared empty path if layout is not set.
+     */
+    const GesturePath& getIdealPathRef(const std::string& word);
+
+    /**
      * @brief Pre-generate ideal paths for a batch of words.
      *
      * Useful for warming up the cache during initialization.

@@ -1066,11 +1066,21 @@ public class KeyboardView extends View {
             case MotionEvent.ACTION_MOVE: {
                 int idx = event.findPointerIndex(activePointerId);
                 if (idx < 0) return true;
+                // Include batched historical samples so quick swipes keep their
+                // corners instead of collapsing into a few coarse segments.
+                int historySize = event.getHistorySize();
+                for (int h = 0; h < historySize; h++) {
+                    handleMove(event.getHistoricalX(idx, h), event.getHistoricalY(idx, h));
+                }
                 handleMove(event.getX(idx), event.getY(idx));
                 return true;
             }
             case MotionEvent.ACTION_UP:
                 if (event.getPointerId(0) == activePointerId) {
+                    int historySize = event.getHistorySize();
+                    for (int h = 0; h < historySize; h++) {
+                        handleMove(event.getHistoricalX(0, h), event.getHistoricalY(0, h));
+                    }
                     handleUp(event.getX(0), event.getY(0));
                     activePointerId = -1;
                 }
@@ -1293,7 +1303,12 @@ public class KeyboardView extends View {
             invalidate();
             return;
         }
-        if (swipeMode && swipePath.size() >= 4) {
+        if (swipeMode) {
+            // Include the release point: fast flicks may have their last
+            // ACTION_MOVE sample well before the final key.
+            swipePath.add(new float[] { x, y });
+        }
+        if (swipeMode && swipePath.size() >= 3) {
             java.util.ArrayList<float[]> path = new java.util.ArrayList<float[]>(swipePath);
             swipeMode = false;
             swipePath.clear();
