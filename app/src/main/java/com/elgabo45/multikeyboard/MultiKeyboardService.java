@@ -124,7 +124,6 @@ public class MultiKeyboardService extends InputMethodService
     private String enterLabel = "";
 
     private String currentWord = "";
-    private boolean adoptingCursorWord;
     private String lastAutoCorrectOriginal = null;
     private String lastAutoCorrectReplacement = null;
     private String koreanWord = "";
@@ -1534,9 +1533,6 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         if (Util.isLetter(text)) {
-            if (currentWord.length() == 0) {
-                adoptWordAtCursor();
-            }
             currentWord += text;
             ic.setComposingText(currentWord, 1);
             updateSuggestions();
@@ -3232,79 +3228,6 @@ public class MultiKeyboardService extends InputMethodService
                 || koreanWord.length() > 0;
     }
 
-    private boolean shouldAdoptWordAtCursor() {
-        return viewsReady
-                && !adoptingCursorWord
-                && !undoApplying
-                && !password
-                && !noSuggestions
-                && Prefs.getSuggestions(this)
-                && mode == KeyboardLayout.MODE_LETTERS
-                && !isJapanese()
-                && !isPhonetic()
-                && !isKorean();
-    }
-
-    /**
-     * Re-enters an existing word when the cursor is placed at its end. Without a composing span,
-     * continuing to type would start a fresh prefix at the cursor ("mo") instead of completing the
-     * word that is actually there ("lla" + "mo" -> "llamo").
-     */
-    private boolean adoptWordAtCursor() {
-        if (!shouldAdoptWordAtCursor() || currentWord.length() > 0) {
-            return false;
-        }
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) {
-            return false;
-        }
-        CharSequence selected = ic.getSelectedText(0);
-        if (selected != null && selected.length() > 0) {
-            return false;
-        }
-        CharSequence before = ic.getTextBeforeCursor(64, 0);
-        String word = Util.wordEndingAtCursor(before);
-        if (word.length() == 0) {
-            return false;
-        }
-        CharSequence after = ic.getTextAfterCursor(2, 0);
-        if (after != null
-                && after.length() > 0
-                && Util.isWordCodePoint(Character.codePointAt(after, 0))) {
-            // The cursor is inside a word; let normal insertion happen instead of replacing it.
-            return false;
-        }
-        adoptingCursorWord = true;
-        boolean deleted = false;
-        boolean ok = false;
-        try {
-            ic.beginBatchEdit();
-            try {
-                deleted = ic.deleteSurroundingText(word.length(), 0);
-                if (deleted) {
-                    ic.setComposingText(word, 1);
-                    currentWord = word;
-                    ok = true;
-                }
-            } finally {
-                ic.endBatchEdit();
-            }
-        } catch (Throwable ignored) {
-            if (deleted) {
-                try {
-                    ic.commitText(word, 1);
-                } catch (Throwable ignoredAgain) {
-                }
-            }
-        } finally {
-            adoptingCursorWord = false;
-        }
-        if (ok) {
-            suggestionsAreNextWord = false;
-        }
-        return ok;
-    }
-
     private void refreshContextFromCursor() {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
@@ -3350,20 +3273,13 @@ public class MultiKeyboardService extends InputMethodService
             int candidatesEnd) {
         super.onUpdateSelection(
                 oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
-        if (newSelStart != oldSelStart || newSelEnd != oldSelEnd) invalidateSwipeRequests();
-        if (!viewsReady || adoptingCursorWord) {
-            return;
-        }
-        if (newSelStart == oldSelStart && newSelEnd == oldSelEnd && !hasActiveComposition()) {
+        if (!viewsReady || (newSelStart == oldSelStart && newSelEnd == oldSelEnd)) {
             return;
         }
         if (hasActiveComposition() && composingStillAtCursor()) {
             return;
         }
         discardStaleComposition();
-        if (newSelStart == newSelEnd) {
-            adoptWordAtCursor();
-        }
         refreshContextFromCursor();
         updateSuggestions();
     }
