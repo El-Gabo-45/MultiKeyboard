@@ -1159,7 +1159,7 @@ public final class KeyboardLayout {
             } else {
                 row.add(
                         Key.special(Key.TYPE_COMMA, ",", 1.0f)
-                                .withLongPress("?", "!", "¿", "¡", ";", ":", "'", "\"", "…"));
+                                .withLongPress("¿", "¡", ";", ":", "'", "\"", "…", "?", "!"));
             }
         }
         row.add(spaceKey(language, options.spaceLabel));
@@ -1172,7 +1172,7 @@ public final class KeyboardLayout {
             } else {
                 row.add(
                         Key.special(Key.TYPE_PERIOD, ".", 1.0f)
-                                .withLongPress("?", "!", "¿", "¡", ",", ";", ":", "'", "\"", "…"));
+                                .withLongPress("¿", "¡", ",", ";", ":", "'", "\"", "…", "?", "!"));
             }
         }
         if (symbols ? options.emojiOnSymbols : options.emojiKey) {

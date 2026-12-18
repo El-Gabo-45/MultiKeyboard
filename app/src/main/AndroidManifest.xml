@@ -52,6 +52,12 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <provider
+            android:name=".ClipboardImageProvider"
+            android:authorities="${applicationId}.clipboardimages"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
 </manifest>

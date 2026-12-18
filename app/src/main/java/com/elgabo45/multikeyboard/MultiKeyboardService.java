@@ -35,6 +35,9 @@ import com.elgabo45.multikeyboard.ui.ResizePanel;
 import com.elgabo45.multikeyboard.ui.SuggestionBar;
 import com.elgabo45.multikeyboard.ui.Theme;
 import com.elgabo45.multikeyboard.ui.ToolbarMenuPanel;
+import com.elgabo45.multikeyboard.util.ClipboardEntry;
+import com.elgabo45.multikeyboard.util.ClipboardImageStore;
+import com.elgabo45.multikeyboard.util.ClipboardReader;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.Util;
 import java.util.ArrayDeque;
@@ -112,6 +115,7 @@ public class MultiKeyboardService extends InputMethodService
     private String enterLabel = "";
 
     private String currentWord = "";
+    private boolean adoptingCursorWord;
     private String lastAutoCorrectOriginal = null;
     private String lastAutoCorrectReplacement = null;
     private String koreanWord = "";
@@ -1366,6 +1370,9 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         if (Util.isLetter(text)) {
+            if (currentWord.length() == 0) {
+                adoptWordAtCursor();
+            }
             currentWord += text;
             ic.setComposingText(currentWord, 1);
             updateSuggestions();
@@ -2295,21 +2302,7 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private String readSystemClipboard() {
-        try {
-            ClipboardManager manager =
-                    (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (manager != null && manager.hasPrimaryClip()) {
-                ClipData clip = manager.getPrimaryClip();
-                if (clip != null && clip.getItemCount() > 0) {
-                    CharSequence value = clip.getItemAt(0).coerceToText(this);
-                    if (value != null) {
-                        return value.toString();
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return "";
+        return ClipboardReader.readText(this);
     }
 
     // ---------------------------------------------------------------------
@@ -2453,6 +2446,14 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     public boolean commitImageUri(Uri uri, String mime) {
+        return commitImageUri(uri, mime, true);
+    }
+
+    private boolean commitImageContent(Uri uri, String mime) {
+        return commitImageUri(uri, mime, false);
+    }
+
+    private boolean commitImageUri(Uri uri, String mime, boolean fallbackText) {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null || uri == null) return false;
         try {
@@ -2484,6 +2485,9 @@ public class MultiKeyboardService extends InputMethodService
             }
         } catch (Throwable ignored) {
         }
+        if (!fallbackText) {
+            return false;
+        }
         // Fallback: insert URI as text
         try {
             ic.commitText(uri.toString(), 1);
@@ -2498,15 +2502,64 @@ public class MultiKeyboardService extends InputMethodService
     // ---------------------------------------------------------------------
 
     @Override
-    public void onPaste(String text) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null && text != null) {
-            pushUndoSnapshot();
-            commitCurrentWord(false);
-            ic.commitText(text, 1);
+    public void onPaste(ClipboardEntry entry) {
+        if (entry == null) {
+            return;
+        }
+        if (entry.isImage()) {
+            pasteClipboardImage(entry);
+        } else if (entry.isText() && entry.text != null && entry.text.length() > 0) {
+            InputConnection ic = getCurrentInputConnection();
+            if (ic != null) {
+                pushUndoSnapshot();
+                commitCurrentWord(false);
+                ic.commitText(entry.text, 1);
+            }
         }
         showKeyboardPanel();
         updateSuggestions();
+    }
+
+    private void pasteClipboardImage(ClipboardEntry entry) {
+        String mime = entry.mime == null ? "image/*" : entry.mime;
+        Uri uri = null;
+        if (entry.path != null && entry.path.length() > 0) {
+            java.io.File file = new java.io.File(entry.path);
+            if (file.isFile()) {
+                uri = ClipboardImageStore.contentUri(this, entry.path, mime);
+            }
+        }
+        if (uri == null && entry.sourceUri != null && entry.sourceUri.length() > 0) {
+            try {
+                uri = Uri.parse(entry.sourceUri);
+            } catch (Throwable ignored) {
+            }
+        }
+        boolean pasted = uri != null && commitImageContent(uri, mime);
+        if (!pasted) {
+            copyImageEntryToClipboard(entry);
+            Toast.makeText(this, R.string.clipboard_image_not_supported, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void copyImageEntryToClipboard(ClipboardEntry entry) {
+        if (entry == null || entry.path == null || entry.path.length() == 0) {
+            return;
+        }
+        try {
+            Uri uri = ClipboardImageStore.contentUri(this, entry.path, entry.mime);
+            ClipboardManager manager =
+                    (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (manager != null) {
+                ClipData clip =
+                        ClipData.newUri(
+                                getContentResolver(),
+                                getString(R.string.clipboard_image_label),
+                                uri);
+                manager.setPrimaryClip(clip);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -3006,6 +3059,79 @@ public class MultiKeyboardService extends InputMethodService
                 || koreanWord.length() > 0;
     }
 
+    private boolean shouldAdoptWordAtCursor() {
+        return viewsReady
+                && !adoptingCursorWord
+                && !undoApplying
+                && !password
+                && !noSuggestions
+                && Prefs.getSuggestions(this)
+                && mode == KeyboardLayout.MODE_LETTERS
+                && !isJapanese()
+                && !isPhonetic()
+                && !isKorean();
+    }
+
+    /**
+     * Re-enters an existing word when the cursor is placed at its end. Without a composing span,
+     * continuing to type would start a fresh prefix at the cursor ("mo") instead of completing the
+     * word that is actually there ("lla" + "mo" -> "llamo").
+     */
+    private boolean adoptWordAtCursor() {
+        if (!shouldAdoptWordAtCursor() || currentWord.length() > 0) {
+            return false;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return false;
+        }
+        CharSequence selected = ic.getSelectedText(0);
+        if (selected != null && selected.length() > 0) {
+            return false;
+        }
+        CharSequence before = ic.getTextBeforeCursor(64, 0);
+        String word = Util.wordEndingAtCursor(before);
+        if (word.length() == 0) {
+            return false;
+        }
+        CharSequence after = ic.getTextAfterCursor(2, 0);
+        if (after != null
+                && after.length() > 0
+                && Util.isWordCodePoint(Character.codePointAt(after, 0))) {
+            // The cursor is inside a word; let normal insertion happen instead of replacing it.
+            return false;
+        }
+        adoptingCursorWord = true;
+        boolean deleted = false;
+        boolean ok = false;
+        try {
+            ic.beginBatchEdit();
+            try {
+                deleted = ic.deleteSurroundingText(word.length(), 0);
+                if (deleted) {
+                    ic.setComposingText(word, 1);
+                    currentWord = word;
+                    ok = true;
+                }
+            } finally {
+                ic.endBatchEdit();
+            }
+        } catch (Throwable ignored) {
+            if (deleted) {
+                try {
+                    ic.commitText(word, 1);
+                } catch (Throwable ignoredAgain) {
+                }
+            }
+        } finally {
+            adoptingCursorWord = false;
+        }
+        if (ok) {
+            suggestionsAreNextWord = false;
+        }
+        return ok;
+    }
+
     private void refreshContextFromCursor() {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
@@ -3051,13 +3177,19 @@ public class MultiKeyboardService extends InputMethodService
             int candidatesEnd) {
         super.onUpdateSelection(
                 oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
-        if (!viewsReady || (newSelStart == oldSelStart && newSelEnd == oldSelEnd)) {
+        if (!viewsReady || adoptingCursorWord) {
+            return;
+        }
+        if (newSelStart == oldSelStart && newSelEnd == oldSelEnd && !hasActiveComposition()) {
             return;
         }
         if (hasActiveComposition() && composingStillAtCursor()) {
             return;
         }
         discardStaleComposition();
+        if (newSelStart == newSelEnd) {
+            adoptWordAtCursor();
+        }
         refreshContextFromCursor();
         updateSuggestions();
     }

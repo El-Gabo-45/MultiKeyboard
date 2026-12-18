@@ -3,26 +3,34 @@ package com.elgabo45.multikeyboard.ui;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Key;
+import com.elgabo45.multikeyboard.util.ClipboardEntry;
+import com.elgabo45.multikeyboard.util.ClipboardImageStore;
+import com.elgabo45.multikeyboard.util.ClipboardReader;
 import com.elgabo45.multikeyboard.util.Prefs;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
-/** Gboard-inspired clipboard panel with a persistent local history. */
+/** Gboard-inspired clipboard panel with a persistent local history for text and images. */
 public class ClipboardPanel extends LinearLayout {
 
     public interface Listener {
-        void onPaste(String text);
+        void onPaste(ClipboardEntry entry);
 
         void onAbc();
     }
@@ -37,7 +45,8 @@ public class ClipboardPanel extends LinearLayout {
     private final ScrollView scroll;
     private final LinearLayout list;
     private final TextView empty;
-    private final List<String> items = new ArrayList<String>();
+    private final List<ClipboardEntry> items = new ArrayList<ClipboardEntry>();
+    private ClipboardEntry primary;
 
     public ClipboardPanel(Context context) {
         super(context);
@@ -115,21 +124,32 @@ public class ClipboardPanel extends LinearLayout {
     }
 
     public void refresh() {
-        String primary = readSystemClipboard();
-        if (Prefs.isClipboardHistoryEnabled(context) && primary.length() > 0) {
-            Prefs.addClipboardItem(context, primary);
+        primary = ClipboardReader.readPrimary(context);
+        if (Prefs.isClipboardHistoryEnabled(context) && primary != null) {
+            if (primary.isText()) {
+                Prefs.addClipboardItem(context, primary.text);
+            } else if (primary.isImage() && primary.path != null) {
+                Prefs.addClipboardImage(context, primary.path, primary.mime);
+            }
         }
         items.clear();
-        if (primary.length() > 0) {
+        if (primary != null) {
             items.add(primary);
         }
         if (Prefs.isClipboardHistoryEnabled(context)) {
-            for (String saved : Prefs.getClipboardHistory(context)) {
-                if (saved.length() > 0 && !items.contains(saved)) {
+            for (ClipboardEntry saved : Prefs.getClipboardEntries(context)) {
+                if (saved != null && !items.contains(saved)) {
                     items.add(saved);
                 }
             }
         }
+        Set<String> keepPaths = new HashSet<String>();
+        for (ClipboardEntry entry : items) {
+            if (entry.isImage() && entry.path != null) {
+                keepPaths.add(entry.path);
+            }
+        }
+        ClipboardImageStore.pruneExcept(context, keepPaths);
         rebuildList();
     }
 
@@ -151,40 +171,8 @@ public class ClipboardPanel extends LinearLayout {
                 rowParams.setMargins(0, dp(3), 0, dp(3));
                 list.addView(row, rowParams);
             }
-            final String item = items.get(i);
-            TextView card = new TextView(context);
-            card.setText(item);
-            card.setTextSize(13);
-            card.setMaxLines(3);
-            card.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            card.setPadding(dp(10), dp(9), dp(10), dp(9));
-            card.setMinHeight(dp(58));
-            card.setClickable(true);
-            card.setFocusable(true);
-            card.setOnClickListener(
-                    new OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            if (listener != null) {
-                                listener.onPaste(item);
-                            }
-                        }
-                    });
-            card.setOnLongClickListener(
-                    new OnLongClickListener() {
-                        @Override
-                        public boolean onLongClick(View v) {
-                            Prefs.removeClipboardItem(context, item);
-                            if (item.equals(readSystemClipboard())) {
-                                clearSystemClipboard();
-                            }
-                            Toast.makeText(context, R.string.clipboard_removed, Toast.LENGTH_SHORT)
-                                    .show();
-                            refresh();
-                            return true;
-                        }
-                    });
-            styleCard(card);
+            final ClipboardEntry entry = items.get(i);
+            View card = entry.isImage() ? buildImageCard(entry) : buildTextCard(entry);
             LinearLayout.LayoutParams params =
                     new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
             params.setMargins(dp(3), 0, dp(3), 0);
@@ -201,6 +189,120 @@ public class ClipboardPanel extends LinearLayout {
         }
     }
 
+    private View buildTextCard(final ClipboardEntry entry) {
+        TextView card = new TextView(context);
+        card.setText(entry.text);
+        card.setTextSize(13);
+        card.setMaxLines(3);
+        card.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        card.setPadding(dp(10), dp(9), dp(10), dp(9));
+        card.setMinHeight(dp(58));
+        card.setClickable(true);
+        card.setFocusable(true);
+        if (theme != null) {
+            card.setTextColor(theme.keyText);
+        }
+        card.setBackgroundDrawable(cardBackground());
+        wireCard(card, entry);
+        return card;
+    }
+
+    private View buildImageCard(final ClipboardEntry entry) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(VERTICAL);
+        card.setPadding(dp(5), dp(5), dp(5), dp(5));
+        card.setMinimumHeight(dp(84));
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setBackgroundDrawable(cardBackground());
+
+        ImageView preview = new ImageView(context);
+        preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        preview.setBackgroundColor(theme != null ? theme.specialKeyBg : 0xFFEEEEEE);
+        Bitmap thumbnail = loadThumbnail(entry.path, dp(150), dp(96));
+        if (thumbnail != null) {
+            preview.setImageBitmap(thumbnail);
+        }
+        card.addView(preview, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(96)));
+
+        TextView label = new TextView(context);
+        label.setText(R.string.clipboard_image_label);
+        label.setTextSize(12);
+        label.setMaxLines(1);
+        label.setPadding(0, dp(4), 0, 0);
+        label.setGravity(Gravity.CENTER_HORIZONTAL);
+        if (theme != null) {
+            label.setTextColor(theme.keyText);
+        }
+        card.addView(
+                label,
+                new LinearLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        wireCard(card, entry);
+        return card;
+    }
+
+    private void wireCard(final View card, final ClipboardEntry entry) {
+        card.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (listener != null) {
+                            listener.onPaste(entry);
+                        }
+                    }
+                });
+        card.setOnLongClickListener(
+                new OnLongClickListener() {
+                    @Override
+                    public boolean onLongClick(View v) {
+                        Prefs.removeClipboardEntry(context, entry);
+                        if (primary != null && primary.equals(entry)) {
+                            clearSystemClipboard();
+                        }
+                        Toast.makeText(context, R.string.clipboard_removed, Toast.LENGTH_SHORT)
+                                .show();
+                        refresh();
+                        return true;
+                    }
+                });
+    }
+
+    private GradientDrawable cardBackground() {
+        int color = theme != null ? theme.keyBg : 0xFFFFFFFF;
+        return rounded(color, 10);
+    }
+
+    private Bitmap loadThumbnail(String path, int reqWidth, int reqHeight) {
+        if (path == null || path.length() == 0) {
+            return null;
+        }
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(path, bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                return null;
+            }
+            int targetWidth = Math.max(1, reqWidth);
+            int targetHeight = Math.max(1, reqHeight);
+            int sample = 1;
+            while ((bounds.outWidth / sample) > targetWidth * 2
+                    || (bounds.outHeight / sample) > targetHeight * 2) {
+                sample *= 2;
+                if (sample >= 64) {
+                    break;
+                }
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sample;
+            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            return BitmapFactory.decodeFile(path, options);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     private void styleEmpty() {
         if (theme == null) {
             return;
@@ -208,37 +310,11 @@ public class ClipboardPanel extends LinearLayout {
         empty.setTextColor(theme.barText);
     }
 
-    private void styleCard(TextView card) {
-        if (theme == null) {
-            return;
-        }
-        card.setTextColor(theme.keyText);
-        card.setBackgroundDrawable(rounded(theme.keyBg, 10));
-    }
-
     private GradientDrawable rounded(int color, float radiusDp) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radiusDp));
         return drawable;
-    }
-
-    private String readSystemClipboard() {
-        try {
-            ClipboardManager manager =
-                    (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (manager != null && manager.hasPrimaryClip()) {
-                ClipData clip = manager.getPrimaryClip();
-                if (clip != null && clip.getItemCount() > 0) {
-                    CharSequence value = clip.getItemAt(0).coerceToText(context);
-                    if (value != null) {
-                        return value.toString();
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return "";
     }
 
     private void clearSystemClipboard() {

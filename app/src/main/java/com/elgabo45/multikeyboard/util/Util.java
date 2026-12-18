@@ -93,8 +93,28 @@ public final class Util {
         return true;
     }
 
-    private static boolean isWordCodePoint(int cp) {
+    public static boolean isWordCodePoint(int cp) {
         return Character.isLetter(cp) || cp == '\'' || cp == '\u2019' || cp == '-';
+    }
+
+    /**
+     * Returns the contiguous word characters immediately before the cursor, or an empty string when
+     * the cursor is not directly after a word (for example after a space or punctuation).
+     */
+    public static String wordEndingAtCursor(CharSequence textBeforeCursor) {
+        if (textBeforeCursor == null || textBeforeCursor.length() == 0) {
+            return "";
+        }
+        String text = textBeforeCursor.toString();
+        int start = text.length();
+        while (start > 0) {
+            int cp = text.codePointBefore(start);
+            if (!isWordCodePoint(cp)) {
+                break;
+            }
+            start -= Character.charCount(cp);
+        }
+        return text.substring(start);
     }
 
     /**

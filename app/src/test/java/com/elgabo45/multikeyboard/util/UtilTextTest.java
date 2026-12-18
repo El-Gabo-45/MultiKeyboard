@@ -31,4 +31,29 @@ public class UtilTextTest {
         assertEquals(token.substring(0, 2), partial[0]);
         assertEquals("", partial[1]);
     }
+
+    @Test
+    public void wordEndingAtCursor_extractsPartialWordBeforeCursor() {
+        String token = TestTokens.letters(205, 4);
+        String partial = token.substring(0, 2);
+        String sentence = TestTokens.letters(206, 3) + " " + partial;
+        assertEquals(partial, Util.wordEndingAtCursor(sentence));
+        assertEquals(token, Util.wordEndingAtCursor(sentence + token.substring(2)));
+        assertEquals("", Util.wordEndingAtCursor(sentence + " "));
+        assertEquals("", Util.wordEndingAtCursor(null));
+        assertEquals("", Util.wordEndingAtCursor(""));
+    }
+
+    @Test
+    public void wordEndingAtCursor_keepsContractionsAndHyphens() {
+        String head = TestTokens.letters(207, 3);
+        String tail = TestTokens.letters(208, 3);
+        String contraction = head + "'" + tail;
+        String hyphenated = head + "-" + tail;
+        assertEquals(contraction, Util.wordEndingAtCursor(" " + contraction));
+        assertEquals(hyphenated, Util.wordEndingAtCursor(" " + hyphenated));
+        assertTrue(Util.isWordCodePoint('\''));
+        assertTrue(Util.isWordCodePoint('-'));
+        assertFalse(Util.isWordCodePoint(' '));
+    }
 }
