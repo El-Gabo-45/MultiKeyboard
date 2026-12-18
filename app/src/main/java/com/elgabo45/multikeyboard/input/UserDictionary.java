@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Small SQLite-backed personal dictionary. */
 public class UserDictionary extends SQLiteOpenHelper {
@@ -51,7 +52,7 @@ public class UserDictionary extends SQLiteOpenHelper {
         if (word == null || word.length() < 2 || word.length() > 40) {
             return;
         }
-        String clean = word.toLowerCase();
+        String clean = word.toLowerCase(Locale.ROOT);
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
@@ -79,7 +80,7 @@ public class UserDictionary extends SQLiteOpenHelper {
                 if (word == null) {
                     continue;
                 }
-                String clean = word.trim().toLowerCase();
+                String clean = word.trim().toLowerCase(Locale.ROOT);
                 if (clean.length() < 1 || clean.length() > 40) {
                     continue;
                 }
@@ -135,8 +136,8 @@ public class UserDictionary extends SQLiteOpenHelper {
         if (previous == null || next == null) {
             return;
         }
-        String prev = previous.trim().toLowerCase();
-        String word = next.trim().toLowerCase();
+        String prev = previous.trim().toLowerCase(Locale.ROOT);
+        String word = next.trim().toLowerCase(Locale.ROOT);
         if (prev.length() < 1 || prev.length() > 40 || word.length() < 1 || word.length() > 40) {
             return;
         }
@@ -164,7 +165,7 @@ public class UserDictionary extends SQLiteOpenHelper {
         Cursor cursor = null;
         try {
             cursor = db.query(BIGRAM_TABLE, new String[]{"next"},
-                    "lang = ? AND prev = ?", new String[]{lang, previous.toLowerCase()},
+                    "lang = ? AND prev = ?", new String[]{lang, previous.toLowerCase(Locale.ROOT)},
                     null, null, "freq DESC, updated DESC", String.valueOf(Math.max(1, limit)));
             while (cursor.moveToNext()) {
                 result.add(cursor.getString(0));

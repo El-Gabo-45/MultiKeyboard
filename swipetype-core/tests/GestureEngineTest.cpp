@@ -285,3 +285,53 @@ TEST_F(GestureEngineTest, ShapeBeatsFrequencyForTargetGesture) {
     EXPECT_EQ(candidates[0].word, target)
         << "Shape should beat frequency prior; top was: " << candidates[0].word;
 }
+
+
+TEST(GestureEngineUnicodeTest, RecognizesCyrillicUtf8Word) {
+    KeyboardLayout layout;
+    layout.languageTag = "ru";
+    layout.layoutWidth = 180.0f;
+    layout.layoutHeight = 80.0f;
+    layout.keys.emplace_back("д", 0x0434, 20.0f, 35.0f, 30.0f, 50.0f);
+    layout.keys.emplace_back("о", 0x043E, 80.0f, 35.0f, 30.0f, 50.0f);
+    layout.keys.emplace_back("м", 0x043C, 140.0f, 35.0f, 30.0f, 50.0f);
+
+    const std::string word = u8"дом";
+    auto dictionary = buildTestDict({{word, 50000}});
+    GestureEngine engine;
+    ASSERT_TRUE(engine.initWithData(layout, dictionary.data(), dictionary.size()));
+
+    RawGesturePath path;
+    path.points.emplace_back(20.0f, 35.0f, 0);
+    path.points.emplace_back(80.0f, 35.0f, 50);
+    path.points.emplace_back(140.0f, 35.0f, 100);
+    const auto candidates = engine.recognize(path, 5);
+
+    ASSERT_EQ(candidates.size(), 1u);
+    EXPECT_EQ(candidates[0].word, word);
+}
+
+TEST(GestureEngineUnicodeTest, RecognizesGreekAccentedUtf8Word) {
+    KeyboardLayout layout;
+    layout.languageTag = "el";
+    layout.layoutWidth = 220.0f;
+    layout.layoutHeight = 80.0f;
+    layout.keys.emplace_back("γ", 0x03B3, 20.0f, 35.0f, 30.0f, 50.0f);
+    layout.keys.emplace_back("α", 0x03B1, 80.0f, 35.0f, 30.0f, 50.0f);
+    layout.keys.emplace_back("τ", 0x03C4, 140.0f, 35.0f, 30.0f, 50.0f);
+
+    const std::string word = u8"γάτα";
+    auto dictionary = buildTestDict({{word, 50000}});
+    GestureEngine engine;
+    ASSERT_TRUE(engine.initWithData(layout, dictionary.data(), dictionary.size()));
+
+    RawGesturePath path;
+    path.points.emplace_back(20.0f, 35.0f, 0);
+    path.points.emplace_back(80.0f, 35.0f, 30);
+    path.points.emplace_back(140.0f, 35.0f, 60);
+    path.points.emplace_back(80.0f, 35.0f, 90);
+    const auto candidates = engine.recognize(path, 5);
+
+    ASSERT_EQ(candidates.size(), 1u);
+    EXPECT_EQ(candidates[0].word, word);
+}

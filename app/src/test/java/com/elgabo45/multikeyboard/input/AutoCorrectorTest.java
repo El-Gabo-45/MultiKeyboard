@@ -24,4 +24,15 @@ public class AutoCorrectorTest {
         String base = TestTokens.letters(3, 5);
         assertEquals(Integer.MIN_VALUE, AutoCorrector.score(base, base, 2));
     }
+    @Test
+    public void contextualCandidateReceivesPreferenceBoost() {
+        String typed = TestTokens.letters(5, 6);
+        String candidate = TestTokens.replaceOne(typed, 2);
+        int base = AutoCorrector.score(typed, candidate, 2);
+        int contextual = AutoCorrector.score(typed, candidate, 2, true);
+        assertEquals(base + 18, contextual);
+        assertEquals(Integer.MIN_VALUE,
+                AutoCorrector.score(typed, typed, 2, true));
+    }
+
 }

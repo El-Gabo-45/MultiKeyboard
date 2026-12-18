@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 /** Describes an input language and its language-specific long-press characters. */
 public final class Language {
@@ -165,7 +166,7 @@ public final class Language {
         if (locale == null) {
             return null;
         }
-        String lower = locale.toLowerCase();
+        String lower = locale.toLowerCase(Locale.ROOT);
         if (lower.startsWith("es")) {
             return SPANISH;
         }

@@ -32,6 +32,7 @@ set(SWIPETYPE_CORE_SOURCES
 
 set(SWIPETYPE_CORE_HEADERS
     include/swipetype/SwipeTypeTypes.h
+    include/swipetype/UnicodeUtils.h
     include/swipetype/GesturePoint.h
     include/swipetype/GesturePath.h
     include/swipetype/GestureCandidate.h

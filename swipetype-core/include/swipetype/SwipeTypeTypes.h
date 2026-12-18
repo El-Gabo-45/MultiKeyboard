@@ -135,7 +135,7 @@ struct ScoringConfig {
     float minPointDistance = MIN_POINT_DISTANCE_DP;
     float dtwBandwidthRatio = DTW_BANDWIDTH_RATIO;
     float frequencyWeight = FREQUENCY_WEIGHT;
-    int maxCandidatesEvaluated = MAX_MAX_CANDIDATES;
+    int maxCandidatesEvaluated = 512;
     float maxDTWFloor = MAX_DTW_FLOOR;
 };
 

@@ -1,9 +1,9 @@
 #include "swipetype/IdealPathGenerator.h"
 #include "swipetype/SwipeTypeTypes.h"
+#include "swipetype/UnicodeUtils.h"
 #include <unordered_map>
 #include <algorithm>
 #include <cmath>
-#include <cctype>
 
 namespace swipetype {
 
@@ -11,6 +11,7 @@ struct IdealPathGenerator::Impl {
     KeyboardLayout layout;
     bool layoutSet = false;
     std::unordered_map<std::string, GesturePath> cache;
+    static constexpr size_t MAX_CACHE_ENTRIES = 2048;
 
     static float euclidean(float x1, float y1, float x2, float y2) {
         float dx = x2 - x1;
@@ -119,56 +120,50 @@ struct IdealPathGenerator::Impl {
         if (!layoutSet) return GesturePath();
 
         std::vector<GesturePoint> keyPoints;
-        int32_t prevKeyIdx = -1;
-        int charIdx = 0;
+        std::vector<int32_t> keyIndices;
+        int32_t previousKeyIndex = -1;
+        int charIndex = 0;
 
-        for (char ch : word) {
-            int cp = static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(ch)));
-            int32_t keyIdx = layout.findKeyByCodePoint(cp);
-            if (keyIdx < 0) continue;
+        size_t position = 0;
+        while (position < word.size()) {
+            size_t nextPosition = position + 1;
+            const int32_t codePoint = decodeUtf8At(word, position, &nextPosition);
+            position = nextPosition;
+            if (codePoint < 0) continue;
 
-            // Skip duplicate consecutive key (repeated letters in swipe typing)
-            if (keyIdx == prevKeyIdx) continue;
+            const int32_t lowered = foldUnicodeCodePoint(codePoint);
+            int32_t keyIndex = layout.findKeyByCodePoint(lowered);
+            if (keyIndex < 0) {
+                const int32_t fallbackCodePoint = canonicalKeyCodePoint(lowered);
+                if (fallbackCodePoint >= 0 && fallbackCodePoint != lowered) {
+                    keyIndex = layout.findKeyByCodePoint(fallbackCodePoint);
+                }
+            }
+            if (keyIndex < 0 || keyIndex == previousKeyIndex) continue;
 
-            const KeyDescriptor& key = layout.keys[static_cast<size_t>(keyIdx)];
-            GesturePoint pt;
-            pt.x = key.centerX;
-            pt.y = key.centerY;
-            // Synthetic timestamp: 100ms per character
-            pt.timestamp = static_cast<int64_t>(charIdx) * 100LL;
-            keyPoints.push_back(pt);
-            prevKeyIdx = keyIdx;
-            ++charIdx;
+            const KeyDescriptor& key = layout.keys[static_cast<size_t>(keyIndex)];
+            GesturePoint point;
+            point.x = key.centerX;
+            point.y = key.centerY;
+            point.timestamp = static_cast<int64_t>(charIndex) * 100LL;
+            keyPoints.push_back(point);
+            keyIndices.push_back(keyIndex);
+            previousKeyIndex = keyIndex;
+            ++charIndex;
         }
 
         if (keyPoints.size() < 2) return GesturePath();
 
-        // Compute arc length through key centers
         float arcLen = 0.0f;
         for (size_t i = 1; i < keyPoints.size(); ++i) {
-            arcLen += euclidean(keyPoints[i-1].x, keyPoints[i-1].y,
-                                keyPoints[i].x,   keyPoints[i].y);
+            arcLen += euclidean(keyPoints[i - 1].x, keyPoints[i - 1].y,
+                                keyPoints[i].x, keyPoints[i].y);
         }
 
-        // Resample and normalize
         auto resampled = resamplePoints(keyPoints, RESAMPLE_COUNT);
         auto path = normalizeBB(resampled, arcLen);
-
-        // Set start/end key indices
-        if (!keyPoints.empty()) {
-            // Find the first/last key indices again
-            int cp0 = -1, cpN = -1;
-            for (char ch : word) {
-                int cp = static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(ch)));
-                if (layout.findKeyByCodePoint(cp) >= 0) { cp0 = cp; break; }
-            }
-            for (int wi = static_cast<int>(word.size()) - 1; wi >= 0; --wi) {
-                int cp = static_cast<unsigned char>(std::tolower(static_cast<unsigned char>(word[static_cast<size_t>(wi)])));
-                if (layout.findKeyByCodePoint(cp) >= 0) { cpN = cp; break; }
-            }
-            path.startKeyIndex = (cp0 >= 0) ? layout.findKeyByCodePoint(cp0) : -1;
-            path.endKeyIndex   = (cpN >= 0) ? layout.findKeyByCodePoint(cpN) : -1;
-        }
+        path.startKeyIndex = keyIndices.front();
+        path.endKeyIndex = keyIndices.back();
 
         return path;
     }
@@ -212,19 +207,20 @@ const GesturePath& IdealPathGenerator::getIdealPathRef(const std::string& word) 
         return direct->second;
     }
 
-    // Lowercase the word for cache key
-    std::string key;
-    key.reserve(word.size());
-    for (char ch : word) {
-        key.push_back(static_cast<char>(
-            std::tolower(static_cast<unsigned char>(ch))));
-    }
+    // Normalize UTF-8 code points rather than treating each byte as a character.
+    std::string key = lowercaseUtf8(word);
 
     auto it = pImpl->cache.find(key);
     if (it != pImpl->cache.end()) {
         return it->second;
     }
 
+    // Keep native memory bounded on low-memory KitKat devices. A clear is
+    // deliberately simple and deterministic; the most recent working set is
+    // repopulated on subsequent gestures.
+    if (pImpl->cache.size() >= Impl::MAX_CACHE_ENTRIES) {
+        pImpl->cache.clear();
+    }
     GesturePath path = pImpl->generate(key);
     auto inserted = pImpl->cache.emplace(std::move(key), std::move(path));
     return inserted.first->second;

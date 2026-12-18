@@ -53,7 +53,7 @@ public final class GesturePoint {
     public int hashCode() {
         int result = Float.floatToIntBits(x);
         result = 31 * result + Float.floatToIntBits(y);
-        result = 31 * result + Long.hashCode(timestamp);
+        result = 31 * result + (int) (timestamp ^ (timestamp >>> 32));
         return result;
     }
 }

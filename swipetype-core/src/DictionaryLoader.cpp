@@ -1,5 +1,6 @@
 #include "swipetype/DictionaryLoader.h"
 #include "swipetype/SwipeTypeTypes.h"
+#include "swipetype/UnicodeUtils.h"
 #include <fstream>
 #include <algorithm>
 #include <cstring>
@@ -224,22 +225,9 @@ std::vector<const DictionaryEntry*> DictionaryLoader::getEntriesWithStartEnd(
 const DictionaryEntry* DictionaryLoader::lookup(const std::string& word) const {
     if (!pImpl || !pImpl->loaded || word.empty()) return nullptr;
 
-    // Create lowercase query
-    std::string lcWord;
-    lcWord.reserve(word.size());
-    for (char ch : word) {
-        lcWord.push_back(static_cast<char>(
-            std::tolower(static_cast<unsigned char>(ch))));
-    }
-
+    const std::string normalizedWord = lowercaseUtf8(word);
     for (const auto& entry : pImpl->entries) {
-        std::string lcEntry;
-        lcEntry.reserve(entry.word.size());
-        for (char ch : entry.word) {
-            lcEntry.push_back(static_cast<char>(
-                std::tolower(static_cast<unsigned char>(ch))));
-        }
-        if (lcEntry == lcWord) return &entry;
+        if (lowercaseUtf8(entry.word) == normalizedWord) return &entry;
     }
     return nullptr;
 }

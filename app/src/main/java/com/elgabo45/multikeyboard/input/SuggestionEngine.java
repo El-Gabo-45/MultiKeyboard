@@ -340,7 +340,8 @@ public class SuggestionEngine {
         for (String uw : userWords) {
             if (uw != null && uw.equalsIgnoreCase(lower)) return null;
         }
-        return AutoCorrector.correct(lower, dictionary, userWords);
+        List<String> contextualWords = getContextualNextWords(language, previousWord, 32);
+        return AutoCorrector.correct(lower, dictionary, userWords, contextualWords);
     }
 
     /** Prefix completions for the word currently being typed. */
@@ -370,6 +371,25 @@ public class SuggestionEngine {
                 }
             }
         }
+        return result;
+    }
+
+    /**
+     * Context-only candidates for autocorrection. Unlike getNextWords(), this deliberately
+     * omits the generic most-frequent-word fallback so common words are not given a false boost.
+     */
+    private List<String> getContextualNextWords(Language language, String previousWord, int max) {
+        if (language == null || previousWord == null || previousWord.length() == 0 || max <= 0) {
+            return Collections.emptyList();
+        }
+        String previous = previousWord.toLowerCase(Locale.ROOT);
+        List<String> result = new ArrayList<String>();
+        for (String word : getUserBigrams(language.code, previous, max)) {
+            addUnique(result, word, max);
+        }
+        ensureResources(language);
+        NextWordModel model = peekNextWordModel(language);
+        if (model != null) appendWords(result, model.lookupBigram(previous), max);
         return result;
     }
 

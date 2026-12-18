@@ -47,6 +47,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.ArrayDeque;
 import java.util.Locale;
 
@@ -74,6 +76,13 @@ public class MultiKeyboardService extends InputMethodService
     private dev.dettmer.swipetype.android.SwipeTypeEngine swipeEngine;
     private boolean swipeEngineReady;
     private String swipeDictLang;
+    private String swipeDictionaryLoadingLang;
+    private String swipeUnavailableLang;
+    private String swipeLayoutFingerprint;
+    private volatile int swipeDictionaryLoadGeneration;
+    private final ExecutorService swipeDictionaryExecutor = Executors.newSingleThreadExecutor();
+    private long swipeRequestGeneration;
+    private boolean swipeServiceDestroyed;
     private Theme theme;
     private FrameLayout root;
     private LinearLayout column;
@@ -337,6 +346,8 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public void onStartInput(EditorInfo attribute, boolean restarting) {
         super.onStartInput(attribute, restarting);
+        invalidateSwipeRequests();
+        cancelPendingSwipeDictionaryLoad();
         editorInfo = attribute;
         currentWord = "";
         koreanWord = "";
@@ -983,82 +994,182 @@ public class MultiKeyboardService extends InputMethodService
     private dev.dettmer.swipetype.android.KeyboardLayoutDescriptor swipeLayout;
 
     private void ensureSwipeEngine() {
-        if (swipeEngine != null) return;
+        if (swipeEngine != null || swipeServiceDestroyed) return;
         try {
             swipeEngine = new dev.dettmer.swipetype.android.SwipeTypeEngine();
-            final android.os.Handler h = new android.os.Handler(getMainLooper());
             swipeEngine.init(this, new dev.dettmer.swipetype.android.SwipeTypeAdapter() {
                 @Override
                 public void onInit(dev.dettmer.swipetype.android.SwipeTypeEngine engine) { }
 
                 @Override
                 public dev.dettmer.swipetype.android.KeyboardLayoutDescriptor getKeyboardLayout() {
-                    if (swipeLayout != null) return swipeLayout;
-                    // fallback empty layout
-                    return new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor("en-US",
-                            new java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo>(), 1f, 1f);
+                    return swipeLayout;
                 }
 
                 @Override
-                public void onCandidatesReady(final java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
-                    h.post(new Runnable() {
-                        @Override public void run() { onSwipeCandidates(candidates); }
+                public void onCandidatesReady(
+                        final java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!swipeServiceDestroyed) onSwipeCandidates(candidates);
+                        }
                     });
                 }
 
                 @Override
                 public void onError(dev.dettmer.swipetype.android.SwipeTypeError error) {
-                    android.util.Log.w("MultiKeyboard", "SwipeType error: " + (error == null ? "" : String.valueOf(error)));
+                    android.util.Log.w("MultiKeyboard", "SwipeType error: "
+                            + (error == null ? "" : String.valueOf(error)));
                 }
             });
-            swipeEngineReady = true;
+            // init() only prepares the adapter. Readiness is set after a dictionary is loaded.
+            swipeEngineReady = swipeEngine.isInitialized();
         } catch (Throwable t) {
             android.util.Log.w("MultiKeyboard", "SwipeType init failed", t);
+            if (swipeEngine != null) swipeEngine.shutdown();
             swipeEngine = null;
             swipeEngineReady = false;
         }
     }
 
-    private void ensureSwipeDictionary() {
+    /**
+     * Ensure a dictionary for the active language is available. Dictionary I/O and native
+     * construction run off the IME thread; the first swipe uses the Java fallback while loading.
+     */
+    private boolean ensureSwipeDictionary() {
         ensureSwipeEngine();
-        if (swipeEngine == null || language == null || keyboardView == null) return;
-        if (language.code.equals(swipeDictLang)) return;
-        try {
-            buildSwipeLayout();
-            String name = "dict/" + language.dictionaryAsset;
-            String glide = name.endsWith(".txt") ? name.substring(0, name.length() - 4) + ".glide" : name + ".glide";
-            java.io.InputStream is = null;
-            try {
-                is = getAssets().open(glide);
-            } catch (Exception ignored) {
-                return; // No .glide dictionary for this language yet.
+        if (swipeEngine == null || language == null || keyboardView == null
+                || swipeServiceDestroyed || !buildSwipeLayout()) return false;
+
+        final String languageCode = language.code;
+        final String fingerprint = fingerprintSwipeLayout(swipeLayout);
+        if (languageCode.equals(swipeDictLang) && swipeEngine.isInitialized()) {
+            if (!fingerprint.equals(swipeLayoutFingerprint)) {
+                swipeEngine.notifyLayoutChanged();
+                swipeLayoutFingerprint = fingerprint;
             }
-            boolean ok = swipeEngine.loadDictionary(language.code, is);
-            if (ok) swipeDictLang = language.code;
-        } catch (Throwable t) {
-            android.util.Log.w("MultiKeyboard", "SwipeType dict load failed", t);
+            swipeEngineReady = swipeEngine.isInitialized();
+            return swipeEngineReady;
         }
+        if (languageCode.equals(swipeUnavailableLang)
+                || languageCode.equals(swipeDictionaryLoadingLang)) return false;
+
+        final String dictionaryName = "dict/" + language.dictionaryAsset;
+        final String glideAsset = dictionaryName.endsWith(".txt")
+                ? dictionaryName.substring(0, dictionaryName.length() - 4) + ".glide"
+                : dictionaryName + ".glide";
+        final dev.dettmer.swipetype.android.KeyboardLayoutDescriptor layoutSnapshot = swipeLayout;
+        final dev.dettmer.swipetype.android.SwipeTypeEngine engineForLoad = swipeEngine;
+        final int loadGeneration = ++swipeDictionaryLoadGeneration;
+        swipeDictionaryLoadingLang = languageCode;
+        // Once a reload starts, the previous native handle must not be mistaken for
+        // a successfully loaded dictionary for the newly requested language.
+        swipeDictLang = null;
+        swipeLayoutFingerprint = null;
+        swipeEngineReady = false;
+
+        try {
+            swipeDictionaryExecutor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    if (loadGeneration != swipeDictionaryLoadGeneration) return;
+                    boolean loaded = false;
+                    boolean missing = false;
+                    try {
+                        java.io.InputStream input = getAssets().open(glideAsset);
+                        loaded = engineForLoad.loadDictionary(languageCode, input, layoutSnapshot);
+                    } catch (java.io.FileNotFoundException notFound) {
+                        missing = true;
+                        engineForLoad.unloadDictionary();
+                    } catch (Throwable error) {
+                        android.util.Log.w("MultiKeyboard", "SwipeType dict load failed for "
+                                + languageCode, error);
+                        engineForLoad.unloadDictionary();
+                    }
+                    final boolean result = loaded;
+                    final boolean notAvailable = missing;
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (swipeServiceDestroyed
+                                    || loadGeneration != swipeDictionaryLoadGeneration) return;
+                            if (languageCode.equals(swipeDictionaryLoadingLang)) {
+                                swipeDictionaryLoadingLang = null;
+                            }
+                            if (result && swipeEngine != null && swipeEngine.isInitialized()) {
+                                swipeDictLang = languageCode;
+                                swipeLayoutFingerprint = fingerprint;
+                                swipeEngineReady = true;
+                                swipeUnavailableLang = null;
+                            } else if (notAvailable) {
+                                swipeUnavailableLang = languageCode;
+                                if (languageCode.equals(swipeDictLang)) swipeDictLang = null;
+                                swipeEngineReady = false;
+                            } else if (languageCode.equals(swipeDictLang)) {
+                                swipeDictLang = null;
+                                swipeEngineReady = false;
+                            }
+                        }
+                    });
+                }
+            });
+        } catch (java.util.concurrent.RejectedExecutionException rejected) {
+            swipeDictionaryLoadingLang = null;
+            swipeEngineReady = false;
+        }
+        return false;
     }
 
-    private void buildSwipeLayout() {
-        if (keyboardView == null || language == null) return;
+    private boolean buildSwipeLayout() {
+        if (keyboardView == null || language == null) return false;
         java.util.List<KeyboardView.KeyInfo> keys = keyboardView.getLetterKeyInfos();
-        if (keys.isEmpty()) return;
+        if (keys.isEmpty()) return false;
         float density = getResources().getDisplayMetrics().density;
         java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo> infos =
                 new java.util.ArrayList<dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo>();
-        float maxX = 0, maxY = 0;
-        for (KeyboardView.KeyInfo k : keys) {
-            float cx = k.cx / density;
-            float cy = k.cy / density;
-            float w = k.w / density;
-            float h2 = k.h / density;
-            int cp = (k.label != null && k.label.length() > 0) ? k.label.codePointAt(0) : -1;
-            infos.add(new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo(k.label, cp, cx, cy, w, h2));
-            if (cx + w / 2f > maxX) maxX = cx + w / 2f;
-            if (cy + h2 / 2f > maxY) maxY = cy + h2 / 2f;
+        float maxX = 0f;
+        float maxY = 0f;
+        for (KeyboardView.KeyInfo key : keys) {
+            float centerX = key.cx / density;
+            float centerY = key.cy / density;
+            float width = key.w / density;
+            float height = key.h / density;
+            int codePoint = key.label != null && key.label.length() > 0
+                    ? key.label.codePointAt(0) : -1;
+            infos.add(new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo(
+                    key.label, codePoint, centerX, centerY, width, height));
+            maxX = Math.max(maxX, centerX + width / 2f);
+            maxY = Math.max(maxY, centerY + height / 2f);
         }
-        swipeLayout = new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor(language.code, infos, Math.max(1f, maxX), Math.max(1f, maxY));
+        swipeLayout = new dev.dettmer.swipetype.android.KeyboardLayoutDescriptor(
+                language.code, infos, Math.max(1f, maxX), Math.max(1f, maxY));
+        return true;
+    }
+
+    private String fingerprintSwipeLayout(
+            dev.dettmer.swipetype.android.KeyboardLayoutDescriptor layout) {
+        StringBuilder fingerprint = new StringBuilder(32 + layout.keys.size() * 48);
+        fingerprint.append(layout.languageTag).append(':')
+                .append(Float.floatToIntBits(layout.layoutWidth)).append(':')
+                .append(Float.floatToIntBits(layout.layoutHeight));
+        for (dev.dettmer.swipetype.android.KeyboardLayoutDescriptor.KeyInfo key : layout.keys) {
+            fingerprint.append('|').append(key.codePoint)
+                    .append(',').append(Float.floatToIntBits(key.centerX))
+                    .append(',').append(Float.floatToIntBits(key.centerY))
+                    .append(',').append(Float.floatToIntBits(key.width))
+                    .append(',').append(Float.floatToIntBits(key.height));
+        }
+        return fingerprint.toString();
+    }
+
+    private void invalidateSwipeRequests() {
+        swipeRequestGeneration++;
+    }
+
+    private void cancelPendingSwipeDictionaryLoad() {
+        swipeDictionaryLoadGeneration++;
+        swipeDictionaryLoadingLang = null;
     }
 
     private void onSwipeCandidates(java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
@@ -1093,27 +1204,52 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public void onSwipe(java.util.List<float[]> path) {
         if (path == null || path.size() < 3 || keyboardView == null || language == null) return;
-        if (noSuggestions || password) return;
-        if (Language.JA.equals(language.code) || Language.isPhonetic(language.code)) return;
-        try {
-            ensureSwipeDictionary();
-            if (swipeEngine == null || swipeEngineReady == false) {
-                onSwipeFallback(path);
-                return;
-            }
-            float density = getResources().getDisplayMetrics().density;
-            java.util.ArrayList<dev.dettmer.swipetype.android.GesturePoint> pts =
-                    new java.util.ArrayList<dev.dettmer.swipetype.android.GesturePoint>();
-            long t0 = android.os.SystemClock.uptimeMillis();
-            for (int i = 0; i < path.size(); i++) {
-                float[] p = path.get(i);
-                pts.add(new dev.dettmer.swipetype.android.GesturePoint(p[0] / density, p[1] / density, t0 + i * 10L));
-            }
-            swipeEngine.processGesture(pts);
-        } catch (Throwable t) {
-            android.util.Log.w("MultiKeyboard", "SwipeType failed, using fallback", t);
-            onSwipeFallback(path);
+        if (noSuggestions || password || swipeServiceDestroyed) return;
+        invalidateSwipeRequests();
+        final long requestId = swipeRequestGeneration;
+        final String requestLanguage = language.code;
+        final java.util.ArrayList<float[]> fallbackPath = new java.util.ArrayList<float[]>(path.size());
+        for (float[] point : path) fallbackPath.add(point.clone());
+
+        if (!ensureSwipeDictionary()) {
+            onSwipeFallback(fallbackPath);
+            return;
         }
+
+        float density = getResources().getDisplayMetrics().density;
+        java.util.ArrayList<dev.dettmer.swipetype.android.GesturePoint> points =
+                new java.util.ArrayList<dev.dettmer.swipetype.android.GesturePoint>(path.size());
+        long startTime = android.os.SystemClock.uptimeMillis();
+        for (int i = 0; i < path.size(); i++) {
+            float[] point = path.get(i);
+            points.add(new dev.dettmer.swipetype.android.GesturePoint(
+                    point[0] / density, point[1] / density, i * 10L + startTime));
+        }
+
+        boolean queued = swipeEngine.processGestureAsync(points, requestId,
+                new dev.dettmer.swipetype.android.SwipeTypeEngine.GestureCallback() {
+                    @Override
+                    public void onCandidatesReady(
+                            final long completedRequestId,
+                            final java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
+                        mainHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (swipeServiceDestroyed
+                                        || completedRequestId != swipeRequestGeneration
+                                        || language == null
+                                        || !requestLanguage.equals(language.code)
+                                        || noSuggestions || password) return;
+                                if (candidates == null || candidates.isEmpty()) {
+                                    onSwipeFallback(fallbackPath);
+                                } else {
+                                    onSwipeCandidates(candidates);
+                                }
+                            }
+                        });
+                    }
+                });
+        if (!queued) onSwipeFallback(fallbackPath);
     }
 
     private void onSwipeFallback(java.util.List<float[]> path) {
@@ -1156,6 +1292,7 @@ public class MultiKeyboardService extends InputMethodService
         if (text == null || text.length() == 0) {
             return;
         }
+        invalidateSwipeRequests();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
             return;
@@ -1405,6 +1542,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onBackspace() {
+        invalidateSwipeRequests();
         lastWasSpace = false;
         long nowBs = android.os.SystemClock.uptimeMillis();
         boolean repeat = (nowBs - lastBackspaceMs) < 120;
@@ -1524,6 +1662,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onEnter() {
+        invalidateSwipeRequests();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
             return;
@@ -1565,6 +1704,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onSpace() {
+        invalidateSwipeRequests();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
             return;
@@ -1645,7 +1785,7 @@ public class MultiKeyboardService extends InputMethodService
         if (Prefs.isSpellCheckEnabled(this) && engine.isDictionaryLoaded(language) && engine.isKnownWord(language, currentWord)) {
             return;
         }
-        String correction = engine.getCorrection(language, currentWord, null);
+        String correction = engine.getCorrection(language, currentWord, previousWord);
         if (correction != null && correction.length() > 0 && !correction.equalsIgnoreCase(currentWord)) {
             String original = currentWord;
             correction = matchCase(correction, original);
@@ -1860,6 +2000,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onSuggestion(String suggestion) {
+        invalidateSwipeRequests();
         if (suggestion == null || suggestion.length() == 0) {
             return;
         }
@@ -2293,6 +2434,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onPaste(String text) {
+        invalidateSwipeRequests();
         InputConnection ic = getCurrentInputConnection();
         if (ic != null && text != null) {
             pushUndoSnapshot();
@@ -2315,7 +2457,9 @@ public class MultiKeyboardService extends InputMethodService
         if (clean.length() == 0) {
             return;
         }
-        if (!isJapanese() && previousWord.length() > 0) {
+        // Per-editor privacy is stricter than the global learning preference.
+        // Never persist a transition when the active field opted out of learning.
+        if (!noLearning && !isJapanese() && previousWord.length() > 0) {
             engine.learnTransition(language, previousWord, clean);
         }
         previousPreviousWord = previousWord;
@@ -2624,6 +2768,8 @@ public class MultiKeyboardService extends InputMethodService
             showKeyboardPanel();
             return;
         }
+        invalidateSwipeRequests();
+        cancelPendingSwipeDictionaryLoad();
         commitCurrentWord(false);
         resetJapaneseState();
         japaneseMode = JP_MODE_KANA;
@@ -2783,6 +2929,7 @@ public class MultiKeyboardService extends InputMethodService
                                   int candidatesStart, int candidatesEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 candidatesStart, candidatesEnd);
+        if (newSelStart != oldSelStart || newSelEnd != oldSelEnd) invalidateSwipeRequests();
         if (viewsReady && (isJapaneseComposing() || isPhoneticComposing() || currentWord.length() > 0
                 || composer.hasComposing() || koreanWord.length() > 0)
                 && candidatesStart < 0 && newSelStart != oldSelStart
@@ -2840,6 +2987,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onFinishInput() {
+        invalidateSwipeRequests();
         commitCurrentWord(false);
         resetComposing();
         undoStack.clear();
@@ -2854,6 +3002,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onWindowHidden() {
+        invalidateSwipeRequests();
         if (viewsReady) {
             overlay.hide();
             languagePanel.setVisibility(View.GONE);
@@ -2868,6 +3017,15 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onDestroy() {
+        swipeServiceDestroyed = true;
+        invalidateSwipeRequests();
+        cancelPendingSwipeDictionaryLoad();
+        swipeDictionaryExecutor.shutdownNow();
+        if (swipeEngine != null) {
+            swipeEngine.shutdown();
+            swipeEngine = null;
+        }
+        swipeEngineReady = false;
         if (engine != null) {
             engine.close();
         }

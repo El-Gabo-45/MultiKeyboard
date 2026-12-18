@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <memory>
 #include <string>
 #include <vector>
 #include <android/log.h>
@@ -119,16 +120,15 @@ Java_dev_dettmer_swipetype_android_SwipeTypeEngine_nativeInit(
         std::string dictPathStr(pathStr ? pathStr : "");
         if (pathStr) env->ReleaseStringUTFChars(dictPath, pathStr);
 
-        auto* engine = new swipetype::GestureEngine();
+        auto engine = std::make_unique<swipetype::GestureEngine>();
         if (!engine->init(layout, dictPathStr)) {
             LOGE("Failed to initialize engine: %s",
                  engine->getLastError().message.c_str());
-            delete engine;
             return 0;
         }
 
         LOGI("Engine initialized with dictionary: %s", dictPathStr.c_str());
-        return reinterpret_cast<jlong>(engine);
+        return reinterpret_cast<jlong>(engine.release());
     } catch (...) {
         LOGE("Exception in nativeInit");
         return 0;
@@ -154,23 +154,28 @@ Java_dev_dettmer_swipetype_android_SwipeTypeEngine_nativeInitWithData(
 
         jsize dataSize = env->GetArrayLength(dictData);
         jbyte* dataPtr = env->GetByteArrayElements(dictData, nullptr);
+        if (dataPtr == nullptr) return 0;
 
-        auto* engine = new swipetype::GestureEngine();
-        bool ok = engine->initWithData(layout,
-            reinterpret_cast<const uint8_t*>(dataPtr),
-            static_cast<size_t>(dataSize));
-
+        auto engine = std::make_unique<swipetype::GestureEngine>();
+        bool ok = false;
+        try {
+            ok = engine->initWithData(layout,
+                reinterpret_cast<const uint8_t*>(dataPtr),
+                static_cast<size_t>(dataSize));
+        } catch (...) {
+            env->ReleaseByteArrayElements(dictData, dataPtr, JNI_ABORT);
+            throw;
+        }
         env->ReleaseByteArrayElements(dictData, dataPtr, JNI_ABORT);
 
         if (!ok) {
             LOGE("Failed to initialize engine from memory: %s",
                  engine->getLastError().message.c_str());
-            delete engine;
             return 0;
         }
 
         LOGI("Engine initialized from memory (%d bytes)", (int)dataSize);
-        return reinterpret_cast<jlong>(engine);
+        return reinterpret_cast<jlong>(engine.release());
     } catch (...) {
         LOGE("Exception in nativeInitWithData");
         return 0;

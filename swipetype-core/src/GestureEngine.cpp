@@ -4,6 +4,7 @@
 #include "swipetype/Scorer.h"
 #include "swipetype/DictionaryLoader.h"
 #include "swipetype/SwipeTypeTypes.h"
+#include "swipetype/UnicodeUtils.h"
 #include <algorithm>
 #include <cctype>
 #include <cfloat>
@@ -22,56 +23,8 @@ namespace swipetype {
 namespace {
 
 // ---------------------------------------------------------------------------
-// Small UTF-8 / endpoint helpers (no heap-heavy regex or locale machinery).
+// Endpoint helpers.
 // ---------------------------------------------------------------------------
-
-int32_t decodeUtf8At(const std::string& s, size_t pos, size_t* nextPos = nullptr) {
-    if (pos >= s.size()) return -1;
-    unsigned char c = static_cast<unsigned char>(s[pos]);
-    if (c < 0x80) {
-        if (nextPos) *nextPos = pos + 1;
-        return static_cast<int32_t>(c);
-    }
-    int extra = 0;
-    uint32_t cp = 0;
-    if ((c & 0xE0) == 0xC0) { extra = 1; cp = c & 0x1F; }
-    else if ((c & 0xF0) == 0xE0) { extra = 2; cp = c & 0x0F; }
-    else if ((c & 0xF8) == 0xF0) { extra = 3; cp = c & 0x07; }
-    else { if (nextPos) *nextPos = pos + 1; return static_cast<int32_t>(c); }
-
-    if (pos + static_cast<size_t>(extra) >= s.size()) {
-        if (nextPos) *nextPos = s.size();
-        return static_cast<int32_t>(c);
-    }
-    for (int i = 1; i <= extra; ++i) {
-        unsigned char b = static_cast<unsigned char>(s[pos + static_cast<size_t>(i)]);
-        if ((b & 0xC0) != 0x80) {
-            if (nextPos) *nextPos = pos + 1;
-            return static_cast<int32_t>(c);
-        }
-        cp = (cp << 6) | (b & 0x3F);
-    }
-    if (nextPos) *nextPos = pos + static_cast<size_t>(extra) + 1;
-    return static_cast<int32_t>(cp);
-}
-
-int32_t firstCodePoint(const std::string& s) {
-    return s.empty() ? -1 : decodeUtf8At(s, 0);
-}
-
-int32_t lastCodePoint(const std::string& s) {
-    if (s.empty()) return -1;
-    size_t i = s.size() - 1;
-    while (i > 0 && (static_cast<unsigned char>(s[i]) & 0xC0) == 0x80) {
-        --i;
-    }
-    return decodeUtf8At(s, i);
-}
-
-int32_t foldAscii(int32_t cp) {
-    if (cp >= 'A' && cp <= 'Z') return cp - 'A' + 'a';
-    return cp;
-}
 
 bool containsCodePoint(const std::vector<int32_t>& list, int32_t cp) {
     return std::find(list.begin(), list.end(), cp) != list.end();
@@ -102,7 +55,7 @@ std::vector<int32_t> nearbyEndpointChars(const KeyboardLayout& layout,
     float minScore = FLT_MAX;
     for (const auto& key : layout.keys) {
         if (!key.isCharacterKey()) continue;
-        int32_t cp = foldAscii(key.codePoint);
+        int32_t cp = canonicalKeyCodePoint(key.codePoint);
         if (cp < 0) continue;
         float hw = std::max(key.width * 0.5f, 1.0f);
         float hh = std::max(key.height * 0.5f, 1.0f);
@@ -261,10 +214,10 @@ std::vector<GestureCandidate> GestureEngine::recognize(const RawGesturePath& raw
         const bool useEnds = !ends.empty();
         for (const auto& e : all) {
             if (e.word.empty()) continue;
-            int32_t first = foldAscii(firstCodePoint(e.word));
+            int32_t first = firstKeyCodePoint(e.word);
             if (!containsCodePoint(starts, first)) continue;
             if (useEnds) {
-                int32_t last = foldAscii(lastCodePoint(e.word));
+                int32_t last = lastKeyCodePoint(e.word);
                 if (!containsCodePoint(ends, last)) continue;
             }
             out.push_back(&e);
@@ -293,6 +246,21 @@ std::vector<GestureCandidate> GestureEngine::recognize(const RawGesturePath& raw
         }
     }
     if (dictEntries.empty()) return results;
+
+    // Candidate retrieval may return hundreds or thousands of words sharing
+    // the same endpoints. Bound the expensive 64-point DTW scoring pass.
+    const size_t scoringLimit = static_cast<size_t>(std::max(
+            1, std::min(pImpl->config.maxCandidatesEvaluated, 2048)));
+    if (dictEntries.size() > scoringLimit) {
+        std::partial_sort(dictEntries.begin(), dictEntries.begin() + scoringLimit,
+                          dictEntries.end(),
+                          [](const DictionaryEntry* a, const DictionaryEntry* b) {
+                              if (a->frequency != b->frequency)
+                                  return a->frequency > b->frequency;
+                              return a->word < b->word;
+                          });
+        dictEntries.resize(scoringLimit);
+    }
 
     // Step 4: Scoring.
     struct ScoredEntry {

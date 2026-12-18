@@ -51,8 +51,8 @@ public:
      * If the path has been generated before for the current layout,
      * returns the cached version. Otherwise generates, caches, and returns it.
      *
-     * @param word  UTF-8 encoded word string. Only ASCII lowercase letters
-     *              are used for path generation; other characters are skipped.
+     * @param word  UTF-8 encoded word string. UTF-8 words are decoded by Unicode code point. Accented characters use
+     *              their exact physical key when present, otherwise a base-letter key.
      * @return Normalized ideal path. Empty path if word has no mappable characters
      *         or layout not set.
      */

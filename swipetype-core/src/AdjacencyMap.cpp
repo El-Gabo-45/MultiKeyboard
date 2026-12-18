@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cctype>
 
+#include "swipetype/UnicodeUtils.h"
+
 namespace swipetype {
 
 int32_t KeyboardLayout::findNearestKey(float x, float y) const {
@@ -28,18 +30,9 @@ int32_t KeyboardLayout::findNearestKey(float x, float y) const {
 }
 
 int32_t KeyboardLayout::findKeyByCodePoint(int32_t codePoint) const {
-    // Lowercase the search code point if ASCII uppercase
-    int32_t searchCp = codePoint;
-    if (searchCp >= 'A' && searchCp <= 'Z') {
-        searchCp = searchCp - 'A' + 'a';
-    }
-
+    const int32_t searchCodePoint = foldUnicodeCodePoint(codePoint);
     for (size_t i = 0; i < keys.size(); ++i) {
-        int32_t kcp = keys[i].codePoint;
-        if (kcp >= 'A' && kcp <= 'Z') {
-            kcp = kcp - 'A' + 'a';
-        }
-        if (kcp == searchCp) {
+        if (foldUnicodeCodePoint(keys[i].codePoint) == searchCodePoint) {
             return static_cast<int32_t>(i);
         }
     }

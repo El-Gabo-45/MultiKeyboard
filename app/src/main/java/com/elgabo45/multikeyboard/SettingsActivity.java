@@ -46,6 +46,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Gboard-style settings: a clean category list with focused sub-pages. */
 public class SettingsActivity extends Activity {
@@ -1890,7 +1891,7 @@ public class SettingsActivity extends Activity {
                                     return;
                                 }
                                 List<String> words = new ArrayList<String>();
-                                words.add(word.toLowerCase());
+                                words.add(word.toLowerCase(Locale.ROOT));
                                 userDictionary.addWords(language.code, words);
                                 Toast.makeText(SettingsActivity.this,
                                         R.string.personal_dict_added, Toast.LENGTH_SHORT).show();
@@ -2009,7 +2010,7 @@ public class SettingsActivity extends Activity {
                     word = word.substring(1);
                 }
                 if (Util.isLetter(word)) {
-                    words.add(word.toLowerCase());
+                    words.add(word.toLowerCase(Locale.ROOT));
                 }
             }
         } catch (Exception e) {

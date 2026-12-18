@@ -132,3 +132,51 @@ TEST_F(IdealPathGeneratorTest, LayoutChangeInvalidatesCache) {
     }
     EXPECT_TRUE(anyDiff) << "Path should change after a key moves";
 }
+
+TEST_F(IdealPathGeneratorTest, DecodesCyrillicUtf8AndLowercasesUppercaseWords) {
+    KeyboardLayout cyrillic = makeQwertyLayout();
+    cyrillic.keys.push_back(KeyDescriptor("д", 0x0434, 40.0f, 180.0f, 30.0f, 50.0f));
+    cyrillic.keys.push_back(KeyDescriptor("о", 0x043E, 80.0f, 180.0f, 30.0f, 50.0f));
+    cyrillic.keys.push_back(KeyDescriptor("м", 0x043C, 120.0f, 180.0f, 30.0f, 50.0f));
+    generator.setLayout(cyrillic);
+
+    GesturePath path = generator.getIdealPath("ДОМ");
+    ASSERT_TRUE(path.isValid());
+    EXPECT_EQ(path.startKeyIndex, cyrillic.findKeyByCodePoint(0x0434));
+    EXPECT_EQ(path.endKeyIndex, cyrillic.findKeyByCodePoint(0x043C));
+}
+
+TEST_F(IdealPathGeneratorTest, MatchesUppercaseUnicodeLayoutKeys) {
+    KeyboardLayout uppercase = makeQwertyLayout();
+    uppercase.keys.push_back(KeyDescriptor("Д", 0x0414, 40.0f, 180.0f, 30.0f, 50.0f));
+    uppercase.keys.push_back(KeyDescriptor("О", 0x041E, 80.0f, 180.0f, 30.0f, 50.0f));
+    uppercase.keys.push_back(KeyDescriptor("М", 0x041C, 120.0f, 180.0f, 30.0f, 50.0f));
+    generator.setLayout(uppercase);
+
+    GesturePath path = generator.getIdealPath("дом");
+    ASSERT_TRUE(path.isValid());
+    EXPECT_EQ(path.startKeyIndex, uppercase.findKeyByCodePoint(0x0414));
+    EXPECT_EQ(path.endKeyIndex, uppercase.findKeyByCodePoint(0x041C));
+}
+
+TEST_F(IdealPathGeneratorTest, FallsBackFromLatinAccentsToBaseKeys) {
+    GesturePath path = generator.getIdealPath("caf\xC3\xA9");
+    ASSERT_TRUE(path.isValid());
+    EXPECT_EQ(path.startKeyIndex, layout.findKeyByCodePoint('c'));
+    EXPECT_EQ(path.endKeyIndex, layout.findKeyByCodePoint('e'));
+}
+
+TEST_F(IdealPathGeneratorTest, SkipsCombiningMarksWithoutBreakingUtf8Word) {
+    GesturePath path = generator.getIdealPath("cafe\xCC\x81");
+    ASSERT_TRUE(path.isValid());
+    EXPECT_EQ(path.startKeyIndex, layout.findKeyByCodePoint('c'));
+    EXPECT_EQ(path.endKeyIndex, layout.findKeyByCodePoint('e'));
+}
+
+TEST_F(IdealPathGeneratorTest, BoundsPathCacheForLargeDictionaries) {
+    for (int i = 0; i < 2100; ++i) {
+        generator.getIdealPath("uncached-token-" + std::to_string(i));
+    }
+    EXPECT_LE(generator.cacheSize(), 2048u);
+    EXPECT_GT(generator.cacheSize(), 0u);
+}

@@ -16,11 +16,11 @@ public class InputSecurityPolicyTest {
     }
 
     @Test
-    public void noSuggestionsFlag_blocksLearningOnly() {
+    public void noSuggestionsFlag_disablesSuggestionsAndLearning() {
         int type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
         InputSecurityPolicy p = new InputSecurityPolicy(type);
         assertFalse(p.password);
-        assertFalse(p.noSuggestions); // we keep suggestions for normal text fields
+        assertTrue(p.noSuggestions);
         assertTrue(p.noLearning);
     }
 
