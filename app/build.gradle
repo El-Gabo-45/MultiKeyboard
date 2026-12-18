@@ -32,8 +32,10 @@ android {
     }
 
     lint {
-        abortOnError false
+        abortOnError true
         checkReleaseBuilds false
+        // targetSdk 28 is intentional for this legacy IME's API 19 compatibility.
+        disable 'ExpiredTargetSdkVersion'
     }
 
     aaptOptions {

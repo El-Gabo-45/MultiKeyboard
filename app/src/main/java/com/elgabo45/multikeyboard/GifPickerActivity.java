@@ -53,7 +53,7 @@ public class GifPickerActivity extends Activity {
                                 | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                         if (Build.VERSION.SDK_INT >= 19 && takeFlags != 0) {
                             getContentResolver().takePersistableUriPermission(uri,
-                                    takeFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         }
                     } catch (Exception ignored) { }
                     MultiKeyboardService svc = MultiKeyboardService.getInstance();

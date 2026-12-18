@@ -1,5 +1,6 @@
 package com.elgabo45.multikeyboard.util;
 
+import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Paint;
 import android.graphics.Typeface;
@@ -63,6 +64,7 @@ public final class GlyphFallback {
                 || Character.getType(cp) == Character.ENCLOSING_MARK;
     }
 
+    @TargetApi(23)
     private static boolean covers(Typeface face, String text) {
         PROBE.setTypeface(face);
         for (int i = 0; i < text.length(); ) {

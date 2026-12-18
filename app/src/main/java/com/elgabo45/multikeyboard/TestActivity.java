@@ -1,5 +1,6 @@
 package com.elgabo45.multikeyboard;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -181,6 +182,7 @@ public class TestActivity extends Activity {
         return false;
     }
 
+    @TargetApi(21)
     private static class Api21 {
         static void setStatusBarColor(Activity activity, int color) {
             activity.getWindow().setStatusBarColor(color);

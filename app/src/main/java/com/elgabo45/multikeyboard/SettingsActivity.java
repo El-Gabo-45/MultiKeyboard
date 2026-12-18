@@ -1,5 +1,6 @@
 package com.elgabo45.multikeyboard;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -2060,6 +2061,7 @@ public class SettingsActivity extends Activity {
     }
 
     /** Kept in a separate class so API 19's verifier never resolves API 21 methods. */
+    @TargetApi(21)
     private static class Api21 {
         static void setStatusBarColor(Activity activity, int color) {
             activity.getWindow().setStatusBarColor(color);
