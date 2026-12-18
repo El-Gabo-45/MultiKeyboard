@@ -125,6 +125,8 @@ adb shell ime set com.elgabo45.multikeyboard/.MultiKeyboardService
 
 MultiKeyboard is licensed under the **GNU General Public License v3.0** (see [`LICENSE`](LICENSE)).
 
+Third-party components retain their own licenses:
+
 - Derived from and inspired by **[OpenWnn](https://github.com/changeworld/OpenWnn)** (© OMRON SOFTWARE Co., Ltd. and AOSP contributors), Apache 2.0. Upstream source preserved under [`legacy/openwnn/`](legacy/openwnn/).
 - Frequency word lists derived from **[FrequencyWords](https://github.com/hermitdave/FrequencyWords)** (MIT).
 - `libswipetype` (vendored) is licensed under Apache-2.0 (see [`third_party_libswipetype_LICENSE`](third_party_libswipetype_LICENSE)).
