@@ -71,10 +71,7 @@ public class SuggestionEngine {
     private volatile boolean filterOffensive = false;
     private Listener listener;
 
-    private static final Set<String> OFFENSIVE_WORDS = new HashSet<String>(java.util.Arrays.asList(
-            "fuck", "fucking", "shit", "bitch", "cunt", "asshole", "dick", "piss", "bastard",
-            "slut", "whore", "puta", "puto", "mierda", "joder", "cabron", "cabrón", "coño",
-            "caralho", "merda", "porra", "foda", "блядь", "сука", "хуй", "пизда", "ебать"));
+    private volatile Set<String> offensiveWords;
 
     public SuggestionEngine(Context context) {
         this.context = context.getApplicationContext();
@@ -127,12 +124,28 @@ public class SuggestionEngine {
         return dictionary == null || dictionary.containsWord(word);
     }
 
+    private Set<String> getOffensiveWords() {
+        Set<String> words = offensiveWords;
+        if (words == null) {
+            HashSet<String> loaded = new HashSet<String>();
+            for (String line : Util.readAssetLines(context, "word_filters/offensive_words.txt")) {
+                String clean = line.trim().toLowerCase(Locale.ROOT);
+                if (clean.length() > 0 && clean.charAt(0) != '#') {
+                    loaded.add(clean);
+                }
+            }
+            words = loaded;
+            offensiveWords = words;
+        }
+        return words;
+    }
+
     private boolean isOffensive(String value) {
         if (!filterOffensive || value == null) {
             return false;
         }
         String clean = value.toLowerCase(Locale.ROOT).trim();
-        return OFFENSIVE_WORDS.contains(clean);
+        return getOffensiveWords().contains(clean);
     }
 
     /** Starts loading a language's dictionary in the background if it is not cached yet. */

@@ -133,207 +133,42 @@ public class MultiKeyboardService extends InputMethodService
     private boolean viewsReady;
     private final ArrayDeque<String> undoStack = new ArrayDeque<String>();
     private boolean undoApplying;
-    private static final Map<String, String> EMOJI_WORDS = new HashMap<String, String>();
+    private Map<String, String> emojiWords;
+    private String[] addressKeywords;
 
-    static {
-        putEmoji("en", "happy", "😊");
-        putEmoji("en", "love", "❤️");
-        putEmoji("en", "heart", "❤️");
-        putEmoji("en", "thanks", "🙏");
-        putEmoji("en", "thank", "🙏");
-        putEmoji("en", "hello", "👋");
-        putEmoji("en", "hi", "👋");
-        putEmoji("en", "bye", "👋");
-        putEmoji("en", "ok", "👌");
-        putEmoji("en", "okay", "👌");
-        putEmoji("en", "yes", "👍");
-        putEmoji("en", "no", "👎");
-        putEmoji("en", "sad", "😢");
-        putEmoji("en", "lol", "😂");
-        putEmoji("en", "haha", "😂");
-        putEmoji("en", "cool", "😎");
-        putEmoji("en", "fire", "🔥");
-        putEmoji("en", "pizza", "🍕");
-        putEmoji("en", "coffee", "☕");
-        putEmoji("en", "beer", "🍺");
-        putEmoji("en", "cake", "🎂");
-        putEmoji("en", "birthday", "🎂");
-        putEmoji("en", "good", "👍");
-        putEmoji("en", "great", "👍");
-        putEmoji("en", "sorry", "😔");
-        putEmoji("en", "angry", "😡");
-        putEmoji("en", "kiss", "😘");
-        putEmoji("en", "sleep", "😴");
-        putEmoji("en", "cry", "😭");
-        putEmoji("en", "wow", "😮");
-        putEmoji("en", "party", "🎉");
-        putEmoji("en", "money", "💰");
-        putEmoji("en", "phone", "📱");
-        putEmoji("en", "car", "🚗");
-        putEmoji("en", "home", "🏠");
-        putEmoji("en", "sun", "☀");
-        putEmoji("en", "moon", "🌙");
-        putEmoji("en", "star", "⭐");
-        putEmoji("en", "cat", "🐱");
-        putEmoji("en", "dog", "🐶");
-        putEmoji("en", "food", "🍔");
-        putEmoji("en", "water", "💧");
-        putEmoji("en", "music", "🎵");
-        putEmoji("es", "hola", "👋");
-        putEmoji("es", "gracias", "🙏");
-        putEmoji("es", "amor", "❤️");
-        putEmoji("es", "feliz", "😊");
-        putEmoji("es", "triste", "😢");
-        putEmoji("es", "jaja", "😂");
-        putEmoji("es", "jajaja", "😂");
-        putEmoji("es", "fuego", "🔥");
-        putEmoji("es", "pizza", "🍕");
-        putEmoji("es", "cafe", "☕");
-        putEmoji("es", "cerveza", "🍺");
-        putEmoji("es", "cumpleanos", "🎂");
-        putEmoji("es", "bien", "👍");
-        putEmoji("es", "perdon", "😔");
-        putEmoji("es", "enojado", "😡");
-        putEmoji("es", "beso", "😘");
-        putEmoji("es", "sueno", "😴");
-        putEmoji("es", "llorar", "😭");
-        putEmoji("es", "fiesta", "🎉");
-        putEmoji("es", "dinero", "💰");
-        putEmoji("es", "telefono", "📱");
-        putEmoji("es", "coche", "🚗");
-        putEmoji("es", "casa", "🏠");
-        putEmoji("es", "sol", "☀");
-        putEmoji("es", "luna", "🌙");
-        putEmoji("es", "estrella", "⭐");
-        putEmoji("es", "gato", "🐱");
-        putEmoji("es", "perro", "🐶");
-        putEmoji("es", "comida", "🍔");
-        putEmoji("es", "agua", "💧");
-        putEmoji("es", "musica", "🎵");
-        putEmoji("pt", "ola", "👋");
-        putEmoji("pt", "obrigado", "🙏");
-        putEmoji("pt", "obrigada", "🙏");
-        putEmoji("pt", "amor", "❤️");
-        putEmoji("pt", "feliz", "😊");
-        putEmoji("pt", "triste", "😢");
-        putEmoji("pt", "haha", "😂");
-        putEmoji("pt", "fogo", "🔥");
-        putEmoji("pt", "cafe", "☕");
-        putEmoji("pt", "cerveja", "🍺");
-        putEmoji("pt", "aniversario", "🎂");
-        putEmoji("pt", "bem", "👍");
-        putEmoji("pt", "desculpa", "😔");
-        putEmoji("pt", "beijo", "😘");
-        putEmoji("pt", "sono", "😴");
-        putEmoji("pt", "chorar", "😭");
-        putEmoji("pt", "festa", "🎉");
-        putEmoji("pt", "dinheiro", "💰");
-        putEmoji("pt", "telefone", "📱");
-        putEmoji("pt", "carro", "🚗");
-        putEmoji("pt", "casa", "🏠");
-        putEmoji("pt", "sol", "☀");
-        putEmoji("pt", "lua", "🌙");
-        putEmoji("pt", "estrela", "⭐");
-        putEmoji("pt", "gato", "🐱");
-        putEmoji("pt", "cachorro", "🐶");
-        putEmoji("pt", "comida", "🍔");
-        putEmoji("pt", "agua", "💧");
-        putEmoji("pt", "musica", "🎵");
-        putEmoji("fr", "bonjour", "👋");
-        putEmoji("fr", "salut", "👋");
-        putEmoji("fr", "merci", "🙏");
-        putEmoji("fr", "amour", "❤️");
-        putEmoji("fr", "heureux", "😊");
-        putEmoji("fr", "triste", "😢");
-        putEmoji("fr", "feu", "🔥");
-        putEmoji("fr", "cafe", "☕");
-        putEmoji("fr", "biere", "🍺");
-        putEmoji("fr", "anniversaire", "🎂");
-        putEmoji("fr", "bien", "👍");
-        putEmoji("fr", "pardon", "😔");
-        putEmoji("fr", "bisou", "😘");
-        putEmoji("fr", "dormir", "😴");
-        putEmoji("fr", "pleurer", "😭");
-        putEmoji("fr", "fete", "🎉");
-        putEmoji("fr", "argent", "💰");
-        putEmoji("fr", "telephone", "📱");
-        putEmoji("fr", "voiture", "🚗");
-        putEmoji("fr", "maison", "🏠");
-        putEmoji("fr", "soleil", "☀");
-        putEmoji("fr", "lune", "🌙");
-        putEmoji("fr", "etoile", "⭐");
-        putEmoji("fr", "chat", "🐱");
-        putEmoji("fr", "chien", "🐶");
-        putEmoji("fr", "nourriture", "🍔");
-        putEmoji("fr", "eau", "💧");
-        putEmoji("fr", "musique", "🎵");
-        putEmoji("de", "hallo", "👋");
-        putEmoji("de", "danke", "🙏");
-        putEmoji("de", "liebe", "❤️");
-        putEmoji("de", "glucklich", "😊");
-        putEmoji("de", "traurig", "😢");
-        putEmoji("de", "feuer", "🔥");
-        putEmoji("de", "kaffee", "☕");
-        putEmoji("de", "bier", "🍺");
-        putEmoji("de", "geburtstag", "🎂");
-        putEmoji("de", "gut", "👍");
-        putEmoji("de", "kuss", "😘");
-        putEmoji("de", "schlafen", "😴");
-        putEmoji("de", "weinen", "😭");
-        putEmoji("de", "party", "🎉");
-        putEmoji("de", "geld", "💰");
-        putEmoji("de", "telefon", "📱");
-        putEmoji("de", "auto", "🚗");
-        putEmoji("de", "haus", "🏠");
-        putEmoji("de", "sonne", "☀");
-        putEmoji("de", "mond", "🌙");
-        putEmoji("de", "stern", "⭐");
-        putEmoji("de", "katze", "🐱");
-        putEmoji("de", "hund", "🐶");
-        putEmoji("de", "essen", "🍔");
-        putEmoji("de", "wasser", "💧");
-        putEmoji("de", "musik", "🎵");
-        putEmoji("it", "ciao", "👋");
-        putEmoji("it", "grazie", "🙏");
-        putEmoji("it", "amore", "❤️");
-        putEmoji("it", "felice", "😊");
-        putEmoji("it", "triste", "😢");
-        putEmoji("it", "fuoco", "🔥");
-        putEmoji("it", "caffe", "☕");
-        putEmoji("it", "birra", "🍺");
-        putEmoji("it", "compleanno", "🎂");
-        putEmoji("it", "bene", "👍");
-        putEmoji("it", "scusa", "😔");
-        putEmoji("it", "bacio", "😘");
-        putEmoji("it", "dormire", "😴");
-        putEmoji("it", "piangere", "😭");
-        putEmoji("it", "festa", "🎉");
-        putEmoji("it", "soldi", "💰");
-        putEmoji("it", "telefono", "📱");
-        putEmoji("it", "macchina", "🚗");
-        putEmoji("it", "casa", "🏠");
-        putEmoji("it", "sole", "☀");
-        putEmoji("it", "luna", "🌙");
-        putEmoji("it", "stella", "⭐");
-        putEmoji("it", "gatto", "🐱");
-        putEmoji("it", "cane", "🐶");
-        putEmoji("it", "cibo", "🍔");
-        putEmoji("it", "acqua", "💧");
-        putEmoji("it", "musica", "🎵");
-    }
-
-    private static void putEmoji(String lang, String word, String emoji) {
-        EMOJI_WORDS.put(lang + ":" + word, emoji);
+    private void ensureEmojiWordsLoaded() {
+        if (emojiWords != null) {
+            return;
+        }
+        Map<String, String> loaded = new HashMap<String, String>();
+        for (String line : Util.readAssetLines(this, "word_filters/emoji_words.tsv")) {
+            if (line.length() == 0 || line.charAt(0) == '#') {
+                continue;
+            }
+            int firstTab = line.indexOf('\t');
+            int secondTab = firstTab < 0 ? -1 : line.indexOf('\t', firstTab + 1);
+            if (firstTab <= 0 || secondTab <= firstTab + 1) {
+                continue;
+            }
+            String lang = line.substring(0, firstTab);
+            String word = Util.normalize(line.substring(firstTab + 1, secondTab));
+            String emoji = line.substring(secondTab + 1);
+            if (emoji.length() > 0) {
+                loaded.put(lang + ":" + word, emoji);
+            }
+        }
+        emojiWords = loaded;
     }
 
     private String emojiSuggestionFor(String word) {
         if (word == null || word.length() == 0 || language == null) {
             return null;
         }
+        ensureEmojiWordsLoaded();
         String key = language.code + ":" + Util.normalize(word);
-        String emoji = EMOJI_WORDS.get(key);
+        String emoji = emojiWords.get(key);
         if (emoji == null && Language.ENGLISH.equals(language)) {
-            emoji = EMOJI_WORDS.get("en:" + Util.normalize(word));
+            emoji = emojiWords.get("en:" + Util.normalize(word));
         }
         return emoji;
     }
@@ -2661,6 +2496,22 @@ public class MultiKeyboardService extends InputMethodService
         suggestionBar.setSuggestions(onlyClipboard.isEmpty() ? null : onlyClipboard);
     }
 
+    private String[] getAddressKeywords() {
+        String[] keywords = addressKeywords;
+        if (keywords == null) {
+            List<String> loaded = new ArrayList<String>();
+            for (String line : Util.readAssetLines(this, "word_filters/address_keywords.txt")) {
+                String clean = line.trim().toLowerCase(Locale.ROOT);
+                if (clean.length() > 0 && clean.charAt(0) != '#') {
+                    loaded.add(clean);
+                }
+            }
+            keywords = loaded.toArray(new String[loaded.size()]);
+            addressKeywords = keywords;
+        }
+        return keywords;
+    }
+
     private boolean looksLikeContact(String text) {
         if (text == null) {
             return false;
@@ -2677,9 +2528,12 @@ public class MultiKeyboardService extends InputMethodService
             return true;
         }
         String lower = trimmed.toLowerCase(Locale.ROOT);
-        return lower.contains("street") || lower.contains("avenue") || lower.contains("road")
-                || lower.contains("calle") || lower.contains("avenida") || lower.contains("rue")
-                || lower.contains("straße") || lower.contains("strasse");
+        for (String keyword : getAddressKeywords()) {
+            if (lower.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void addClipboardSuggestion(List<String> suggestions) {

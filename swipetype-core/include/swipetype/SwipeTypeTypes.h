@@ -34,11 +34,12 @@ static constexpr int MAX_GESTURE_POINTS = 10000;
 // Scoring Constants
 // ============================================================================
 
-/** Sakoe-Chiba band width as a fraction of RESAMPLE_COUNT. */
-static constexpr float DTW_BANDWIDTH_RATIO = 0.10f;
+/** Sakoe-Chiba band width as a fraction of RESAMPLE_COUNT.
+ *  Wide enough for sloppy/fast gestures whose corners shift in time. */
+static constexpr float DTW_BANDWIDTH_RATIO = 0.20f;
 
 /** Absolute Sakoe-Chiba band width: ceil(RESAMPLE_COUNT * DTW_BANDWIDTH_RATIO). */
-static constexpr int DTW_BANDWIDTH = 6;
+static constexpr int DTW_BANDWIDTH = 13;
 
 /** Weight of dictionary frequency in final score (α). Range [0.0, 1.0].
  *  finalScore = (1 - α) * dtwScore + α * freqScore */

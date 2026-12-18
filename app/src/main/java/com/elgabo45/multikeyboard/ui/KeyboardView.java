@@ -1151,6 +1151,9 @@ public class KeyboardView extends View {
         if (pressedKey == null) {
             return;
         }
+        float dx = x - downX;
+        float dy = y - downY;
+        float moveDist = dx * dx + dy * dy;
         if (alternativeMode && overlay != null) {
             getLocationOnScreen(location);
             overlay.getLocationOnScreen(overlayLocation);
@@ -1158,8 +1161,12 @@ public class KeyboardView extends View {
             overlay.selectAlternative(overlay.alternativeIndexAt(overlayX));
             return;
         }
-        float dx = x - downX;
-        float dy = y - downY;
+        // Once the finger starts moving over a swipe-eligible key, cancel the
+        // pending long-press timer. Slow swipes used to sit long enough to
+        // trigger the accent/symbol popup and never started gesture typing.
+        if (isSwipeEligible(pressedKey) && moveDist > dp(6) * dp(6)) {
+            handler.removeCallbacks(longPressRunnable);
+        }
         if (pressedKey.key.flick && pressedKey.key.longPress != null
                 && pressedKey.key.longPress.length >= 5 && !alternativeMode && !cursorDrag) {
             float flickThreshold = dp(flickSensitivityDp);
@@ -1233,7 +1240,6 @@ public class KeyboardView extends View {
         }
         // Swipe typing: collect path when sliding across letter keys.
         if (!alternativeMode && !cursorDrag && !flickActive && isSwipeEligible(pressedKey)) {
-            float moveDist = dx * dx + dy * dy;
             KeyRect current = findKey(x, y);
             if (swipeMode) {
                 swipePath.add(new float[] { x, y });
@@ -1243,19 +1249,29 @@ public class KeyboardView extends View {
                 }
                 invalidate();
                 return;
-            } else if (moveDist > dp(20) * dp(20) && current != null && current != pressedKey && isSwipeEligible(current)) {
+            }
+            // Activate gesture typing as soon as the drag is unambiguous.
+            // Do not require the current sample to land on another letter key:
+            // fast swipes can jump over gaps/special keys, and slow swipes can
+            // move a fair distance before crossing a key boundary. Otherwise the
+            // large-move cancel below would swallow the whole gesture.
+            boolean crossedKey = current != null && current != pressedKey;
+            boolean farEnough = moveDist > dp(20) * dp(20)
+                    && (crossedKey || moveDist > dp(30) * dp(30));
+            if (farEnough) {
                 swipeMode = true;
                 handler.removeCallbacks(longPressRunnable);
                 longPressTriggered = true; // prevent normal key commit
                 hideOverlay();
                 swipePath.add(new float[] { x, y });
-                swipeLastKeyIndex = keyIndexFor(current);
+                swipeLastKeyIndex = isSwipeEligible(current) ? keyIndexFor(current) : -1;
                 invalidate();
                 return;
             }
         }
-        if (dx * dx + dy * dy > dp(34) * dp(34)
-                && !pressedKey.rect.contains(x, y)) {
+        if (moveDist > dp(34) * dp(34)
+                && !pressedKey.rect.contains(x, y)
+                && !isSwipeEligible(pressedKey)) {
             cancelPress();
         }
     }
@@ -1306,6 +1322,9 @@ public class KeyboardView extends View {
         if (swipeMode) {
             // Include the release point: fast flicks may have their last
             // ACTION_MOVE sample well before the final key.
+            if (swipePath.size() == 1) {
+                swipePath.add(new float[] { (downX + x) * 0.5f, (downY + y) * 0.5f });
+            }
             swipePath.add(new float[] { x, y });
         }
         if (swipeMode && swipePath.size() >= 3) {

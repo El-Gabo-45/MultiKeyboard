@@ -5,13 +5,41 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.util.DisplayMetrics;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Small, dependency-free helpers shared by the keyboard and settings UI. */
 public final class Util {
 
     private Util() {
+    }
+
+    /** Reads a bundled UTF-8 word/phrase data file; returns empty on any error. */
+    public static List<String> readAssetLines(Context context, String assetName) {
+        List<String> lines = new ArrayList<String>();
+        InputStream in = null;
+        try {
+            in = context.getAssets().open(assetName);
+            BufferedReader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                lines.add(line);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return lines;
     }
 
     public static float dp(Context context, float value) {

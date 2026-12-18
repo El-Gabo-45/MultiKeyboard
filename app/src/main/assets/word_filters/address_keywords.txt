@@ -1,0 +1,8 @@
+street
+avenue
+road
+calle
+avenida
+rue
+straße
+strasse
