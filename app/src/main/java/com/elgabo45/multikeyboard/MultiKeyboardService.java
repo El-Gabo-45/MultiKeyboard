@@ -95,6 +95,10 @@ public class MultiKeyboardService extends InputMethodService
     private String swipeLayoutFingerprint;
     private volatile int swipeDictionaryLoadGeneration;
     private final ExecutorService swipeDictionaryExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService clipboardExecutor = Executors.newSingleThreadExecutor();
+    private ClipboardManager clipboardManager;
+    private ClipboardManager.OnPrimaryClipChangedListener clipboardListener;
+    private boolean clipboardServiceDestroyed;
     private long swipeRequestGeneration;
     private boolean swipeServiceDestroyed;
     private Theme theme;
@@ -217,6 +221,7 @@ public class MultiKeyboardService extends InputMethodService
     public void onCreate() {
         super.onCreate();
         instance = this;
+        startClipboardMonitor();
         try {
             java.security.Security.insertProviderAt(org.conscrypt.Conscrypt.newProvider(), 1);
         } catch (Throwable ignored) {
@@ -2469,6 +2474,70 @@ public class MultiKeyboardService extends InputMethodService
         return ClipboardReader.readText(this);
     }
 
+    private void startClipboardMonitor() {
+        if (clipboardManager != null) {
+            return;
+        }
+        try {
+            clipboardManager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboardManager == null) {
+                return;
+            }
+            clipboardListener =
+                    new ClipboardManager.OnPrimaryClipChangedListener() {
+                        @Override
+                        public void onPrimaryClipChanged() {
+                            captureClipboardImageAsync();
+                        }
+                    };
+            clipboardManager.addPrimaryClipChangedListener(clipboardListener);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void captureClipboardImageAsync() {
+        if (clipboardServiceDestroyed) {
+            return;
+        }
+        try {
+            clipboardExecutor.execute(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            if (clipboardServiceDestroyed) {
+                                return;
+                            }
+                            final ClipboardEntry entry =
+                                    ClipboardReader.capturePrimaryImage(MultiKeyboardService.this);
+                            if (entry == null
+                                    || !entry.isImage()
+                                    || entry.path == null
+                                    || entry.path.length() == 0) {
+                                return;
+                            }
+                            Prefs.addClipboardImage(
+                                    MultiKeyboardService.this, entry.path, entry.mime);
+                            if (clipboardServiceDestroyed) {
+                                return;
+                            }
+                            mainHandler.post(
+                                    new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            if (!clipboardServiceDestroyed
+                                                    && clipboardPanel != null
+                                                    && clipboardPanel.getVisibility()
+                                                            == View.VISIBLE) {
+                                                clipboardPanel.refresh();
+                                            }
+                                        }
+                                    });
+                        }
+                    });
+        } catch (Throwable ignored) {
+        }
+    }
+
     // ---------------------------------------------------------------------
     // ResizePanel.Listener
     // ---------------------------------------------------------------------
@@ -3185,6 +3254,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         hideAuxPanels();
+        captureClipboardImageAsync();
         clipboardPanel.refresh();
         clipboardPanel.setVisibility(View.VISIBLE);
         keyboardView.setVisibility(View.GONE);
@@ -3362,6 +3432,18 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onDestroy() {
+        clipboardServiceDestroyed = true;
+        if (clipboardManager != null && clipboardListener != null) {
+            try {
+                clipboardManager.removePrimaryClipChangedListener(clipboardListener);
+            } catch (Throwable ignored) {
+            }
+        }
+        clipboardListener = null;
+        try {
+            clipboardExecutor.shutdownNow();
+        } catch (Throwable ignored) {
+        }
         swipeServiceDestroyed = true;
         invalidateSwipeRequests();
         cancelPendingSwipeDictionaryLoad();
