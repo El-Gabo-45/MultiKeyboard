@@ -2,6 +2,7 @@ package com.elgabo45.multikeyboard.input;
 
 import org.junit.Test;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
@@ -22,6 +23,23 @@ public class PackedAssetVerifyTest {
         return cwd;
     }
 
+    private static String firstField(File file, int index) throws Exception {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(
+                new FileInputStream(file), StandardCharsets.UTF_8));
+        try {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] parts = line.split("\t");
+                if (parts.length > index && parts[index].length() > 0) {
+                    return parts[index];
+                }
+            }
+        } finally {
+            reader.close();
+        }
+        return "";
+    }
+
     @Test
     public void allPackedDictionariesMatchTextSources() throws Exception {
         File root = repoRoot();
@@ -34,19 +52,33 @@ public class PackedAssetVerifyTest {
             Dictionary packed = Dictionary.fromBinary(code, Files.readAllBytes(bin.toPath()));
             assertEquals("size " + code, text.size(), packed.size());
             if ("ja".equals(code)) {
-                assertEquals("exact", text.lookupJapaneseExact("こう", 10),
-                        packed.lookupJapaneseExact("こう", 10));
-                assertEquals("predictive", text.lookupJapanesePredictive("にほん", 30),
-                        packed.lookupJapanesePredictive("にほん", 30));
+                String reading = firstField(txt, 0);
+                assertEquals("exact", text.lookupJapaneseExact(reading, 10),
+                        packed.lookupJapaneseExact(reading, 10));
+                assertEquals("predictive", text.lookupJapanesePredictive(reading, 30),
+                        packed.lookupJapanesePredictive(reading, 30));
             } else if ("zh".equals(code) || "yue".equals(code)) {
-                assertEquals("phonetic exact", text.lookupJapaneseExact("ni", 10),
-                        packed.lookupJapaneseExact("ni", 10));
-                assertEquals("phonetic predictive", text.lookupJapanesePredictive("ni", 30),
-                        packed.lookupJapanesePredictive("ni", 30));
+                String reading = firstField(txt, 0);
+                assertEquals("phonetic exact", text.lookupJapaneseExact(reading, 10),
+                        packed.lookupJapaneseExact(reading, 10));
+                assertEquals("phonetic predictive", text.lookupJapanesePredictive(reading, 30),
+                        packed.lookupJapanesePredictive(reading, 30));
             } else if (!"zh_bpmf".equals(code)) {
                 assertEquals("top " + code, text.getTopWords(20), packed.getTopWords(20));
-                assertEquals("lookup " + code, text.lookup("de", 20), packed.lookup("de", 20));
-                String top = text.getTopWords(1).get(0);
+                List<String> topWords = text.getTopWords(20);
+                String query = "";
+                for (String word : topWords) {
+                    if (word.length() >= 2) {
+                        query = word.substring(0, 2);
+                        break;
+                    }
+                }
+                if (query.length() == 0 && !topWords.isEmpty()) {
+                    query = topWords.get(0);
+                }
+                assertFalse("query " + code, query.isEmpty());
+                assertEquals("lookup " + code, text.lookup(query, 20), packed.lookup(query, 20));
+                String top = topWords.get(0);
                 assertTrue("contains " + code, packed.containsWord(top));
             }
         }

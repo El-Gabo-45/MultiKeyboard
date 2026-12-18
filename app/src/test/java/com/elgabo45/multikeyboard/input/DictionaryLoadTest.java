@@ -2,6 +2,8 @@ package com.elgabo45.multikeyboard.input;
 
 import org.junit.Test;
 
+import com.elgabo45.multikeyboard.TestTokens;
+
 import java.io.BufferedReader;
 import java.io.StringReader;
 import java.util.List;
@@ -10,33 +12,50 @@ import static org.junit.Assert.*;
 
 public class DictionaryLoadTest {
 
+    private static String codePoints(int... values) {
+        StringBuilder out = new StringBuilder();
+        for (int value : values) {
+            out.appendCodePoint(value);
+        }
+        return out.toString();
+    }
+
     @Test
     public void japaneseDictionary_usesOnlyReadingIndexAndNoCorrectionIndex() {
-        String data = "こう\t買う\t100\n"
-                + "こう\t講う\t50\n"
-                + "こうかい\t後悔\t80\n"
-                + "こうか\t効果\t70\n";
+        String reading = codePoints(0x3042, 0x3044);
+        String longerReadingA = reading + codePoints(0x304B, 0x3044);
+        String longerReadingB = reading + codePoints(0x304B);
+        String surfaceA = codePoints(0x4E00, 0x4E01);
+        String surfaceB = codePoints(0x4E02, 0x4E03);
+        String surfaceC = codePoints(0x4E04, 0x4E05);
+        String surfaceD = codePoints(0x4E06, 0x4E07);
+        String data = reading + "\t" + surfaceA + "\t100\n"
+                + reading + "\t" + surfaceB + "\t50\n"
+                + longerReadingA + "\t" + surfaceC + "\t80\n"
+                + longerReadingB + "\t" + surfaceD + "\t70\n";
         Dictionary dictionary = Dictionary.fromReader("ja",
                 new BufferedReader(new StringReader(data)));
 
         assertEquals(4, dictionary.size());
-        List<String> exact = dictionary.lookupJapaneseExact("こう", 10);
+        List<String> exact = dictionary.lookupJapaneseExact(reading, 10);
         assertEquals(2, exact.size());
-        assertEquals("買う", exact.get(0));
-        assertEquals("講う", exact.get(1));
+        assertEquals(surfaceA, exact.get(0));
+        assertEquals(surfaceB, exact.get(1));
 
-        List<String> predictive = dictionary.lookupJapanesePredictive("こう", 10);
-        assertTrue(predictive.contains("後悔"));
-        assertTrue(predictive.contains("効果"));
+        List<String> predictive = dictionary.lookupJapanesePredictive(reading, 10);
+        assertTrue(predictive.contains(surfaceC));
+        assertTrue(predictive.contains(surfaceD));
         assertFalse("CJK dictionaries must not build a correction index",
                 dictionary.hasCorrectionIndex());
     }
 
     @Test
     public void latinDictionary_correctionIndexBuildsOnDemandAndFindsTypo() {
-        String data = "hola 5000\n"
-                + "hilo 100\n"
-                + "cola 80\n";
+        String target = TestTokens.letters(21, 5);
+        String typo = TestTokens.replaceOne(target, 2);
+        String data = target + " 5000\n"
+                + TestTokens.letters(22, 5) + " 100\n"
+                + TestTokens.letters(23, 5) + " 80\n";
         Dictionary dictionary = Dictionary.fromReader("es",
                 new BufferedReader(new StringReader(data)));
 
@@ -45,18 +64,25 @@ public class DictionaryLoadTest {
 
         dictionary.ensureCorrectionIndex();
         assertTrue(dictionary.hasCorrectionIndex());
-        List<String> corrections = dictionary.lookupCorrection("hqla", 1, 5);
-        assertTrue("expected hola in " + corrections, corrections.contains("hola"));
+        List<String> corrections = dictionary.lookupCorrection(typo, 1, 5);
+        assertTrue("expected generated target in " + corrections, corrections.contains(target));
     }
 
     @Test
     public void latinDictionary_prefixLookupStillWorks() {
-        String data = "hello 1000\nhelp 500\nworld 400\n";
+        String prefix = TestTokens.letters(31, 3);
+        String first = prefix + TestTokens.letters(32, 2);
+        String second = prefix + TestTokens.letters(33, 3);
+        String unrelated = TestTokens.letters(34, 5);
+        if (unrelated.startsWith(prefix)) {
+            unrelated = TestTokens.letters(35, 5);
+        }
+        String data = first + " 1000\n" + second + " 500\n" + unrelated + " 400\n";
         Dictionary dictionary = Dictionary.fromReader("en",
                 new BufferedReader(new StringReader(data)));
-        List<String> results = dictionary.lookup("hel", 10);
-        assertTrue(results.contains("hello"));
-        assertTrue(results.contains("help"));
-        assertFalse(results.contains("world"));
+        List<String> results = dictionary.lookup(prefix, 10);
+        assertTrue(results.contains(first));
+        assertTrue(results.contains(second));
+        assertFalse(results.contains(unrelated));
     }
 }

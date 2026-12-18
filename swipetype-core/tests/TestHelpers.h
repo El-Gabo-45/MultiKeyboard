@@ -9,6 +9,8 @@
 #include <vector>
 #include <cmath>
 #include <string>
+#include <initializer_list>
+#include <cstdint>
 
 namespace swipetype::test {
 
@@ -52,8 +54,44 @@ inline swipetype::KeyboardLayout makeQwertyLayout() {
 }
 
 // ============================================================
-// Path generators — create gesture paths for known words
+// Synthetic tokens — tests must not depend on hardcoded words
 // ============================================================
+
+/// Build a token by reading key labels at the given layout indices.
+inline std::string wordFromKeys(const KeyboardLayout& layout,
+                                std::initializer_list<int> keyIndices) {
+    std::string out;
+    for (int index : keyIndices) {
+        if (index < 0 || index >= static_cast<int>(layout.keys.size())) continue;
+        int32_t cp = layout.keys[static_cast<size_t>(index)].codePoint;
+        if (cp >= 0 && cp < 128) out.push_back(static_cast<char>(cp));
+    }
+    return out;
+}
+
+/// Deterministic lowercase ASCII token of the requested length.
+inline std::string syntheticToken(uint32_t seed, size_t length) {
+    std::string out(length, 'a');
+    uint32_t state = seed * 2654435761u + 1013904223u;
+    for (size_t i = 0; i < length; ++i) {
+        state = state * 1664525u + 1013904223u;
+        out[i] = static_cast<char>('a' + ((state >> 16) % 26));
+    }
+    return out;
+}
+
+inline std::string syntheticTokenWithFirst(uint32_t seed, size_t length, char first) {
+    std::string out = syntheticToken(seed, length);
+    if (!out.empty()) out[0] = first;
+    return out;
+}
+
+inline std::string syntheticTokenWithEnds(uint32_t seed, size_t length,
+                                          char first, char last) {
+    std::string out = syntheticTokenWithFirst(seed, length, first);
+    if (!out.empty()) out.back() = last;
+    return out;
+}
 
 /// Generate a straight-line path between key centers for a word.
 /// Returns a vector of GesturePoint with timestamps at 10ms intervals.
