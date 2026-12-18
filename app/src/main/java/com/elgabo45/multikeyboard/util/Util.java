@@ -93,6 +93,54 @@ public final class Util {
         return true;
     }
 
+    private static boolean isWordCodePoint(int cp) {
+        return Character.isLetter(cp) || cp == '\'' || cp == '\u2019' || cp == '-';
+    }
+
+    /**
+     * Extracts the word ending just before the cursor and the word before it.
+     *
+     * @return a two-element array: {@code [lastWord, previousWord]}; empty strings when absent.
+     */
+    public static String[] previousWords(CharSequence textBeforeCursor) {
+        String absent = "";
+        if (textBeforeCursor == null || textBeforeCursor.length() == 0) {
+            return new String[] {absent, absent};
+        }
+        String text = textBeforeCursor.toString();
+        int end = text.length();
+        String last = "";
+        String previous = "";
+        for (int pass = 0; pass < 2; pass++) {
+            while (end > 0) {
+                int cp = text.codePointBefore(end);
+                if (isWordCodePoint(cp)) {
+                    break;
+                }
+                end -= Character.charCount(cp);
+            }
+            if (end <= 0) {
+                break;
+            }
+            int start = end;
+            while (start > 0) {
+                int cp = text.codePointBefore(start);
+                if (!isWordCodePoint(cp)) {
+                    break;
+                }
+                start -= Character.charCount(cp);
+            }
+            String token = text.substring(start, end);
+            if (pass == 0) {
+                last = token;
+            } else {
+                previous = token;
+            }
+            end = start;
+        }
+        return new String[] {last, previous};
+    }
+
     public static String lastCodePoint(String text) {
         if (text == null || text.length() == 0) {
             return "";

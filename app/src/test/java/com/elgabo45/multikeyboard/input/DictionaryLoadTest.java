@@ -85,6 +85,29 @@ public class DictionaryLoadTest {
     }
 
     @Test
+    public void latinDictionary_correctsTwoSeparateTyposAsOneWord() {
+        String target = TestTokens.letters(41, 6);
+        String typo = TestTokens.replaceOne(target, 1);
+        typo = TestTokens.replaceOne(typo, 4);
+        String data =
+                target
+                        + " 5000\n"
+                        + TestTokens.letters(42, 6)
+                        + " 100\n"
+                        + TestTokens.letters(43, 6)
+                        + " 80\n";
+        Dictionary dictionary =
+                Dictionary.fromReader("es", new BufferedReader(new StringReader(data)));
+
+        dictionary.ensureCorrectionIndex();
+        List<String> corrections = dictionary.lookupCorrection(typo, 2, 10);
+        assertTrue("expected " + target + " in " + corrections, corrections.contains(target));
+        assertEquals(target, AutoCorrector.correct(typo, dictionary, null));
+        List<String> fuzzy = SuggestionEngine.fuzzySuggestions(dictionary, typo, 5);
+        assertTrue("expected fuzzy suggestion " + target, fuzzy.contains(target));
+    }
+
+    @Test
     public void latinDictionary_prefixLookupStillWorks() {
         String prefix = TestTokens.letters(31, 3);
         String first = prefix + TestTokens.letters(32, 2);

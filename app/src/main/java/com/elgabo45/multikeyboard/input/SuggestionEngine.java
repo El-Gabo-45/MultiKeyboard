@@ -220,10 +220,7 @@ public class SuggestionEngine {
     }
 
     private void scheduleCorrectionIndex(final Dictionary dictionary) {
-        if (dictionary == null
-                || !autoCorrectEnabled
-                || closed
-                || dictionary.hasCorrectionIndex()) {
+        if (dictionary == null || closed || dictionary.hasCorrectionIndex()) {
             return;
         }
         final String code = dictionary.getLanguageCode();
@@ -244,6 +241,21 @@ public class SuggestionEngine {
                         } finally {
                             synchronized (dictionaryLock) {
                                 correctionPreparing.remove(code);
+                            }
+                            // The index is also used for fuzzy suggestions when autocorrect
+                            // is off. Refresh the strip once it becomes available so a typo
+                            // does not leave suggestions empty until the next key press.
+                            final Language ready = Language.get(code);
+                            if (ready != null) {
+                                mainHandler.post(
+                                        new Runnable() {
+                                            @Override
+                                            public void run() {
+                                                if (!closed && listener != null) {
+                                                    listener.onDictionaryReady(ready);
+                                                }
+                                            }
+                                        });
                             }
                         }
                     }
@@ -374,6 +386,42 @@ public class SuggestionEngine {
                 if (result.size() >= max) {
                     break;
                 }
+            }
+            if (result.isEmpty()) {
+                if (!dictionary.hasCorrectionIndex()) {
+                    scheduleCorrectionIndex(dictionary);
+                } else {
+                    List<String> fuzzy = fuzzySuggestions(dictionary, prefix, max);
+                    for (int i = 0; i < fuzzy.size() && result.size() < max; i++) {
+                        add(result, fuzzy.get(i), prefix, max);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Fallback suggestions for a mistyped prefix with no exact dictionary matches. Uses the same
+     * correction index as space auto-correct (up to two edits, so two separate typos still yield
+     * the intended word as one candidate).
+     */
+    static List<String> fuzzySuggestions(Dictionary dictionary, String prefix, int max) {
+        List<String> result = new ArrayList<String>();
+        if (dictionary == null
+                || prefix == null
+                || prefix.length() < 2
+                || max <= 0
+                || !dictionary.hasCorrectionIndex()) {
+            return result;
+        }
+        int maxDist = prefix.length() <= 4 ? 1 : 2;
+        int limit = Math.min(64, Math.max(max, max * 4));
+        List<String> candidates = dictionary.lookupCorrection(prefix, maxDist, limit);
+        for (int i = 0; i < candidates.size() && result.size() < max; i++) {
+            String word = candidates.get(i);
+            if (word != null && word.length() > 0) {
+                result.add(word);
             }
         }
         return result;

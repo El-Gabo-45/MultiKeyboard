@@ -27,6 +27,22 @@ public class SymSpellIndexTest {
     }
 
     @Test
+    public void lookup_findsWordWithTwoSeparateEdits() {
+        String target = TestTokens.letters(84, 6);
+        String typo = TestTokens.replaceOne(target, 1);
+        typo = TestTokens.replaceOne(typo, 4);
+        List<Dictionary.Entry> entries = new ArrayList<Dictionary.Entry>();
+        entries.add(new Dictionary.Entry(target, target, 100));
+        entries.add(new Dictionary.Entry(TestTokens.letters(85, 6), TestTokens.letters(85, 6), 90));
+        entries.add(new Dictionary.Entry(TestTokens.letters(86, 6), TestTokens.letters(86, 6), 80));
+        SymSpellIndex idx = new SymSpellIndex();
+        idx.build(entries, 100);
+
+        assertFalse(idx.lookup(typo, 1, 5).contains(target));
+        assertTrue(idx.lookup(typo, 2, 5).contains(target));
+    }
+
+    @Test
     public void lookup_findsCloseWord() {
         String target = TestTokens.letters(81, 5);
         String typo = TestTokens.replaceOne(target, 3);

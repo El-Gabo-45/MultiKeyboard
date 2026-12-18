@@ -1275,6 +1275,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        discardStaleComposition();
         pushTypingUndoSnapshot();
         if (isJapanese() && jpAlphabetMode()) {
             commitJapaneseRaw();
@@ -1543,6 +1544,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        discardStaleComposition();
         // Undo last autocorrect (optional; off by default)
         if (!repeat
                 && Prefs.isBackspaceUndoAutocorrect(this)
@@ -1661,6 +1663,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        discardStaleComposition();
         pushUndoSnapshot();
         if (isJapanese() && isJapaneseComposing()) {
             commitJapaneseRaw();
@@ -1705,6 +1708,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null) {
             return;
         }
+        discardStaleComposition();
         pushUndoSnapshot();
         long now = SystemClock.uptimeMillis();
         if (isJapanese()) {
@@ -2994,6 +2998,49 @@ public class MultiKeyboardService extends InputMethodService
         keyboardView.setVisibility(View.GONE);
     }
 
+    private boolean hasActiveComposition() {
+        return isJapaneseComposing()
+                || isPhoneticComposing()
+                || currentWord.length() > 0
+                || composer.hasComposing()
+                || koreanWord.length() > 0;
+    }
+
+    private void refreshContextFromCursor() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            previousWord = "";
+            previousPreviousWord = "";
+        } else {
+            String[] words = Util.previousWords(ic.getTextBeforeCursor(160, 0));
+            previousWord = words[0];
+            previousPreviousWord = words[1];
+        }
+        suggestionsAreNextWord = false;
+    }
+
+    /**
+     * Drops composing state that no longer belongs to the text before the cursor. Editors deliver
+     * selection changes asynchronously, so a tap can move the cursor while the IME still thinks the
+     * old word is being composed. Committing that old composing span first keeps the word where it
+     * was typed and prevents the next space or letter from moving it.
+     */
+    private boolean discardStaleComposition() {
+        if (!hasActiveComposition() || composingStillAtCursor()) {
+            return false;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) {
+            ic.finishComposingText();
+        }
+        resetComposing();
+        lastAutoCorrectOriginal = null;
+        lastAutoCorrectReplacement = null;
+        lastWasSpace = false;
+        lastSpaceTap = 0;
+        return true;
+    }
+
     @Override
     public void onUpdateSelection(
             int oldSelStart,
@@ -3004,18 +3051,15 @@ public class MultiKeyboardService extends InputMethodService
             int candidatesEnd) {
         super.onUpdateSelection(
                 oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
-        if (viewsReady
-                && (isJapaneseComposing()
-                        || isPhoneticComposing()
-                        || currentWord.length() > 0
-                        || composer.hasComposing()
-                        || koreanWord.length() > 0)
-                && candidatesStart < 0
-                && newSelStart != oldSelStart
-                && !composingStillAtCursor()) {
-            resetComposing();
-            updateSuggestions();
+        if (!viewsReady || (newSelStart == oldSelStart && newSelEnd == oldSelEnd)) {
+            return;
         }
+        if (hasActiveComposition() && composingStillAtCursor()) {
+            return;
+        }
+        discardStaleComposition();
+        refreshContextFromCursor();
+        updateSuggestions();
     }
 
     /**

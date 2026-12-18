@@ -1,21 +1,23 @@
 package com.elgabo45.multikeyboard.input;
 
+import com.elgabo45.multikeyboard.util.Util;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Lightweight SymSpell-like index (delete-distance 1) for fast correction candidates. Not full
- * Hunspell morphology: optimized for low memory/CPU on old Android.
+ * Lightweight SymSpell-like index (delete distance up to 2) for fast correction candidates. Not
+ * full Hunspell morphology: optimized for low memory/CPU on old Android.
  *
  * <p>Delete keys and candidate words live in flat primitive arrays (sorted delete keys,
- * binary-searched at lookup time). This keeps the index to a few hundred KB and, more importantly,
- * prevents Dalvik GC from having to trace tens of thousands of tiny HashMap/String/ArrayList
- * objects on every language switch.
+ * binary-searched at lookup time). This keeps the index compact and, more importantly, prevents
+ * Dalvik GC from having to trace tens of thousands of tiny HashMap/String/ArrayList objects on
+ * every language switch.
  */
 public class SymSpellIndex {
 
+    private static final int MAX_INDEX_DELETE_DISTANCE = 2;
     private static final int MAX_DELETES_PER_KEY = 8;
 
     private char[] wordChars = new char[0];
@@ -73,10 +75,12 @@ public class SymSpellIndex {
         lowerWordLen = new int[n + 16];
         wordChars = new char[Math.max(512, n * 12 + 64)];
         lowerChars = new char[Math.max(512, n * 12 + 64)];
-        deleteOff = new int[Math.max(64, n * 9 + 64)];
-        deleteLen = new int[Math.max(64, n * 9 + 64)];
-        deleteCand = new int[Math.max(64, n * 9 + 64)];
-        deleteChars = new char[Math.max(1024, n * 90 + 512)];
+        int roughKeysPerWord = 36;
+        int roughCharsPerWord = 240;
+        deleteOff = new int[Math.max(64, n * roughKeysPerWord + 64)];
+        deleteLen = new int[Math.max(64, n * roughKeysPerWord + 64)];
+        deleteCand = new int[Math.max(64, n * roughKeysPerWord + 64)];
+        deleteChars = new char[Math.max(1024, n * roughCharsPerWord + 512)];
     }
 
     private void finish() {
@@ -117,12 +121,21 @@ public class SymSpellIndex {
         lowerWordLen[index] = len;
         wordCount++;
 
-        // A missing letter typo maps to the full-word delete key; inserted
-        // letters are matched by deleting a character from the typed word.
-        addDeleteKey(lOff, len, -1, index);
+        // Index the full word plus every one- and two-character deletion. Two
+        // substitutions in different positions leave a common double-deletion
+        // key, which lets "pirqwe"-style double typos find the intended word as
+        // a single correction instead of failing.
+        addDeleteKey(lOff, len, -1, -1, index);
         int maxDeletes = Math.min(len, 32);
         for (int d = 0; d < maxDeletes; d++) {
-            addDeleteKey(lOff, len, d, index);
+            addDeleteKey(lOff, len, d, -1, index);
+        }
+        if (MAX_INDEX_DELETE_DISTANCE >= 2) {
+            for (int first = 0; first < maxDeletes; first++) {
+                for (int second = first + 1; second < maxDeletes; second++) {
+                    addDeleteKey(lOff, len, first, second, index);
+                }
+            }
         }
     }
 
@@ -149,30 +162,37 @@ public class SymSpellIndex {
             }
             lowerChars = Arrays.copyOf(lowerChars, cap);
         }
-        if (deleteCount + len + 1 > deleteOff.length) {
+        int keyCount = 1 + len;
+        int keyChars = len + len * (len - 1);
+        if (MAX_INDEX_DELETE_DISTANCE >= 2 && len >= 3) {
+            int pairs = len * (len - 1) / 2;
+            keyCount += pairs;
+            keyChars += pairs * (len - 2);
+        }
+        if (deleteCount + keyCount > deleteOff.length) {
             int cap = deleteCount == 0 ? 1024 : deleteCount + (deleteCount >> 1) + 32;
-            while (cap < deleteCount + len + 1) {
+            while (cap < deleteCount + keyCount) {
                 cap += (cap >> 1) + 16;
             }
             deleteOff = Arrays.copyOf(deleteOff, cap);
             deleteLen = Arrays.copyOf(deleteLen, cap);
             deleteCand = Arrays.copyOf(deleteCand, cap);
         }
-        if (deletePos + len * (len + 1) > deleteChars.length) {
-            int need = (len + 1) * len;
+        if (deletePos + keyChars > deleteChars.length) {
             int cap = deleteChars.length == 0 ? 8192 : deleteChars.length;
-            while (cap < deletePos + need) {
+            while (cap < deletePos + keyChars) {
                 cap += (cap >> 1) + 32;
             }
             deleteChars = Arrays.copyOf(deleteChars, cap);
         }
     }
 
-    private void addDeleteKey(int lowerOff, int lowerLen, int skip, int candidate) {
-        int keyLen = skip < 0 ? lowerLen : lowerLen - 1;
+    private void addDeleteKey(int lowerOff, int lowerLen, int skip1, int skip2, int candidate) {
+        int dropped = (skip1 >= 0 ? 1 : 0) + (skip2 >= 0 ? 1 : 0);
+        int keyLen = lowerLen - dropped;
         int keyOff = deletePos;
         for (int i = 0; i < lowerLen; i++) {
-            if (i == skip) continue;
+            if (i == skip1 || i == skip2) continue;
             deleteChars[deletePos++] = lowerChars[lowerOff + i];
         }
         deleteOff[deleteCount] = keyOff;
@@ -241,14 +261,30 @@ public class SymSpellIndex {
 
     public List<String> lookup(String word, int maxDist, int max) {
         ArrayList<String> out = new ArrayList<String>();
-        if (word == null || word.length() < 2 || !built || max <= 0) return out;
-        String lower = word.toLowerCase(Locale.ROOT);
-        int[] candidates = new int[Math.max(32, (lower.length() + 1) * MAX_DELETES_PER_KEY)];
+        if (word == null || !built || max <= 0 || maxDist < 0) return out;
+        String lower = Util.normalize(word);
+        int len = lower.length();
+        if (len < 2) return out;
+        int effectiveMaxDist = Math.min(maxDist, MAX_INDEX_DELETE_DISTANCE);
+        int maxDeletes = Math.min(len, 32);
+        int pairCount =
+                effectiveMaxDist >= 2 && maxDeletes >= 2 ? maxDeletes * (maxDeletes - 1) / 2 : 0;
+        int keyCount = 1 + maxDeletes + pairCount;
+        int[] candidates = new int[Math.max(32, keyCount * MAX_DELETES_PER_KEY)];
         int candidateCount = 0;
-        candidateCount = collectKeyCandidates(lower, -1, candidates, candidateCount);
-        int maxDeletes = Math.min(lower.length(), 32);
-        for (int d = 0; d < maxDeletes; d++) {
-            candidateCount = collectKeyCandidates(lower, d, candidates, candidateCount);
+        candidateCount = collectKeyCandidates(lower, -1, -1, candidates, candidateCount);
+        if (effectiveMaxDist >= 1) {
+            for (int d = 0; d < maxDeletes; d++) {
+                candidateCount = collectKeyCandidates(lower, d, -1, candidates, candidateCount);
+            }
+        }
+        if (effectiveMaxDist >= 2) {
+            for (int first = 0; first < maxDeletes; first++) {
+                for (int second = first + 1; second < maxDeletes; second++) {
+                    candidateCount =
+                            collectKeyCandidates(lower, first, second, candidates, candidateCount);
+                }
+            }
         }
         if (candidateCount == 0) {
             return out;
@@ -257,8 +293,8 @@ public class SymSpellIndex {
         for (int i = 0; i < candidateCount && out.size() < max; i++) {
             int cand = candidates[i];
             String cw = new String(lowerChars, lowerWordOff[cand], lowerWordLen[cand]);
-            int dist = editDistance(lower, cw, maxDist);
-            if (dist < 0 || dist > maxDist) continue;
+            int dist = editDistance(lower, cw, effectiveMaxDist);
+            if (dist < 0 || dist > effectiveMaxDist) continue;
             String result = new String(wordChars, wordOff[cand], wordLen[cand]);
             boolean duplicate = false;
             for (int j = 0; j < out.size(); j++) {
@@ -274,13 +310,18 @@ public class SymSpellIndex {
         return out;
     }
 
-    private int collectKeyCandidates(String key, int skip, int[] candidates, int candidateCount) {
-        int keyLen = skip < 0 ? key.length() : key.length() - 1;
+    private int collectKeyCandidates(
+            String key, int skip1, int skip2, int[] candidates, int candidateCount) {
+        int dropped = (skip1 >= 0 ? 1 : 0) + (skip2 >= 0 ? 1 : 0);
+        int keyLen = key.length() - dropped;
+        if (keyLen < 0) {
+            return candidateCount;
+        }
         int low = 0;
         int high = deleteCount;
         while (low < high) {
             int mid = (low + high) >>> 1;
-            int cmp = compareDeleteToKey(mid, key, keyLen, skip);
+            int cmp = compareDeleteToKey(mid, key, keyLen, skip1, skip2);
             if (cmp < 0) {
                 low = mid + 1;
             } else {
@@ -288,11 +329,15 @@ public class SymSpellIndex {
             }
         }
         int added = 0;
-        for (int i = low; i < deleteCount && added < MAX_DELETES_PER_KEY; i++) {
-            int cmp = compareDeleteToKey(i, key, keyLen, skip);
+        int scanned = 0;
+        for (int i = low;
+                i < deleteCount && added < MAX_DELETES_PER_KEY && scanned < MAX_DELETES_PER_KEY * 4;
+                i++) {
+            int cmp = compareDeleteToKey(i, key, keyLen, skip1, skip2);
             if (cmp != 0) {
                 break;
             }
+            scanned++;
             int cand = deleteCand[i];
             boolean exists = false;
             for (int j = 0; j < candidateCount; j++) {
@@ -303,24 +348,23 @@ public class SymSpellIndex {
             }
             if (!exists) {
                 candidates[candidateCount++] = cand;
+                added++;
             }
-            added++;
         }
         return candidateCount;
     }
 
-    private int compareDeleteToKey(int deleteIndex, String key, int keyLen, int skip) {
+    private int compareDeleteToKey(int deleteIndex, String key, int keyLen, int skip1, int skip2) {
         int off = deleteOff[deleteIndex];
         int len = deleteLen[deleteIndex];
         int min = Math.min(len, keyLen);
+        int keyIndex = 0;
         for (int i = 0; i < min; i++) {
-            char kc;
-            if (skip < 0 || i < skip) {
-                kc = key.charAt(i);
-            } else {
-                kc = key.charAt(i + 1);
+            while (keyIndex == skip1 || keyIndex == skip2) {
+                keyIndex++;
             }
             char dc = deleteChars[off + i];
+            char kc = key.charAt(keyIndex++);
             if (dc != kc) {
                 return dc - kc;
             }
