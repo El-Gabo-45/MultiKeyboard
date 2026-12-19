@@ -484,6 +484,9 @@ public final class KeyboardLayout {
                 if (key.base == null || key.base.length() != 1) continue;
                 char base = Character.toLowerCase(key.base.charAt(0));
                 String hint = (hints != null) ? hints.get(Character.valueOf(base)) : null;
+                if (options.numberRow && isNumericHint(hint)) {
+                    hint = null;
+                }
                 String[] extra = (extras != null) ? extras.get(Character.valueOf(base)) : null;
                 if (extra == null && hint != null) {
                     extra = new String[] {hint};
@@ -510,13 +513,30 @@ public final class KeyboardLayout {
                 // removing existing variants. Include all 3 hint symbols.
                 if (options.longPressSymbols) {
                     java.util.ArrayList<String> extrasList = new java.util.ArrayList<String>();
+                    boolean hasSymbolExtra = false;
                     if (extra != null) {
-                        for (String s : extra) if (s != null && s.length() > 0) extrasList.add(s);
+                        for (String s : extra) {
+                            if (s == null || s.length() == 0) continue;
+                            if (options.numberRow && isNumericHint(s)) continue;
+                            extrasList.add(s);
+                            hasSymbolExtra = true;
+                        }
                     }
-                    if (key.hintLeft != null && key.hintLeft.length() > 0)
-                        extrasList.add(key.hintLeft);
-                    if (key.hintBottom != null && key.hintBottom.length() > 0)
-                        extrasList.add(key.hintBottom);
+                    String leftHint = key.hintLeft;
+                    if (leftHint == null && !showHints && !hasSymbolExtra && leftHints != null) {
+                        leftHint = leftHints.get(Character.valueOf(base));
+                    }
+                    if (leftHint != null && leftHint.length() > 0) extrasList.add(leftHint);
+                    String bottomHint = key.hintBottom;
+                    if (bottomHint == null
+                            && !showHints
+                            && !hasSymbolExtra
+                            && bottomHints != null) {
+                        bottomHint = bottomHints.get(Character.valueOf(base));
+                    }
+                    if (bottomHint != null && bottomHint.length() > 0) {
+                        extrasList.add(bottomHint);
+                    }
                     if (!extrasList.isEmpty()) {
                         key.longPress =
                                 mergeLongPress(
@@ -526,6 +546,14 @@ public final class KeyboardLayout {
                 }
             }
         }
+    }
+
+    private static boolean isNumericHint(String value) {
+        if (value == null || value.length() == 0) return false;
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isDigit(value.charAt(i))) return false;
+        }
+        return true;
     }
 
     private static String[] mergeLongPress(String[] existing, String[] extra) {

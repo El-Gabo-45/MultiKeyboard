@@ -71,4 +71,11 @@ public class OverlayViewAlternativeTest {
         assertEquals(7, indexAt(140f, 171f));
         assertEquals(8, indexAt(190f, 171f));
     }
+
+    @Test
+    public void alternativesPopupAlwaysPlacedAboveEvenWithoutRoom() {
+        assertEquals(95f, OverlayView.alternativesTop(200f, 98f, 7f, 4f), 0.001f);
+        // Clamped to the top instead of flipping below the key.
+        assertEquals(4f, OverlayView.alternativesTop(50f, 98f, 7f, 4f), 0.001f);
+    }
 }

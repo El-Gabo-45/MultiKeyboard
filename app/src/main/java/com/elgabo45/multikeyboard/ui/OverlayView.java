@@ -124,24 +124,15 @@ public class OverlayView extends View {
         float totalHeight = alternativeRows * alternativeCellHeight + alternativePadding * 2f;
 
         float gap = dp(7);
-        float top = keyRect.top - totalHeight - gap;
-        if (top < dp(4)) {
-            float below = keyRect.bottom + gap;
-            if (below + totalHeight <= getHeight() - dp(4)) {
-                top = below;
-            } else {
-                top = Util.clamp(top, dp(4), Math.max(dp(4), getHeight() - totalHeight - dp(4)));
-            }
-        }
+        float top = alternativesTop(keyRect.top, totalHeight, gap, dp(4));
         float left = keyRect.centerX() - totalWidth / 2f;
         left = Util.clamp(left, dp(4), Math.max(dp(4), getWidth() - totalWidth - dp(4)));
         alternativesRect.set(left, top, left + totalWidth, top + totalHeight);
 
-        boolean popupAbove = alternativesRect.centerY() < keyRect.centerY();
         int anchor =
                 defaultAlternativeIndex(
                         keyRect.centerX(),
-                        popupAbove,
+                        true,
                         left,
                         alternativePadding,
                         alternativeCellWidth,
@@ -152,6 +143,10 @@ public class OverlayView extends View {
         defaultAlternative = anchor;
         selectedAlternative = anchor;
         invalidate();
+    }
+
+    static float alternativesTop(float keyTop, float totalHeight, float gap, float minTop) {
+        return Math.max(minTop, keyTop - totalHeight - gap);
     }
 
     static String[] orderWithPrimaryAt(String[] values, int anchor) {

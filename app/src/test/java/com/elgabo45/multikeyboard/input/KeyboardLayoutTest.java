@@ -47,4 +47,52 @@ public class KeyboardLayoutTest {
         assertPunctuationAlternatives(findLastRowKey(rows, Key.TYPE_COMMA), "!");
         assertPunctuationAlternatives(findLastRowKey(rows, Key.TYPE_PERIOD), "?");
     }
+
+    private static Key findKeyByBase(List<KeyboardLayout.Row> rows, char base) {
+        for (KeyboardLayout.Row row : rows) {
+            for (Key key : row.keys) {
+                if (key.type == Key.TYPE_CHAR
+                        && key.base != null
+                        && key.base.length() == 1
+                        && Character.toLowerCase(key.base.charAt(0)) == base) {
+                    return key;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Test
+    public void numberRowUsesNonNumberQRowLongPressPrimary() {
+        KeyboardLayout.Options options = new KeyboardLayout.Options();
+        options.numberRow = true;
+        List<KeyboardLayout.Row> rows =
+                KeyboardLayout.build(Language.ENGLISH, KeyboardLayout.MODE_LETTERS, false, options);
+        Key q = findKeyByBase(rows, 'q');
+        Key w = findKeyByBase(rows, 'w');
+        Key a = findKeyByBase(rows, 'a');
+        assertNotNull(q);
+        assertNotNull(w);
+        assertNotNull(a);
+        assertNull("number row must not show numeric Q-row hint", q.hintRight);
+        assertNull(w.hintRight);
+        assertFalse(q.longPress[0].matches("\\d"));
+        assertFalse(w.longPress[0].matches("\\d"));
+        assertEquals("`", q.longPress[0]);
+        assertEquals("~", w.longPress[0]);
+        assertTrue(java.util.Arrays.asList(q.longPress).contains("\\"));
+        assertEquals("@", a.longPress[0]);
+    }
+
+    @Test
+    public void withoutNumberRowQRowKeepsNumberHintAndLongPress() {
+        KeyboardLayout.Options options = new KeyboardLayout.Options();
+        options.numberRow = false;
+        List<KeyboardLayout.Row> rows =
+                KeyboardLayout.build(Language.ENGLISH, KeyboardLayout.MODE_LETTERS, false, options);
+        Key q = findKeyByBase(rows, 'q');
+        assertNotNull(q);
+        assertEquals("1", q.hintRight);
+        assertEquals("1", q.longPress[0]);
+    }
 }
