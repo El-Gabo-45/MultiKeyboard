@@ -20,11 +20,13 @@ public class KeyboardLayoutTest {
         return null;
     }
 
-    private static void assertPunctuationAlternatives(Key key, String first) {
+    private static void assertPunctuationAlternatives(Key key, String primary) {
         assertNotNull("missing key", key);
+        assertEquals("key hint", primary, key.hintRight);
         String[] alternatives = key.longPress;
-        assertTrue("expected long-press alternatives", alternatives.length >= 4);
-        assertEquals("first alternative drives the key hint and popup", first, alternatives[0]);
+        assertTrue("expected punctuation alternatives", alternatives.length >= 9);
+        assertEquals(
+                "primary alternative drives default popup placement", primary, alternatives[0]);
         Set<String> seen = new HashSet<String>();
         for (String alternative : alternatives) {
             assertTrue("duplicate alternative: " + alternative, seen.add(alternative));
@@ -33,10 +35,12 @@ public class KeyboardLayoutTest {
         assertTrue(seen.contains("!"));
         assertTrue(seen.contains("¿"));
         assertTrue(seen.contains("¡"));
+        assertTrue(seen.contains("…"));
+        assertTrue(seen.contains("\""));
     }
 
     @Test
-    public void latinPeriodAndCommaLongPressUseClosingMarksAsPrimary() {
+    public void latinPeriodAndCommaLongPressHaveClosingMarksAsPrimary() {
         KeyboardLayout.Options options = new KeyboardLayout.Options();
         List<KeyboardLayout.Row> rows =
                 KeyboardLayout.build(Language.SPANISH, KeyboardLayout.MODE_LETTERS, false, options);

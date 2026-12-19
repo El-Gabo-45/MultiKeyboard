@@ -1355,7 +1355,12 @@ public class KeyboardView extends View {
             overlay.getLocationOnScreen(overlayLocation);
             float overlayX = x + location[0] - overlayLocation[0];
             float overlayY = y + location[1] - overlayLocation[1];
-            overlay.selectAlternative(overlay.alternativeIndexAt(overlayX, overlayY));
+            int alternative = overlay.alternativeIndexAt(overlayX, overlayY);
+            if (alternative >= 0) {
+                overlay.selectAlternative(alternative);
+            } else if (!overlay.isPointInAlternatives(overlayX, overlayY)) {
+                overlay.selectAlternative(overlay.getDefaultAlternative());
+            }
             return;
         }
         // Once the finger starts moving over a swipe-eligible key, cancel the
@@ -1506,12 +1511,9 @@ public class KeyboardView extends View {
             return;
         }
         if (alternativeMode && overlay != null) {
-            int selected = overlay.getSelectedAlternative();
-            String[] values = pressedKey.key.longPress;
-            if (selected >= 0 && selected < values.length) {
-                if (listener != null) {
-                    listener.onAlternatives(values[selected]);
-                }
+            String selected = overlay.getSelectedAlternativeValue();
+            if (selected != null && listener != null) {
+                listener.onAlternatives(selected);
             }
             alternativeMode = false;
             hideOverlay();

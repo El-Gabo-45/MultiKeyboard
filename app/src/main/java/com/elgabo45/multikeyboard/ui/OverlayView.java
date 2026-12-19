@@ -23,6 +23,7 @@ public class OverlayView extends View {
     private boolean alternativesVisible;
     private String[] alternatives = new String[0];
     private int selectedAlternative = -1;
+    private int defaultAlternative = -1;
     private final RectF alternativesRect = new RectF();
     private float alternativeCellWidth;
     private float alternativeCellHeight;
@@ -90,7 +91,6 @@ public class OverlayView extends View {
         alternativeCount = values.length;
         previewVisible = false;
         alternativesVisible = true;
-        selectedAlternative = 0;
 
         alternativePadding = dp(5);
         float baseTextSize = dp(22);
@@ -136,7 +136,69 @@ public class OverlayView extends View {
         float left = keyRect.centerX() - totalWidth / 2f;
         left = Util.clamp(left, dp(4), Math.max(dp(4), getWidth() - totalWidth - dp(4)));
         alternativesRect.set(left, top, left + totalWidth, top + totalHeight);
+
+        boolean popupAbove = alternativesRect.centerY() < keyRect.centerY();
+        int anchor =
+                defaultAlternativeIndex(
+                        keyRect.centerX(),
+                        popupAbove,
+                        left,
+                        alternativePadding,
+                        alternativeCellWidth,
+                        alternativeColumns,
+                        alternativeRows,
+                        alternativeCount);
+        alternatives = orderWithPrimaryAt(values, anchor);
+        defaultAlternative = anchor;
+        selectedAlternative = anchor;
         invalidate();
+    }
+
+    static String[] orderWithPrimaryAt(String[] values, int anchor) {
+        if (values == null || values.length == 0) {
+            return new String[0];
+        }
+        if (anchor < 0 || anchor >= values.length) {
+            anchor = 0;
+        }
+        String[] ordered = new String[values.length];
+        ordered[anchor] = values[0];
+        int next = 1;
+        for (int slot = 0; slot < ordered.length; slot++) {
+            if (slot == anchor) {
+                continue;
+            }
+            ordered[slot] = values[next++];
+        }
+        return ordered;
+    }
+
+    static int defaultAlternativeIndex(
+            float keyCenterX,
+            boolean popupAbove,
+            float left,
+            float padding,
+            float cellWidth,
+            int columns,
+            int rows,
+            int count) {
+        if (count <= 0 || columns <= 0 || rows <= 0 || cellWidth <= 0) {
+            return 0;
+        }
+        float contentLeft = left + padding;
+        int column = Math.round((keyCenterX - contentLeft - cellWidth / 2f) / cellWidth);
+        int row = popupAbove ? rows - 1 : 0;
+        int firstIndex = row * columns;
+        if (firstIndex >= count) {
+            return count - 1;
+        }
+        int maxColumn = Math.min(columns, count - firstIndex) - 1;
+        if (column < 0) {
+            column = 0;
+        } else if (column > maxColumn) {
+            column = maxColumn;
+        }
+        return firstIndex + column;
     }
 
     public void selectAlternative(int index) {
@@ -156,8 +218,25 @@ public class OverlayView extends View {
         return selectedAlternative;
     }
 
+    public String getSelectedAlternativeValue() {
+        if (!alternativesVisible
+                || selectedAlternative < 0
+                || selectedAlternative >= alternatives.length) {
+            return null;
+        }
+        return alternatives[selectedAlternative];
+    }
+
     public boolean isShowingAlternatives() {
         return alternativesVisible;
+    }
+
+    public int getDefaultAlternative() {
+        return defaultAlternative;
+    }
+
+    public boolean isPointInAlternatives(float x, float y) {
+        return alternativesVisible && alternativesRect.contains(x, y);
     }
 
     public int alternativeIndexAt(float x) {
@@ -166,36 +245,57 @@ public class OverlayView extends View {
     }
 
     public int alternativeIndexAt(float x, float y) {
-        if (!alternativesVisible
-                || alternativeCount <= 0
-                || alternativeCellWidth <= 0
-                || alternativeCellHeight <= 0) {
+        if (!alternativesVisible) {
             return -1;
         }
-        float contentLeft = alternativesRect.left + alternativePadding;
-        float contentTop = alternativesRect.top + alternativePadding;
-        float contentRight = contentLeft + alternativeColumns * alternativeCellWidth;
-        if (x < contentLeft || x >= contentRight) {
+        return alternativeIndexAt(
+                x,
+                y,
+                alternativesRect.left,
+                alternativesRect.top,
+                alternativesRect.right,
+                alternativesRect.bottom,
+                alternativePadding,
+                alternativeCellWidth,
+                alternativeCellHeight,
+                alternativeColumns,
+                alternativeRows,
+                alternativeCount);
+    }
+
+    static int alternativeIndexAt(
+            float x,
+            float y,
+            float left,
+            float top,
+            float right,
+            float bottom,
+            float padding,
+            float cellWidth,
+            float cellHeight,
+            int columns,
+            int rows,
+            int count) {
+        if (count <= 0 || columns <= 0 || rows <= 0 || cellWidth <= 0 || cellHeight <= 0) {
             return -1;
         }
-        int column = (int) ((x - contentLeft) / alternativeCellWidth);
-        if (column < 0 || column >= alternativeColumns) {
+        if (x < left || x >= right || y < top || y >= bottom) {
             return -1;
         }
-        int row;
-        if (y <= contentTop) {
-            row = 0;
-        } else {
-            row = (int) ((y - contentTop) / alternativeCellHeight);
-            if (row >= alternativeRows) {
-                row = alternativeRows - 1;
-            }
+        float contentLeft = left + padding;
+        float contentTop = top + padding;
+        float contentRight = contentLeft + columns * cellWidth;
+        float contentBottom = contentTop + rows * cellHeight;
+        if (x < contentLeft || x >= contentRight || y < contentTop || y >= contentBottom) {
+            return -1;
         }
-        if (row < 0) {
-            row = 0;
+        int column = (int) ((x - contentLeft) / cellWidth);
+        int row = (int) ((y - contentTop) / cellHeight);
+        if (column < 0 || column >= columns || row < 0 || row >= rows) {
+            return -1;
         }
-        int index = row * alternativeColumns + column;
-        if (index < 0 || index >= alternativeCount) {
+        int index = row * columns + column;
+        if (index < 0 || index >= count) {
             return -1;
         }
         return index;
@@ -206,6 +306,7 @@ public class OverlayView extends View {
         alternativesVisible = false;
         alternatives = new String[0];
         selectedAlternative = -1;
+        defaultAlternative = -1;
         invalidate();
     }
 
