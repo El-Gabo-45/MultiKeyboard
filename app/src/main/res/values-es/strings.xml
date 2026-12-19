@@ -147,6 +147,7 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="clipboard_paste">Pegar</string>
     <string name="clipboard_close">ABC</string>
     <string name="clipboard_image_label">Imagen</string>
+    <string name="clipboard_image_suggestion">Pegar imagen</string>
     <string name="clipboard_image_not_supported">Imagen conservada en el portapapeles; esta app no acepta imágenes</string>
     <string name="emoji_space">espacio</string>
 

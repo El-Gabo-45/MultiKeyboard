@@ -24,8 +24,12 @@ public class OverlayView extends View {
     private String[] alternatives = new String[0];
     private int selectedAlternative = -1;
     private final RectF alternativesRect = new RectF();
-    private float alternativeItemWidth;
+    private float alternativeCellWidth;
+    private float alternativeCellHeight;
     private float alternativeTextSize;
+    private float alternativePadding;
+    private int alternativeColumns;
+    private int alternativeRows;
     private int alternativeCount;
 
     private boolean dragGhostVisible;
@@ -88,35 +92,50 @@ public class OverlayView extends View {
         alternativesVisible = true;
         selectedAlternative = 0;
 
-        alternativeTextSize = dp(23);
-        textPaint.setTextSize(alternativeTextSize);
-        float itemWidth = dp(38);
+        alternativePadding = dp(5);
+        float baseTextSize = dp(22);
+        float maxText = 0;
+        textPaint.setTextSize(baseTextSize);
         for (String value : values) {
-            itemWidth = Math.max(itemWidth, textPaint.measureText(value) + dp(18));
+            if (value != null) {
+                maxText = Math.max(maxText, textPaint.measureText(value));
+            }
         }
-        alternativeItemWidth = itemWidth;
-        float total = itemWidth * values.length;
-        float maxWidth = Math.max(dp(120), getWidth() - dp(8));
-        if (total > maxWidth) {
-            alternativeItemWidth = maxWidth / values.length;
-            total = maxWidth;
-            alternativeTextSize = Math.max(dp(13), Math.min(dp(23), alternativeItemWidth * 0.72f));
+        float cellWidth = Math.max(dp(38), maxText + dp(18));
+        float availableWidth = Math.max(dp(120), Math.min(getWidth() - dp(16), dp(320)));
+        float contentMax = Math.max(dp(24), availableWidth - alternativePadding * 2f);
+        alternativeTextSize = baseTextSize;
+        if (cellWidth > contentMax) {
+            alternativeTextSize = Math.max(dp(12), baseTextSize * (contentMax / cellWidth));
+            cellWidth = contentMax;
         }
+        alternativeCellWidth = cellWidth;
+        alternativeCellHeight = dp(44);
+
+        int maxColumns = Math.max(1, (int) Math.floor(contentMax / cellWidth));
+        maxColumns = Math.min(maxColumns, 9);
+        maxColumns = Math.min(maxColumns, alternativeCount);
+        int rows = (alternativeCount + maxColumns - 1) / maxColumns;
+        int columns = (alternativeCount + rows - 1) / rows;
+        alternativeRows = Math.max(1, rows);
+        alternativeColumns = Math.max(1, columns);
+
+        float totalWidth = alternativeColumns * alternativeCellWidth + alternativePadding * 2f;
+        float totalHeight = alternativeRows * alternativeCellHeight + alternativePadding * 2f;
+
         float gap = dp(7);
-        float height = dp(52);
-        float above = keyRect.top - dp(2) - gap;
-        float top;
-        if (above >= dp(30)) {
-            height = Math.min(height, above);
-            gap = Math.min(gap, Math.max(dp(2), keyRect.top - dp(2) - height));
-            top = keyRect.top - height - gap;
-        } else {
-            height = dp(44);
-            top = keyRect.bottom + gap;
+        float top = keyRect.top - totalHeight - gap;
+        if (top < dp(4)) {
+            float below = keyRect.bottom + gap;
+            if (below + totalHeight <= getHeight() - dp(4)) {
+                top = below;
+            } else {
+                top = Util.clamp(top, dp(4), Math.max(dp(4), getHeight() - totalHeight - dp(4)));
+            }
         }
-        float left = keyRect.centerX() - total / 2f;
-        left = Util.clamp(left, dp(4), Math.max(dp(4), getWidth() - total - dp(4)));
-        alternativesRect.set(left, top, left + total, top + height);
+        float left = keyRect.centerX() - totalWidth / 2f;
+        left = Util.clamp(left, dp(4), Math.max(dp(4), getWidth() - totalWidth - dp(4)));
+        alternativesRect.set(left, top, left + totalWidth, top + totalHeight);
         invalidate();
     }
 
@@ -142,10 +161,40 @@ public class OverlayView extends View {
     }
 
     public int alternativeIndexAt(float x) {
-        if (!alternativesVisible || alternativeItemWidth <= 0) {
+        return alternativeIndexAt(
+                x, alternativesRect.top + alternativePadding + alternativeCellHeight / 2f);
+    }
+
+    public int alternativeIndexAt(float x, float y) {
+        if (!alternativesVisible
+                || alternativeCount <= 0
+                || alternativeCellWidth <= 0
+                || alternativeCellHeight <= 0) {
             return -1;
         }
-        int index = (int) ((x - alternativesRect.left) / alternativeItemWidth);
+        float contentLeft = alternativesRect.left + alternativePadding;
+        float contentTop = alternativesRect.top + alternativePadding;
+        float contentRight = contentLeft + alternativeColumns * alternativeCellWidth;
+        if (x < contentLeft || x >= contentRight) {
+            return -1;
+        }
+        int column = (int) ((x - contentLeft) / alternativeCellWidth);
+        if (column < 0 || column >= alternativeColumns) {
+            return -1;
+        }
+        int row;
+        if (y <= contentTop) {
+            row = 0;
+        } else {
+            row = (int) ((y - contentTop) / alternativeCellHeight);
+            if (row >= alternativeRows) {
+                row = alternativeRows - 1;
+            }
+        }
+        if (row < 0) {
+            row = 0;
+        }
+        int index = row * alternativeColumns + column;
         if (index < 0 || index >= alternativeCount) {
             return -1;
         }
@@ -285,36 +334,48 @@ public class OverlayView extends View {
         paint.setColor(theme.shadow);
         RectF shadow = new RectF(alternativesRect);
         shadow.offset(0, dp(2));
-        canvas.drawRoundRect(shadow, dp(12), dp(12), paint);
+        canvas.drawRoundRect(shadow, dp(14), dp(14), paint);
 
         paint.setColor(theme.popupBg);
-        canvas.drawRoundRect(alternativesRect, dp(12), dp(12), paint);
+        canvas.drawRoundRect(alternativesRect, dp(14), dp(14), paint);
 
         textPaint.setTextAlign(Paint.Align.CENTER);
-        float altSize = alternativeTextSize > 0 ? alternativeTextSize : dp(23);
-        altSize = Math.min(altSize, alternativesRect.height() * 0.58f);
-        textPaint.setTextSize(altSize);
+        textPaint.setTextSize(alternativeTextSize > 0 ? alternativeTextSize : dp(22));
+        Paint.FontMetrics metrics = textPaint.getFontMetrics();
+        float contentLeft = alternativesRect.left + alternativePadding;
+        float contentTop = alternativesRect.top + alternativePadding;
         for (int i = 0; i < alternativeCount; i++) {
-            float left = alternativesRect.left + i * alternativeItemWidth;
+            int column = i % alternativeColumns;
+            int row = i / alternativeColumns;
+            float cellLeft = contentLeft + column * alternativeCellWidth;
+            float cellTop = contentTop + row * alternativeCellHeight;
             RectF item =
                     new RectF(
-                            left,
-                            alternativesRect.top,
-                            left + alternativeItemWidth,
-                            alternativesRect.bottom);
+                            cellLeft,
+                            cellTop,
+                            cellLeft + alternativeCellWidth,
+                            cellTop + alternativeCellHeight);
             if (i == selectedAlternative) {
-                paint.setColor(Util.withAlpha(theme.accent, 40));
-                canvas.drawRoundRect(item, dp(10), dp(10), paint);
-                textPaint.setColor(theme.accent);
+                float inset = dp(4);
+                float size = Math.min(item.width(), item.height()) - inset * 2f;
+                float cx = item.centerX();
+                float cy = item.centerY();
+                paint.setColor(theme.accent);
+                canvas.drawRoundRect(
+                        new RectF(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f),
+                        size / 2f,
+                        size / 2f,
+                        paint);
+                textPaint.setColor(theme.accentText);
             } else {
                 textPaint.setColor(theme.popupText);
             }
-            Paint.FontMetrics metrics = textPaint.getFontMetrics();
+            String value = alternatives[i] == null ? "" : alternatives[i];
             float baseline = item.centerY() - (metrics.ascent + metrics.descent) / 2f;
             textPaint.setTypeface(
                     com.elgabo45.multikeyboard.util.GlyphFallback.pick(
-                            getContext(), android.graphics.Typeface.DEFAULT, alternatives[i]));
-            canvas.drawText(alternatives[i], item.centerX(), baseline, textPaint);
+                            getContext(), android.graphics.Typeface.DEFAULT, value));
+            canvas.drawText(value, item.centerX(), baseline, textPaint);
         }
         textPaint.setTypeface(android.graphics.Typeface.DEFAULT);
     }

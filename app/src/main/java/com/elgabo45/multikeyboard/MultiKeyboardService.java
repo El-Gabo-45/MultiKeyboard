@@ -43,6 +43,7 @@ import com.elgabo45.multikeyboard.util.ClipboardReader;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.ScreenshotImporter;
 import com.elgabo45.multikeyboard.util.Util;
+import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -142,8 +143,8 @@ public class MultiKeyboardService extends InputMethodService
     private String phoneticBuffer = "";
     private boolean pendingAutoSpace;
     private boolean clipboardSuggestionActive;
+    private ClipboardEntry clipboardSuggestionEntry;
     private String clipboardSuggestionDisplay = "";
-    private String clipboardSuggestionText = "";
     private String previousWord = "";
     private String previousPreviousWord = "";
     private final List<String> japaneseCandidates = new ArrayList<String>();
@@ -418,7 +419,7 @@ public class MultiKeyboardService extends InputMethodService
         romajiRaw = "";
         japaneseMode = JP_MODE_KANA;
         phoneticBuffer = "";
-        clipboardSuggestionActive = false;
+        clearClipboardSuggestion();
         previousWord = "";
         previousPreviousWord = "";
         suggestionsAreNextWord = false;
@@ -2084,6 +2085,7 @@ public class MultiKeyboardService extends InputMethodService
     public void onClipboard() {
         if (clipboardPanel.getVisibility() == View.VISIBLE) {
             showKeyboardPanel();
+            updateSuggestions();
         } else {
             showClipboardPanel();
         }
@@ -2228,12 +2230,18 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         pushUndoSnapshot();
-        if (clipboardSuggestionActive && suggestion.equals(clipboardSuggestionDisplay)) {
-            String paste = clipboardSuggestionText;
-            clipboardSuggestionActive = false;
+        if (clipboardSuggestionActive
+                && clipboardSuggestionEntry != null
+                && suggestion.equals(clipboardSuggestionDisplay)) {
+            ClipboardEntry pastedClip = clipboardSuggestionEntry;
+            clearClipboardSuggestion();
             resetComposing();
-            ic.commitText(paste, 1);
             suggestionsAreNextWord = false;
+            if (pastedClip.isImage()) {
+                pasteClipboardImage(pastedClip);
+            } else {
+                ic.commitText(pastedClip.text.trim(), 1);
+            }
             suggestionBar.setSuggestions(null);
             updateSuggestions();
             return;
@@ -2621,11 +2629,16 @@ public class MultiKeyboardService extends InputMethodService
                                     new Runnable() {
                                         @Override
                                         public void run() {
-                                            if (!clipboardServiceDestroyed
-                                                    && clipboardPanel != null
+                                            if (clipboardServiceDestroyed) {
+                                                return;
+                                            }
+                                            if (clipboardPanel != null
                                                     && clipboardPanel.getVisibility()
                                                             == View.VISIBLE) {
                                                 clipboardPanel.refresh();
+                                            }
+                                            if (viewsReady) {
+                                                updateSuggestions();
                                             }
                                         }
                                     });
@@ -2685,11 +2698,16 @@ public class MultiKeyboardService extends InputMethodService
                                     new Runnable() {
                                         @Override
                                         public void run() {
-                                            if (!clipboardServiceDestroyed
-                                                    && clipboardPanel != null
+                                            if (clipboardServiceDestroyed) {
+                                                return;
+                                            }
+                                            if (clipboardPanel != null
                                                     && clipboardPanel.getVisibility()
                                                             == View.VISIBLE) {
                                                 clipboardPanel.refresh();
+                                            }
+                                            if (viewsReady) {
+                                                updateSuggestions();
                                             }
                                         }
                                     });
@@ -2738,6 +2756,7 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public void onAbc() {
         showKeyboardPanel();
+        updateSuggestions();
     }
 
     @Override
@@ -3048,6 +3067,7 @@ public class MultiKeyboardService extends InputMethodService
         if (!viewsReady) {
             return;
         }
+        clearClipboardSuggestion();
         if (!Prefs.getSuggestions(this) || noSuggestions || mode != KeyboardLayout.MODE_LETTERS) {
             suggestionsAreNextWord = false;
             suggestionBar.setExpandable(false);
@@ -3060,7 +3080,7 @@ public class MultiKeyboardService extends InputMethodService
         if (isPhonetic()) {
             if (phoneticBuffer.length() == 0) {
                 suggestionBar.setExpandable(false);
-                suggestionBar.setSuggestions(null);
+                showIdleClipboardSuggestion();
                 if (candidateExpanded) {
                     collapseCandidates();
                 }
@@ -3070,7 +3090,7 @@ public class MultiKeyboardService extends InputMethodService
                     engine.getPhoneticSuggestions(language, phoneticBuffer, CANDIDATE_MAX);
             if (all.isEmpty()) {
                 suggestionBar.setExpandable(false);
-                suggestionBar.setSuggestions(null);
+                showIdleClipboardSuggestion();
                 if (candidateExpanded) {
                     collapseCandidates();
                 }
@@ -3090,7 +3110,7 @@ public class MultiKeyboardService extends InputMethodService
             if (reading.length() == 0 || !JapaneseInput.containsKana(reading)) {
                 japaneseCandidates.clear();
                 suggestionBar.setExpandable(false);
-                suggestionBar.setSuggestions(null);
+                showIdleClipboardSuggestion();
                 if (candidateExpanded) {
                     collapseCandidates();
                 }
@@ -3100,7 +3120,7 @@ public class MultiKeyboardService extends InputMethodService
             if (all.isEmpty()) {
                 japaneseCandidates.clear();
                 suggestionBar.setExpandable(false);
-                suggestionBar.setSuggestions(null);
+                showIdleClipboardSuggestion();
                 if (candidateExpanded) {
                     collapseCandidates();
                 }
@@ -3130,7 +3150,6 @@ public class MultiKeyboardService extends InputMethodService
                     suggestions.add(0, emoji);
                 }
             }
-            addClipboardSuggestion(suggestions);
             suggestionsAreNextWord = false;
             suggestionBar.setExpanded(false);
             suggestionBar.setSuggestions(suggestions);
@@ -3140,17 +3159,39 @@ public class MultiKeyboardService extends InputMethodService
             List<String> next =
                     engine.getNextWords(
                             language, previousPreviousWord, previousWord, SUGGESTION_MAX);
-            addClipboardSuggestion(next);
             suggestionsAreNextWord = true;
             suggestionBar.setExpanded(false);
             suggestionBar.setSuggestions(next);
             return;
         }
         suggestionsAreNextWord = false;
+        showIdleClipboardSuggestion();
+    }
+
+    private void showIdleClipboardSuggestion() {
         List<String> onlyClipboard = new ArrayList<String>();
-        addClipboardSuggestion(onlyClipboard);
+        if (previousWord.length() == 0 && editorIsEmpty()) {
+            addClipboardSuggestion(onlyClipboard);
+        }
         suggestionBar.setExpanded(false);
         suggestionBar.setSuggestions(onlyClipboard.isEmpty() ? null : onlyClipboard);
+    }
+
+    private boolean editorIsEmpty() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return false;
+        }
+        try {
+            CharSequence before = ic.getTextBeforeCursor(1, 0);
+            if (before != null && before.length() > 0) {
+                return false;
+            }
+            CharSequence after = ic.getTextAfterCursor(1, 0);
+            return after == null || after.length() == 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private String[] getAddressKeywords() {
@@ -3193,41 +3234,60 @@ public class MultiKeyboardService extends InputMethodService
         return false;
     }
 
+    private void clearClipboardSuggestion() {
+        clipboardSuggestionActive = false;
+        clipboardSuggestionEntry = null;
+        clipboardSuggestionDisplay = "";
+    }
+
     private void addClipboardSuggestion(List<String> suggestions) {
-        if (suggestions == null) {
+        if (suggestions == null || !Prefs.isClipboardSuggestionsEnabled(this)) {
             return;
         }
-        if (!Prefs.isClipboardSuggestionsEnabled(this)) {
-            clipboardSuggestionActive = false;
-            return;
-        }
-        List<String> clips = Prefs.getClipboardHistory(this);
-        String clip = null;
-        for (int i = 0; i < clips.size(); i++) {
-            String item = clips.get(i);
-            if (item == null) {
+        ClipboardEntry clip = null;
+        for (ClipboardEntry entry : Prefs.getClipboardEntries(this)) {
+            if (entry == null) {
                 continue;
             }
-            String trimmed = item.trim();
-            if (trimmed.length() == 0) {
-                continue;
+            if (entry.isImage()) {
+                if (entry.path == null || entry.path.length() == 0) {
+                    continue;
+                }
+                if (!ClipboardImageStore.isCompleteImageFile(new File(entry.path), entry.mime)) {
+                    continue;
+                }
+                clip = entry;
+                break;
             }
-            if (!Prefs.isClipboardAddressesEnabled(this) && looksLikeContact(trimmed)) {
-                continue;
+            if (entry.isText() && entry.text != null) {
+                String trimmed = entry.text.trim();
+                if (trimmed.length() == 0) {
+                    continue;
+                }
+                if (!Prefs.isClipboardAddressesEnabled(this) && looksLikeContact(trimmed)) {
+                    continue;
+                }
+                clip = entry;
+                break;
             }
-            clip = trimmed;
-            break;
         }
         if (clip == null) {
-            clipboardSuggestionActive = false;
+            return;
+        }
+        String display;
+        if (clip.isImage()) {
+            display = getString(R.string.clipboard_image_suggestion);
+        } else {
+            display = clip.text.trim().replace('\n', ' ').replace('\r', ' ').trim();
+            if (display.length() > 30) {
+                display = display.substring(0, 29) + "\u2026";
+            }
+        }
+        if (display.length() == 0) {
             return;
         }
         clipboardSuggestionActive = true;
-        clipboardSuggestionText = clip;
-        String display = clip.replace('\n', ' ').replace('\r', ' ').trim();
-        if (display.length() > 30) {
-            display = display.substring(0, 29) + "\u2026";
-        }
+        clipboardSuggestionEntry = clip;
         clipboardSuggestionDisplay = display;
         if (!suggestions.contains(display)) {
             suggestions.add(display);

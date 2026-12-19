@@ -147,6 +147,7 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="clipboard_paste">Paste</string>
     <string name="clipboard_close">ABC</string>
     <string name="clipboard_image_label">Image</string>
+    <string name="clipboard_image_suggestion">Paste image</string>
     <string name="clipboard_image_not_supported">Image kept on clipboard; this app does not accept images</string>
     <string name="emoji_space">space</string>
 

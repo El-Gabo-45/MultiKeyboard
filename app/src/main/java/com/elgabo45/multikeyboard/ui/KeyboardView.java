@@ -1354,7 +1354,8 @@ public class KeyboardView extends View {
             getLocationOnScreen(location);
             overlay.getLocationOnScreen(overlayLocation);
             float overlayX = x + location[0] - overlayLocation[0];
-            overlay.selectAlternative(overlay.alternativeIndexAt(overlayX));
+            float overlayY = y + location[1] - overlayLocation[1];
+            overlay.selectAlternative(overlay.alternativeIndexAt(overlayX, overlayY));
             return;
         }
         // Once the finger starts moving over a swipe-eligible key, cancel the
