@@ -135,6 +135,7 @@ public class MultiKeyboardService extends InputMethodService
     private String enterLabel = "";
 
     private String currentWord = "";
+    private boolean adoptingCursorWord;
     private String lastAutoCorrectOriginal = null;
     private String lastAutoCorrectReplacement = null;
     private String koreanWord = "";
@@ -1551,6 +1552,9 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         if (Util.isLetter(text)) {
+            if (currentWord.length() == 0) {
+                adoptWordAtCursorForTyping();
+            }
             currentWord += text;
             ic.setComposingText(currentWord, 1);
             updateSuggestions();
@@ -3512,6 +3516,93 @@ public class MultiKeyboardService extends InputMethodService
         keyboardView.setVisibility(View.GONE);
     }
 
+    private boolean shouldAdoptWordAtCursor() {
+        return viewsReady
+                && !adoptingCursorWord
+                && !undoApplying
+                && !password
+                && !noSuggestions
+                && Prefs.getSuggestions(this)
+                && mode == KeyboardLayout.MODE_LETTERS
+                && !isJapanese()
+                && !isPhonetic()
+                && !isKorean();
+    }
+
+    /**
+     * Continues the word already ending at the cursor when typing starts a new composition. This
+     * covers deleting the space after a partially typed word and then continuing it ("Ho" + space +
+     * backspace + "la" -> "Hola") without adopting text merely because the cursor moved.
+     */
+    private boolean adoptWordAtCursorForTyping() {
+        if (currentWord.length() > 0 || !shouldAdoptWordAtCursor()) {
+            return false;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return false;
+        }
+        try {
+            CharSequence selected = ic.getSelectedText(0);
+            if (selected != null && selected.length() > 0) {
+                return false;
+            }
+            CharSequence before = ic.getTextBeforeCursor(64, 0);
+            String word = Util.wordEndingAtCursor(before);
+            if (word.length() == 0) {
+                return false;
+            }
+            CharSequence after = ic.getTextAfterCursor(2, 0);
+            if (after != null
+                    && after.length() > 0
+                    && Util.isWordCodePoint(Character.codePointAt(after, 0))) {
+                // The cursor is inside an existing word; let normal insertion happen.
+                return false;
+            }
+            String contextBefore =
+                    before.toString().substring(0, before.toString().length() - word.length());
+            boolean deleted = false;
+            boolean ok = false;
+            adoptingCursorWord = true;
+            try {
+                ic.beginBatchEdit();
+                try {
+                    deleted = ic.deleteSurroundingText(word.length(), 0);
+                    if (deleted) {
+                        if (ic.setComposingText(word, 1)) {
+                            ok = true;
+                        } else {
+                            ic.commitText(word, 1);
+                        }
+                    }
+                } finally {
+                    ic.endBatchEdit();
+                }
+            } catch (Throwable ignored) {
+                if (deleted && !ok) {
+                    try {
+                        ic.commitText(word, 1);
+                    } catch (Throwable ignoredAgain) {
+                    }
+                }
+            } finally {
+                adoptingCursorWord = false;
+            }
+            if (!ok) {
+                return false;
+            }
+            currentWord = word;
+            String[] words = Util.previousWords(contextBefore);
+            previousWord = words[0];
+            previousPreviousWord = words[1];
+            suggestionsAreNextWord = false;
+            return true;
+        } catch (Throwable ignored) {
+            adoptingCursorWord = false;
+            return false;
+        }
+    }
+
     private boolean hasActiveComposition() {
         return isJapaneseComposing()
                 || isPhoneticComposing()
@@ -3565,7 +3656,9 @@ public class MultiKeyboardService extends InputMethodService
             int candidatesEnd) {
         super.onUpdateSelection(
                 oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
-        if (!viewsReady || (newSelStart == oldSelStart && newSelEnd == oldSelEnd)) {
+        if (!viewsReady
+                || adoptingCursorWord
+                || (newSelStart == oldSelStart && newSelEnd == oldSelEnd)) {
             return;
         }
         if (hasActiveComposition() && composingStillAtCursor()) {
