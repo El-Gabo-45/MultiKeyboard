@@ -2,7 +2,9 @@ package com.elgabo45.multikeyboard.input;
 
 import static org.junit.Assert.*;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.Test;
 
 public class KeyboardLayoutTest {
@@ -18,32 +20,27 @@ public class KeyboardLayoutTest {
         return null;
     }
 
-    private static void assertFinalAlternativesAreOnRight(Key key) {
+    private static void assertPunctuationAlternatives(Key key, String first) {
         assertNotNull("missing key", key);
         String[] alternatives = key.longPress;
         assertTrue("expected long-press alternatives", alternatives.length >= 4);
-        int question = -1;
-        int exclamation = -1;
-        for (int i = 0; i < alternatives.length; i++) {
-            if ("?".equals(alternatives[i])) {
-                question = i;
-            } else if ("!".equals(alternatives[i])) {
-                exclamation = i;
-            }
+        assertEquals("first alternative drives the key hint and popup", first, alternatives[0]);
+        Set<String> seen = new HashSet<String>();
+        for (String alternative : alternatives) {
+            assertTrue("duplicate alternative: " + alternative, seen.add(alternative));
         }
-        assertTrue("missing ? alternative", question >= 0);
-        assertTrue("missing ! alternative", exclamation >= 0);
-        assertEquals(
-                "? should be one of the final two alternatives", alternatives.length - 2, question);
-        assertEquals("! should be final alternative", alternatives.length - 1, exclamation);
+        assertTrue(seen.contains("?"));
+        assertTrue(seen.contains("!"));
+        assertTrue(seen.contains("¿"));
+        assertTrue(seen.contains("¡"));
     }
 
     @Test
-    public void latinPeriodAndCommaLongPressKeepQuestionAndExclamationOnRight() {
+    public void latinPeriodAndCommaLongPressUseClosingMarksAsPrimary() {
         KeyboardLayout.Options options = new KeyboardLayout.Options();
         List<KeyboardLayout.Row> rows =
-                KeyboardLayout.build(Language.ENGLISH, KeyboardLayout.MODE_LETTERS, false, options);
-        assertFinalAlternativesAreOnRight(findLastRowKey(rows, Key.TYPE_PERIOD));
-        assertFinalAlternativesAreOnRight(findLastRowKey(rows, Key.TYPE_COMMA));
+                KeyboardLayout.build(Language.SPANISH, KeyboardLayout.MODE_LETTERS, false, options);
+        assertPunctuationAlternatives(findLastRowKey(rows, Key.TYPE_COMMA), "!");
+        assertPunctuationAlternatives(findLastRowKey(rows, Key.TYPE_PERIOD), "?");
     }
 }
