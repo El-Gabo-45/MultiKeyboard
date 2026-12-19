@@ -58,6 +58,26 @@ public class UtilTextTest {
     }
 
     @Test
+    public void wordAtCursor_returnsWholeWordFromMiddleOrEndIgnoringSpaces() {
+        String word = TestTokens.letters(209, 4);
+        String prefix = TestTokens.letters(210, 3);
+        String suffix = TestTokens.letters(211, 3);
+        String text = prefix + " " + word + " " + suffix;
+
+        assertEquals(word, Util.wordStartingAtCursor(word + " " + suffix));
+        assertEquals(word, Util.wordAtCursor(prefix + " ", word + " " + suffix));
+        assertEquals(word, Util.wordAtCursor(prefix + " " + word, " " + suffix));
+        assertEquals(word, Util.wordAtCursor(prefix + " " + word, ""));
+        assertEquals(
+                word, Util.wordAtCursor(prefix + " " + word.substring(0, 2), word.substring(2)));
+        assertEquals("", Util.wordAtCursor(prefix + " ", " " + suffix));
+        assertEquals("", Util.wordAtCursor("", " "));
+        assertEquals(
+                word.substring(0, 2),
+                Util.wordAtCursor(prefix + " " + word.substring(0, 2), " " + suffix));
+    }
+
+    @Test
     public void graphemeClusterLengthBefore_coversSurrogatePairsAndSelectors() {
         String smile = new String(Character.toChars(0x1F600));
         assertEquals(2, Util.graphemeClusterLengthBefore("a" + smile, ("a" + smile).length()));

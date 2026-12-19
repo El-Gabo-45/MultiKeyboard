@@ -19,6 +19,7 @@ import android.view.inputmethod.InputConnection;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+import com.elgabo45.multikeyboard.input.AutoCorrectRejectionCache;
 import com.elgabo45.multikeyboard.input.HangulComposer;
 import com.elgabo45.multikeyboard.input.JapaneseInput;
 import com.elgabo45.multikeyboard.input.JapaneseRomaji;
@@ -47,7 +48,6 @@ import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -139,7 +139,8 @@ public class MultiKeyboardService extends InputMethodService
     private boolean adoptingCursorWord;
     private String lastAutoCorrectOriginal = null;
     private String lastAutoCorrectReplacement = null;
-    private final LinkedHashSet<String> rejectedAutoCorrections = new LinkedHashSet<String>();
+    private final AutoCorrectRejectionCache rejectedAutoCorrections =
+            new AutoCorrectRejectionCache(AUTOCORRECT_REJECTION_MS, MAX_REJECTED_AUTOCORRECTIONS);
     private String koreanWord = "";
     private String japaneseKana = "";
     private String romajiRaw = "";
@@ -162,7 +163,9 @@ public class MultiKeyboardService extends InputMethodService
     private static final int JP_MODE_KANA = 0;
     private static final int JP_MODE_ALPHABET = 1;
     private static final int JP_MODE_NUMBER = 2;
+    private static final long AUTOCORRECT_REJECTION_MS = 30000L;
     private static final int MAX_REJECTED_AUTOCORRECTIONS = 128;
+    private static final int CURSOR_WORD_WINDOW = 128;
 
     private int japaneseMode = JP_MODE_KANA;
     private long lastShiftTap;
@@ -427,6 +430,9 @@ public class MultiKeyboardService extends InputMethodService
         previousWord = "";
         previousPreviousWord = "";
         suggestionsAreNextWord = false;
+        lastAutoCorrectOriginal = null;
+        lastAutoCorrectReplacement = null;
+        rejectedAutoCorrections.clear();
         candidateExpanded = false;
         resetCycle();
         undoStack.clear();
@@ -2034,22 +2040,19 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private boolean isAutoCorrectRejected(Language lang, String word) {
-        return word != null
-                && rejectedAutoCorrections.contains(autoCorrectRejectionKey(lang, word));
+        if (word == null) {
+            return false;
+        }
+        return rejectedAutoCorrections.isRejected(
+                autoCorrectRejectionKey(lang, word), SystemClock.uptimeMillis());
     }
 
     private void rejectAutoCorrection(Language lang, String word) {
         if (word == null || word.length() == 0) {
             return;
         }
-        String key = autoCorrectRejectionKey(lang, word);
-        rejectedAutoCorrections.remove(key);
-        rejectedAutoCorrections.add(key);
-        while (rejectedAutoCorrections.size() > MAX_REJECTED_AUTOCORRECTIONS) {
-            java.util.Iterator<String> iterator = rejectedAutoCorrections.iterator();
-            iterator.next();
-            iterator.remove();
-        }
+        rejectedAutoCorrections.reject(
+                autoCorrectRejectionKey(lang, word), SystemClock.uptimeMillis());
     }
 
     private String matchCase(String correction, String original) {
@@ -2309,6 +2312,11 @@ public class MultiKeyboardService extends InputMethodService
             lastWasSpace = false;
             lastSpaceTap = 0;
             updateSuggestions();
+            return;
+        }
+        if (currentWord.length() == 0
+                && !isKorean()
+                && replaceCursorWordWithSuggestion(suggestion)) {
             return;
         }
         // Both a completion of the current word and a next-word prediction are
@@ -3083,7 +3091,9 @@ public class MultiKeyboardService extends InputMethodService
         if (ic != null) {
             if (word.length() > 0) {
                 ic.commitText(trailingSpace ? word + " " : word, 1);
-                if (!noLearning) engine.learn(language, word);
+                if (!noLearning && !isAutoCorrectRejected(language, word)) {
+                    engine.learn(language, word);
+                }
                 recordCommittedWord(word);
             } else if (trailingSpace) {
                 ic.commitText(" ", 1);
@@ -3189,6 +3199,12 @@ public class MultiKeyboardService extends InputMethodService
         }
         suggestionBar.setExpandable(false);
         String prefix = isKorean() ? (koreanWord + composer.currentText()) : currentWord;
+        if (prefix.length() == 0 && !isKorean()) {
+            CursorWord cursorWord = cursorWordAtSelection();
+            if (cursorWord != null) {
+                prefix = cursorWord.word;
+            }
+        }
         if (prefix.length() > 0) {
             List<String> suggestions = engine.getSuggestions(language, prefix, SUGGESTION_MAX);
             if (Prefs.isEmojiSuggestionsEnabled(this)) {
@@ -3667,6 +3683,111 @@ public class MultiKeyboardService extends InputMethodService
             previousPreviousWord = words[1];
         }
         suggestionsAreNextWord = false;
+    }
+
+    private static final class CursorWord {
+        final String word;
+        final int leftChars;
+        final int rightChars;
+        final boolean addSpace;
+
+        CursorWord(String word, int leftChars, int rightChars, boolean addSpace) {
+            this.word = word;
+            this.leftChars = leftChars;
+            this.rightChars = rightChars;
+            this.addSpace = addSpace;
+        }
+    }
+
+    /**
+     * Finds the complete word under or touching the cursor so suggestions cover the whole word even
+     * when the cursor is placed in the middle. When the cursor sits on whitespace after a
+     * misspelled word, that word is also used (spaces are not counted as part of it); known words
+     * keep showing next-word predictions instead.
+     */
+    private CursorWord cursorWordAtSelection() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return null;
+        }
+        String before;
+        String after;
+        try {
+            CharSequence beforeSeq = ic.getTextBeforeCursor(CURSOR_WORD_WINDOW, 0);
+            CharSequence afterSeq = ic.getTextAfterCursor(CURSOR_WORD_WINDOW, 0);
+            before = beforeSeq == null ? "" : beforeSeq.toString();
+            after = afterSeq == null ? "" : afterSeq.toString();
+        } catch (Throwable ignored) {
+            return null;
+        }
+        String left = Util.wordEndingAtCursor(before);
+        String right = Util.wordStartingAtCursor(after);
+        if (left.length() > 0 || right.length() > 0) {
+            boolean addSpace = after.length() == right.length();
+            return new CursorWord(left + right, left.length(), right.length(), addSpace);
+        }
+
+        int end = before.length();
+        int pos = end;
+        while (pos > 0) {
+            int cp = before.codePointBefore(pos);
+            if (!Character.isWhitespace(cp)) {
+                break;
+            }
+            pos -= Character.charCount(cp);
+        }
+        if (pos == end) {
+            return null;
+        }
+        String word = Util.wordEndingAtCursor(before.substring(0, pos));
+        if (word.length() == 0 || engine.isKnownWord(language, word)) {
+            return null;
+        }
+        int gapChars = end - pos;
+        boolean addSpace = after.length() == 0 || !Character.isWhitespace(after.codePointAt(0));
+        return new CursorWord(word, word.length() + gapChars, 0, addSpace);
+    }
+
+    private boolean replaceCursorWordWithSuggestion(String suggestion) {
+        CursorWord cursorWord = cursorWordAtSelection();
+        if (cursorWord == null || cursorWord.word.length() == 0) {
+            return false;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            return false;
+        }
+        boolean deleted = false;
+        try {
+            ic.beginBatchEdit();
+            try {
+                deleted = ic.deleteSurroundingText(cursorWord.leftChars, cursorWord.rightChars);
+                if (deleted) {
+                    ic.commitText(cursorWord.addSpace ? suggestion + " " : suggestion, 1);
+                }
+            } finally {
+                ic.endBatchEdit();
+            }
+        } catch (Throwable ignored) {
+        }
+        if (!deleted) {
+            return false;
+        }
+        resetComposing();
+        if (!isEmojiSuggestion(suggestion) && !noLearning) {
+            engine.learn(language, suggestion);
+        }
+        refreshContextFromCursor();
+        suggestionsAreNextWord = false;
+        suggestionBar.setSuggestions(null);
+        lastWasSpace = cursorWord.addSpace;
+        lastSpaceTap = cursorWord.addSpace ? SystemClock.uptimeMillis() : 0;
+        if (!capsLock) {
+            shift = shouldAutoShift();
+            applyKeyboardState(false);
+        }
+        updateSuggestions();
+        return true;
     }
 
     /**

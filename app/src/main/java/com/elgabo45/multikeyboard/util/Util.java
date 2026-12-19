@@ -118,6 +118,42 @@ public final class Util {
     }
 
     /**
+     * Returns the contiguous word characters immediately after the cursor, or an empty string when
+     * the cursor is not directly before a word.
+     */
+    public static String wordStartingAtCursor(CharSequence textAfterCursor) {
+        if (textAfterCursor == null || textAfterCursor.length() == 0) {
+            return "";
+        }
+        String text = textAfterCursor.toString();
+        int end = 0;
+        while (end < text.length()) {
+            int cp = text.codePointAt(end);
+            if (!isWordCodePoint(cp)) {
+                break;
+            }
+            end += Character.charCount(cp);
+        }
+        return text.substring(0, end);
+    }
+
+    /**
+     * Returns the complete word touching the cursor, including the part on both sides when the
+     * cursor is placed in the middle of a word. Whitespace itself is never part of the word.
+     */
+    public static String wordAtCursor(CharSequence textBeforeCursor, CharSequence textAfterCursor) {
+        String left = wordEndingAtCursor(textBeforeCursor);
+        String right = wordStartingAtCursor(textAfterCursor);
+        if (left.length() == 0) {
+            return right;
+        }
+        if (right.length() == 0) {
+            return left;
+        }
+        return left + right;
+    }
+
+    /**
      * Extracts the word ending just before the cursor and the word before it.
      *
      * @return a two-element array: {@code [lastWord, previousWord]}; empty strings when absent.
