@@ -1829,6 +1829,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         deleteOne(ic);
+        adoptWordAtCursorForTyping();
         updateSuggestions();
         if (!capsLock && Prefs.getAutoCaps(this) && shift != shouldAutoShift()) {
             shift = shouldAutoShift();
@@ -3530,9 +3531,11 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     /**
-     * Continues the word already ending at the cursor when typing starts a new composition. This
-     * covers deleting the space after a partially typed word and then continuing it ("Ho" + space +
-     * backspace + "la" -> "Hola") without adopting text merely because the cursor moved.
+     * Re-enters the word already ending at the cursor as the active composition. This covers both
+     * deleting the space after a partial word ("Ho" + space + backspace -> suggestions for "Ho"
+     * again) and continuing to type after editing at the end of an existing word ("Ho" + "la" ->
+     * "Hola"). Without a composing span the next key would start a fresh prefix instead of
+     * continuing the word that is actually there.
      */
     private boolean adoptWordAtCursorForTyping() {
         if (currentWord.length() > 0 || !shouldAdoptWordAtCursor()) {
