@@ -1837,7 +1837,12 @@ public class MultiKeyboardService extends InputMethodService
             ic.commitText("", 1);
             return;
         }
-        if (!ic.deleteSurroundingText(1, 0)) {
+        CharSequence before = ic.getTextBeforeCursor(64, 0);
+        int count = before == null ? 1 : Util.graphemeClusterLengthBefore(before, before.length());
+        if (count <= 0) {
+            count = 1;
+        }
+        if (!ic.deleteSurroundingText(count, 0)) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL);
         }
     }
@@ -2499,7 +2504,7 @@ public class MultiKeyboardService extends InputMethodService
                     new ClipboardManager.OnPrimaryClipChangedListener() {
                         @Override
                         public void onPrimaryClipChanged() {
-                            captureClipboardImageAsync();
+                            captureClipboardAsync(true);
                         }
                     };
             clipboardManager.addPrimaryClipChangedListener(clipboardListener);
@@ -2630,7 +2635,7 @@ public class MultiKeyboardService extends InputMethodService
         }
     }
 
-    private void captureClipboardImageAsync() {
+    private void captureClipboardAsync(final boolean promote) {
         if (clipboardServiceDestroyed) {
             return;
         }
@@ -2642,17 +2647,38 @@ public class MultiKeyboardService extends InputMethodService
                             if (clipboardServiceDestroyed) {
                                 return;
                             }
-                            final ClipboardEntry entry =
+                            boolean changed = false;
+                            ClipboardEntry entry =
                                     ClipboardReader.capturePrimaryImage(MultiKeyboardService.this);
-                            if (entry == null
-                                    || !entry.isImage()
-                                    || entry.path == null
-                                    || entry.path.length() == 0) {
-                                return;
+                            if (entry != null
+                                    && entry.isImage()
+                                    && entry.path != null
+                                    && entry.path.length() > 0) {
+                                if (promote
+                                        || !Prefs.hasClipboardImage(
+                                                MultiKeyboardService.this, entry.path)) {
+                                    Prefs.addClipboardImage(
+                                            MultiKeyboardService.this,
+                                            entry.path,
+                                            entry.mime,
+                                            promote ? System.currentTimeMillis() : 0L);
+                                    changed = true;
+                                }
+                            } else {
+                                String text = ClipboardReader.readText(MultiKeyboardService.this);
+                                if (text != null
+                                        && text.length() > 0
+                                        && (promote
+                                                || !Prefs.hasClipboardText(
+                                                        MultiKeyboardService.this, text))) {
+                                    Prefs.addClipboardItem(
+                                            MultiKeyboardService.this,
+                                            text,
+                                            promote ? System.currentTimeMillis() : 0L);
+                                    changed = true;
+                                }
                             }
-                            Prefs.addClipboardImage(
-                                    MultiKeyboardService.this, entry.path, entry.mime);
-                            if (clipboardServiceDestroyed) {
+                            if (!changed || clipboardServiceDestroyed) {
                                 return;
                             }
                             mainHandler.post(
@@ -3390,7 +3416,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         hideAuxPanels();
         requestScreenshotPermissionIfNeeded();
-        captureClipboardImageAsync();
+        captureClipboardAsync(false);
         clipboardPanel.refresh();
         clipboardPanel.setVisibility(View.VISIBLE);
         keyboardView.setVisibility(View.GONE);

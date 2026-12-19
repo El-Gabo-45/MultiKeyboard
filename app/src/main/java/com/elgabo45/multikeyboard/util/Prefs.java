@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 import com.elgabo45.multikeyboard.input.Language;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /** Central access point for every user preference. */
@@ -821,19 +823,21 @@ public final class Prefs {
                 for (int i = 0; i < array.length(); i++) {
                     org.json.JSONObject object = array.optJSONObject(i);
                     if (object != null) {
+                        long time = object.optLong("time", 0L);
                         int type = object.optInt("type", ClipboardEntry.TYPE_TEXT);
                         if (type == ClipboardEntry.TYPE_IMAGE) {
                             ClipboardEntry entry =
                                     ClipboardEntry.image(
                                             object.optString("path", ""),
                                             object.optString("mime", "image/*"),
-                                            null);
+                                            null,
+                                            time);
                             if (entry != null) {
                                 result.add(entry);
                             }
                         } else {
                             ClipboardEntry entry =
-                                    ClipboardEntry.text(object.optString("text", ""));
+                                    ClipboardEntry.text(object.optString("text", ""), time);
                             if (entry != null) {
                                 result.add(entry);
                             }
@@ -847,24 +851,35 @@ public final class Prefs {
                 }
             } catch (Exception ignored) {
             }
-            return result;
-        }
-        // Migrate the old text-only history key once.
-        String legacy = sp(context).getString(KEY_CLIPBOARD_ITEMS, "");
-        if (legacy != null && legacy.length() > 0) {
-            try {
-                org.json.JSONArray array = new org.json.JSONArray(legacy);
-                for (int i = 0; i < array.length(); i++) {
-                    ClipboardEntry entry = ClipboardEntry.text(array.optString(i, ""));
-                    if (entry != null) {
-                        result.add(entry);
+        } else {
+            // Migrate the old text-only history key once.
+            String legacy = sp(context).getString(KEY_CLIPBOARD_ITEMS, "");
+            if (legacy != null && legacy.length() > 0) {
+                try {
+                    org.json.JSONArray array = new org.json.JSONArray(legacy);
+                    for (int i = 0; i < array.length(); i++) {
+                        ClipboardEntry entry = ClipboardEntry.text(array.optString(i, ""));
+                        if (entry != null) {
+                            result.add(entry);
+                        }
                     }
+                } catch (Exception ignored) {
                 }
-            } catch (Exception ignored) {
+                saveClipboardEntries(context, result);
+                sp(context).edit().remove(KEY_CLIPBOARD_ITEMS).apply();
             }
-            saveClipboardEntries(context, result);
-            sp(context).edit().remove(KEY_CLIPBOARD_ITEMS).apply();
         }
+        Collections.sort(
+                result,
+                new Comparator<ClipboardEntry>() {
+                    @Override
+                    public int compare(ClipboardEntry first, ClipboardEntry second) {
+                        if (first.time == second.time) {
+                            return 0;
+                        }
+                        return first.time > second.time ? -1 : 1;
+                    }
+                });
         return result;
     }
 
@@ -884,6 +899,7 @@ public final class Prefs {
                     object.put("type", ClipboardEntry.TYPE_TEXT);
                     object.put("text", entry.text == null ? "" : entry.text);
                 }
+                object.put("time", entry.time);
                 array.put(object);
             } catch (Exception ignored) {
             }
@@ -909,7 +925,39 @@ public final class Prefs {
         return false;
     }
 
+    public static boolean hasClipboardText(Context context, String text) {
+        if (context == null || text == null || text.length() == 0) {
+            return false;
+        }
+        String item =
+                text.length() > CLIPBOARD_TEXT_LIMIT
+                        ? text.substring(0, CLIPBOARD_TEXT_LIMIT)
+                        : text;
+        for (ClipboardEntry entry : getClipboardEntries(context)) {
+            if (entry != null && entry.isText() && item.equals(entry.text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean hasClipboardImage(Context context, String path) {
+        if (context == null || path == null || path.length() == 0) {
+            return false;
+        }
+        for (ClipboardEntry entry : getClipboardEntries(context)) {
+            if (entry != null && entry.isImage() && path.equals(entry.path)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static void addClipboardItem(Context context, String text) {
+        addClipboardItem(context, text, System.currentTimeMillis());
+    }
+
+    public static void addClipboardItem(Context context, String text, long time) {
         if (!isClipboardHistoryEnabled(context) || text == null || text.length() == 0) {
             return;
         }
@@ -917,7 +965,7 @@ public final class Prefs {
                 text.length() > CLIPBOARD_TEXT_LIMIT
                         ? text.substring(0, CLIPBOARD_TEXT_LIMIT)
                         : text;
-        ClipboardEntry entry = ClipboardEntry.text(item);
+        ClipboardEntry entry = ClipboardEntry.text(item, time);
         if (entry == null) {
             return;
         }
@@ -928,16 +976,20 @@ public final class Prefs {
                 items.remove(i);
             }
         }
-        items.add(0, entry);
+        insertClipboardEntry(items, entry);
         trimClipboardEntries(context, items);
         saveClipboardEntries(context, items);
     }
 
     public static void addClipboardImage(Context context, String path, String mime) {
+        addClipboardImage(context, path, mime, System.currentTimeMillis());
+    }
+
+    public static void addClipboardImage(Context context, String path, String mime, long time) {
         if (!isClipboardHistoryEnabled(context) || path == null || path.length() == 0) {
             return;
         }
-        ClipboardEntry entry = ClipboardEntry.image(path, mime, null);
+        ClipboardEntry entry = ClipboardEntry.image(path, mime, null, time);
         if (entry == null) {
             return;
         }
@@ -948,9 +1000,17 @@ public final class Prefs {
                 items.remove(i);
             }
         }
-        items.add(0, entry);
+        insertClipboardEntry(items, entry);
         trimClipboardEntries(context, items);
         saveClipboardEntries(context, items);
+    }
+
+    private static void insertClipboardEntry(List<ClipboardEntry> items, ClipboardEntry entry) {
+        int index = 0;
+        while (index < items.size() && items.get(index).time > entry.time) {
+            index++;
+        }
+        items.add(index, entry);
     }
 
     public static void removeClipboardEntry(Context context, ClipboardEntry entry) {

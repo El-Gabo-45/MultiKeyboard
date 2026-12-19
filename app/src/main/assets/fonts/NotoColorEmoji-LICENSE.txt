@@ -1,3 +1,4 @@
 Noto Color Emoji, Google. Licensed under the SIL Open Font License 1.1
 (https://openfontlicense.org). Source: https://github.com/googlefonts/noto-emoji
 Used by the emoji panel so that emoji look the same on every device, including old ones.
+Modified for this app: the CBDT and CBLC table versions are set to 2.0 so Android 4.4 accepts the bundled font.

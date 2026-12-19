@@ -91,7 +91,8 @@ public final class ScreenshotImporter {
                 }
                 String local = ClipboardImageStore.copyFromUri(context, itemUri, mime);
                 if (local != null) {
-                    pending.add(new String[] {local, mime});
+                    long time = modified > 0L ? modified : System.currentTimeMillis();
+                    pending.add(new String[] {local, mime, String.valueOf(time)});
                 }
             }
         } catch (Throwable ignored) {
@@ -106,8 +107,14 @@ public final class ScreenshotImporter {
         int imported = 0;
         for (int i = pending.size() - 1; i >= 0; i--) {
             String[] item = pending.get(i);
-            if (item != null && item.length >= 2) {
-                Prefs.addClipboardImage(context, item[0], item[1]);
+            if (item != null && item.length >= 3) {
+                long time;
+                try {
+                    time = Long.parseLong(item[2]);
+                } catch (Exception ignored) {
+                    time = System.currentTimeMillis();
+                }
+                Prefs.addClipboardImage(context, item[0], item[1], time);
                 imported++;
             }
         }

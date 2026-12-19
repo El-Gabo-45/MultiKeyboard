@@ -14,28 +14,40 @@ public final class ClipboardEntry {
     public final String path;
     public final String mime;
     public final String sourceUri;
+    public final long time;
 
-    private ClipboardEntry(int type, String text, String path, String mime, String sourceUri) {
+    private ClipboardEntry(
+            int type, String text, String path, String mime, String sourceUri, long time) {
         this.type = type;
         this.text = text;
         this.path = path;
         this.mime = mime;
         this.sourceUri = sourceUri;
+        this.time = time;
     }
 
     public static ClipboardEntry text(String text) {
+        return text(text, 0L);
+    }
+
+    public static ClipboardEntry text(String text, long time) {
         if (text == null || text.length() == 0) {
             return null;
         }
-        return new ClipboardEntry(TYPE_TEXT, text, null, null, null);
+        return new ClipboardEntry(TYPE_TEXT, text, null, null, null, time);
     }
 
     public static ClipboardEntry image(String path, String mime, String sourceUri) {
+        return image(path, mime, sourceUri, 0L);
+    }
+
+    public static ClipboardEntry image(String path, String mime, String sourceUri, long time) {
         if ((path == null || path.length() == 0)
                 && (sourceUri == null || sourceUri.length() == 0)) {
             return null;
         }
-        return new ClipboardEntry(TYPE_IMAGE, null, path, normalizeImageMime(mime), sourceUri);
+        return new ClipboardEntry(
+                TYPE_IMAGE, null, path, normalizeImageMime(mime), sourceUri, time);
     }
 
     public boolean isText() {

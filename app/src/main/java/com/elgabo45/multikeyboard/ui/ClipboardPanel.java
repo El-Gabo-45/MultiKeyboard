@@ -23,6 +23,8 @@ import com.elgabo45.multikeyboard.util.ClipboardReader;
 import com.elgabo45.multikeyboard.util.Prefs;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -126,34 +128,45 @@ public class ClipboardPanel extends LinearLayout {
 
     public void refresh() {
         primary = ClipboardReader.readPrimary(context);
-        if (Prefs.isClipboardHistoryEnabled(context) && primary != null) {
-            if (primary.isText()) {
-                Prefs.addClipboardItem(context, primary.text);
-            } else if (primary.isImage() && primary.path != null) {
-                Prefs.addClipboardImage(context, primary.path, primary.mime);
-            }
-        }
         items.clear();
-        if (primary != null) {
-            items.add(primary);
-        }
-        if (Prefs.isClipboardHistoryEnabled(context)) {
-            for (ClipboardEntry saved : Prefs.getClipboardEntries(context)) {
-                if (saved == null) {
-                    continue;
+        boolean historyEnabled = Prefs.isClipboardHistoryEnabled(context);
+        if (historyEnabled) {
+            loadHistory();
+            if (primary != null && !items.contains(primary)) {
+                boolean added = false;
+                if (primary.isText()) {
+                    Prefs.addClipboardItem(context, primary.text, 0L);
+                    added = true;
+                } else if (primary.isImage() && primary.path != null && primary.path.length() > 0) {
+                    Prefs.addClipboardImage(context, primary.path, primary.mime, 0L);
+                    added = true;
                 }
-                if (saved.isImage()
-                        && (saved.path == null
-                                || !ClipboardImageStore.isCompleteImageFile(
-                                        new File(saved.path), saved.mime))) {
-                    Prefs.removeClipboardEntry(context, saved);
-                    continue;
-                }
-                if (!items.contains(saved)) {
-                    items.add(saved);
+                if (added) {
+                    items.clear();
+                    loadHistory();
                 }
             }
         }
+        if (primary != null && !items.contains(primary)) {
+            // Show the current primary clip even when history is off or it could not be saved.
+            ClipboardEntry current =
+                    primary.isImage()
+                            ? ClipboardEntry.image(
+                                    primary.path, primary.mime, primary.sourceUri, 0L)
+                            : ClipboardEntry.text(primary.text, 0L);
+            items.add(current != null ? current : primary);
+        }
+        Collections.sort(
+                items,
+                new Comparator<ClipboardEntry>() {
+                    @Override
+                    public int compare(ClipboardEntry first, ClipboardEntry second) {
+                        if (first.time == second.time) {
+                            return 0;
+                        }
+                        return first.time > second.time ? -1 : 1;
+                    }
+                });
         Set<String> keepPaths = new HashSet<String>();
         for (ClipboardEntry entry : items) {
             if (entry.isImage() && entry.path != null) {
@@ -162,6 +175,24 @@ public class ClipboardPanel extends LinearLayout {
         }
         ClipboardImageStore.pruneExcept(context, keepPaths);
         rebuildList();
+    }
+
+    private void loadHistory() {
+        for (ClipboardEntry saved : Prefs.getClipboardEntries(context)) {
+            if (saved == null) {
+                continue;
+            }
+            if (saved.isImage()
+                    && (saved.path == null
+                            || !ClipboardImageStore.isCompleteImageFile(
+                                    new File(saved.path), saved.mime))) {
+                Prefs.removeClipboardEntry(context, saved);
+                continue;
+            }
+            if (!items.contains(saved)) {
+                items.add(saved);
+            }
+        }
     }
 
     private void rebuildList() {
@@ -230,7 +261,9 @@ public class ClipboardPanel extends LinearLayout {
         ImageView preview = new ImageView(context);
         preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
         preview.setBackgroundColor(theme != null ? theme.specialKeyBg : 0xFFEEEEEE);
-        Bitmap thumbnail = loadThumbnail(entry.path, dp(150), dp(96));
+        int screenWidth = context.getResources().getDisplayMetrics().widthPixels;
+        int cardWidth = Math.max(dp(96), (screenWidth - dp(26)) / 2);
+        Bitmap thumbnail = loadThumbnail(entry.path, cardWidth, dp(96));
         if (thumbnail != null) {
             preview.setImageBitmap(thumbnail);
         }
@@ -298,12 +331,11 @@ public class ClipboardPanel extends LinearLayout {
             int targetWidth = Math.max(1, reqWidth);
             int targetHeight = Math.max(1, reqHeight);
             int sample = 1;
-            while ((bounds.outWidth / sample) > targetWidth * 2
-                    || (bounds.outHeight / sample) > targetHeight * 2) {
+            // Stop before either decoded dimension drops below the view size; otherwise
+            // CENTER_CROP has to upscale the thumbnail and the preview looks blurry.
+            while ((bounds.outWidth / (sample * 2)) >= targetWidth
+                    && (bounds.outHeight / (sample * 2)) >= targetHeight) {
                 sample *= 2;
-                if (sample >= 64) {
-                    break;
-                }
             }
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inSampleSize = sample;

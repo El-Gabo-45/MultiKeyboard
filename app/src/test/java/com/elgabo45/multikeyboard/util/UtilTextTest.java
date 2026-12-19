@@ -56,4 +56,40 @@ public class UtilTextTest {
         assertTrue(Util.isWordCodePoint('-'));
         assertFalse(Util.isWordCodePoint(' '));
     }
+
+    @Test
+    public void graphemeClusterLengthBefore_coversSurrogatePairsAndSelectors() {
+        String smile = new String(Character.toChars(0x1F600));
+        assertEquals(2, Util.graphemeClusterLengthBefore("a" + smile, ("a" + smile).length()));
+        String heart = new String(Character.toChars(0x2764)) + "\uFE0F";
+        assertEquals(2, Util.graphemeClusterLengthBefore("x" + heart, ("x" + heart).length()));
+        String keycap = "1\uFE0F\u20E3";
+        assertEquals(3, Util.graphemeClusterLengthBefore(keycap, keycap.length()));
+        assertEquals(2, Util.graphemeClusterLengthBefore("a\r\n", 3));
+        assertEquals(0, Util.graphemeClusterLengthBefore("", 0));
+        assertEquals(0, Util.graphemeClusterLengthBefore(null, 0));
+    }
+
+    @Test
+    public void graphemeClusterLengthBefore_coversSkinToneFlagsAndZwj() {
+        String thumbsUp = new String(Character.toChars(0x1F44D));
+        String mediumSkin = new String(Character.toChars(0x1F3FD));
+        String toned = thumbsUp + mediumSkin;
+        assertEquals(4, Util.graphemeClusterLengthBefore(toned, toned.length()));
+
+        String flag =
+                new String(Character.toChars(0x1F1FA)) + new String(Character.toChars(0x1F1F8));
+        assertEquals(4, Util.graphemeClusterLengthBefore("!" + flag, ("!" + flag).length()));
+
+        String family =
+                new String(Character.toChars(0x1F468))
+                        + "\u200D"
+                        + new String(Character.toChars(0x1F469))
+                        + "\u200D"
+                        + new String(Character.toChars(0x1F467));
+        assertEquals(
+                family.length(),
+                Util.graphemeClusterLengthBefore("z" + family, ("z" + family).length()));
+        assertEquals(1, Util.graphemeClusterLengthBefore("abc", 2));
+    }
 }

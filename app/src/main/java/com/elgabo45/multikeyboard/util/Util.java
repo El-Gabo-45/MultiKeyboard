@@ -179,6 +179,66 @@ public final class Util {
         return text.substring(0, start);
     }
 
+    /**
+     * Returns the UTF-16 length of the last complete emoji or extended grapheme cluster ending at
+     * {@code end}. Backspace uses this so deleting a surrogate pair, variation selector, skin tone,
+     * flag or ZWJ sequence removes the whole emoji instead of leaving a broken symbol behind.
+     */
+    public static int graphemeClusterLengthBefore(CharSequence text, int end) {
+        if (text == null || end <= 0) {
+            return 0;
+        }
+        int limit = Math.min(end, text.length());
+        int pos = limit;
+        while (pos > 0) {
+            int cp = Character.codePointBefore(text, pos);
+            int cpStart = pos - Character.charCount(cp);
+            if (isGraphemeExtend(cp)) {
+                pos = cpStart;
+                continue;
+            }
+            if (cp == 0x200D) {
+                pos = cpStart;
+                continue;
+            }
+            if (cp == '\n' && cpStart > 0 && text.charAt(cpStart - 1) == '\r') {
+                pos = cpStart - 1;
+                break;
+            }
+            pos = cpStart;
+            if (isRegionalIndicator(cp) && pos > 0) {
+                int previous = Character.codePointBefore(text, pos);
+                if (isRegionalIndicator(previous)) {
+                    pos -= Character.charCount(previous);
+                }
+                break;
+            }
+            if (pos > 0 && Character.codePointBefore(text, pos) == 0x200D) {
+                continue;
+            }
+            break;
+        }
+        return limit - pos;
+    }
+
+    private static boolean isGraphemeExtend(int cp) {
+        if ((cp >= 0xFE00 && cp <= 0xFE0F)
+                || (cp >= 0xE0100 && cp <= 0xE01EF)
+                || (cp >= 0x1F3FB && cp <= 0x1F3FF)
+                || (cp >= 0xE0020 && cp <= 0xE007F)
+                || cp == 0x20E3) {
+            return true;
+        }
+        int type = Character.getType(cp);
+        return type == Character.NON_SPACING_MARK
+                || type == Character.COMBINING_SPACING_MARK
+                || type == Character.ENCLOSING_MARK;
+    }
+
+    private static boolean isRegionalIndicator(int cp) {
+        return cp >= 0x1F1E6 && cp <= 0x1F1FF;
+    }
+
     public static boolean isDarkColor(int color) {
         double luminance =
                 (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color))
