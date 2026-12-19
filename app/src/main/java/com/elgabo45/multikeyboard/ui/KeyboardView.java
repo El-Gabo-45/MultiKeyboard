@@ -1355,11 +1355,9 @@ public class KeyboardView extends View {
             overlay.getLocationOnScreen(overlayLocation);
             float overlayX = x + location[0] - overlayLocation[0];
             float overlayY = y + location[1] - overlayLocation[1];
-            int alternative = overlay.alternativeIndexAt(overlayX, overlayY);
+            int alternative = overlay.alternativeIndexForDrag(overlayX, overlayY, dx, dy);
             if (alternative >= 0) {
                 overlay.selectAlternative(alternative);
-            } else if (!overlay.isPointInAlternatives(overlayX, overlayY)) {
-                overlay.selectAlternative(overlay.getDefaultAlternative());
             }
             return;
         }

@@ -78,4 +78,19 @@ public class OverlayViewAlternativeTest {
         // Clamped to the top instead of flipping below the key.
         assertEquals(4f, OverlayView.alternativesTop(50f, 98f, 7f, 4f), 0.001f);
     }
+
+    @Test
+    public void directionalDragOutsidePopupSelectsRelativeCell() {
+        // 5 columns x 2 rows, count 9, default bottom row center (index 7).
+        assertEquals(7, OverlayView.directionalAlternativeIndex(0, 0, 50, 44, 5, 2, 9, 7));
+        assertEquals(6, OverlayView.directionalAlternativeIndex(-50, 0, 50, 44, 5, 2, 9, 7));
+        assertEquals(8, OverlayView.directionalAlternativeIndex(50, 0, 50, 44, 5, 2, 9, 7));
+        assertEquals(2, OverlayView.directionalAlternativeIndex(0, -44, 50, 44, 5, 2, 9, 7));
+        assertEquals(1, OverlayView.directionalAlternativeIndex(-50, -44, 50, 44, 5, 2, 9, 7));
+        assertEquals(7, OverlayView.directionalAlternativeIndex(0, 44, 50, 44, 5, 2, 9, 7));
+        // Clamped to the valid cells in each row.
+        assertEquals(5, OverlayView.directionalAlternativeIndex(-500, 0, 50, 44, 5, 2, 9, 7));
+        assertEquals(8, OverlayView.directionalAlternativeIndex(500, 0, 50, 44, 5, 2, 9, 7));
+        assertEquals(0, OverlayView.directionalAlternativeIndex(-500, -500, 50, 44, 5, 2, 9, 7));
+    }
 }

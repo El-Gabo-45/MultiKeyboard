@@ -258,6 +258,62 @@ public class OverlayView extends View {
                 alternativeCount);
     }
 
+    /**
+     * Resolves the selection while dragging during a long press. Touches inside the popup map
+     * directly to the displayed cell; drags outside it move directionally from the default cell, so
+     * holding a key and sliding left/right/up works without landing on the popup first.
+     */
+    public int alternativeIndexForDrag(float x, float y, float dx, float dy) {
+        if (!alternativesVisible) {
+            return -1;
+        }
+        int direct = alternativeIndexAt(x, y);
+        if (direct >= 0) {
+            return direct;
+        }
+        return directionalAlternativeIndex(
+                dx,
+                dy,
+                alternativeCellWidth,
+                alternativeCellHeight,
+                alternativeColumns,
+                alternativeRows,
+                alternativeCount,
+                defaultAlternative);
+    }
+
+    static int directionalAlternativeIndex(
+            float dx,
+            float dy,
+            float cellWidth,
+            float cellHeight,
+            int columns,
+            int rows,
+            int count,
+            int defaultIndex) {
+        if (count <= 0 || columns <= 0 || rows <= 0 || cellWidth <= 0 || cellHeight <= 0) {
+            return -1;
+        }
+        if (defaultIndex < 0 || defaultIndex >= count) {
+            defaultIndex = 0;
+        }
+        int baseRow = defaultIndex / columns;
+        int baseColumn = defaultIndex % columns;
+        int rowOffset = Math.round(dy / cellHeight);
+        int columnOffset = Math.round(dx / cellWidth);
+        int row = Math.max(0, Math.min(rows - 1, baseRow + rowOffset));
+        int column = Math.max(0, Math.min(columns - 1, baseColumn + columnOffset));
+        int firstInRow = row * columns;
+        if (firstInRow >= count) {
+            return count - 1;
+        }
+        int index = firstInRow + column;
+        if (index >= count) {
+            index = count - 1;
+        }
+        return index;
+    }
+
     static int alternativeIndexAt(
             float x,
             float y,
