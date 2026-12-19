@@ -47,6 +47,7 @@ import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -138,6 +139,7 @@ public class MultiKeyboardService extends InputMethodService
     private boolean adoptingCursorWord;
     private String lastAutoCorrectOriginal = null;
     private String lastAutoCorrectReplacement = null;
+    private final LinkedHashSet<String> rejectedAutoCorrections = new LinkedHashSet<String>();
     private String koreanWord = "";
     private String japaneseKana = "";
     private String romajiRaw = "";
@@ -160,6 +162,7 @@ public class MultiKeyboardService extends InputMethodService
     private static final int JP_MODE_KANA = 0;
     private static final int JP_MODE_ALPHABET = 1;
     private static final int JP_MODE_NUMBER = 2;
+    private static final int MAX_REJECTED_AUTOCORRECTIONS = 128;
 
     private int japaneseMode = JP_MODE_KANA;
     private long lastShiftTap;
@@ -1735,6 +1738,21 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         discardStaleComposition();
+        boolean rightAfterCorrectedWord = false;
+        if (!repeat
+                && currentWord.length() == 0
+                && lastAutoCorrectOriginal != null
+                && lastAutoCorrectReplacement != null) {
+            CharSequence before =
+                    ic.getTextBeforeCursor(lastAutoCorrectReplacement.length() + 1, 0);
+            rightAfterCorrectedWord =
+                    before != null && before.toString().equals(lastAutoCorrectReplacement + " ");
+            if (rightAfterCorrectedWord) {
+                // The user deleted the auto-corrected word instead of accepting it; do not
+                // keep auto-correcting this same typo every time it is typed again.
+                rejectAutoCorrection(language, lastAutoCorrectOriginal);
+            }
+        }
         // Undo last autocorrect (optional; off by default)
         if (!repeat
                 && Prefs.isBackspaceUndoAutocorrect(this)
@@ -1742,6 +1760,7 @@ public class MultiKeyboardService extends InputMethodService
                 && lastAutoCorrectReplacement != null) {
             if (currentWord.equals(lastAutoCorrectReplacement)) {
                 String original = lastAutoCorrectOriginal;
+                rejectAutoCorrection(language, original);
                 lastAutoCorrectOriginal = null;
                 lastAutoCorrectReplacement = null;
                 currentWord = original;
@@ -1749,18 +1768,14 @@ public class MultiKeyboardService extends InputMethodService
                 updateSuggestions();
                 return;
             }
-            if (currentWord.length() == 0) {
-                CharSequence before =
-                        ic.getTextBeforeCursor(lastAutoCorrectReplacement.length() + 1, 0);
-                String beforeStr = before == null ? null : before.toString();
-                if (beforeStr != null && beforeStr.equals(lastAutoCorrectReplacement + " ")) {
-                    ic.deleteSurroundingText(lastAutoCorrectReplacement.length() + 1, 0);
-                    ic.commitText(lastAutoCorrectOriginal, 1);
-                    lastAutoCorrectOriginal = null;
-                    lastAutoCorrectReplacement = null;
-                    updateSuggestions();
-                    return;
-                }
+            if (rightAfterCorrectedWord) {
+                String original = lastAutoCorrectOriginal;
+                ic.deleteSurroundingText(lastAutoCorrectReplacement.length() + 1, 0);
+                ic.commitText(original, 1);
+                lastAutoCorrectOriginal = null;
+                lastAutoCorrectReplacement = null;
+                updateSuggestions();
+                return;
             }
         }
         lastAutoCorrectOriginal = null;
@@ -1989,6 +2004,9 @@ public class MultiKeyboardService extends InputMethodService
                 || currentWord.length() > 25) {
             return;
         }
+        if (isAutoCorrectRejected(language, currentWord)) {
+            return;
+        }
         if (Prefs.isSpellCheckEnabled(this)
                 && engine.isDictionaryLoaded(language)
                 && engine.isKnownWord(language, currentWord)) {
@@ -2007,6 +2025,30 @@ public class MultiKeyboardService extends InputMethodService
             }
             lastAutoCorrectOriginal = original;
             lastAutoCorrectReplacement = correction;
+        }
+    }
+
+    private String autoCorrectRejectionKey(Language lang, String word) {
+        String code = lang == null ? "" : lang.code;
+        return code + '\u0000' + word.toLowerCase(Locale.ROOT);
+    }
+
+    private boolean isAutoCorrectRejected(Language lang, String word) {
+        return word != null
+                && rejectedAutoCorrections.contains(autoCorrectRejectionKey(lang, word));
+    }
+
+    private void rejectAutoCorrection(Language lang, String word) {
+        if (word == null || word.length() == 0) {
+            return;
+        }
+        String key = autoCorrectRejectionKey(lang, word);
+        rejectedAutoCorrections.remove(key);
+        rejectedAutoCorrections.add(key);
+        while (rejectedAutoCorrections.size() > MAX_REJECTED_AUTOCORRECTIONS) {
+            java.util.Iterator<String> iterator = rejectedAutoCorrections.iterator();
+            iterator.next();
+            iterator.remove();
         }
     }
 
