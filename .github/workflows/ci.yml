@@ -38,17 +38,23 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Run offline architecture and safety checks
+        run: ./tools/mk check
+
+      - name: Run offline keyboard/editor core smoke
+        run: ./tools/mk smoke
+
       - name: Check Java formatting
-        run: ./gradlew spotlessCheck --console=plain
+        run: ./tools/mk format-check
 
       - name: Run app unit tests
-        run: ./gradlew :app:testDebugUnitTest --console=plain
+        run: ./tools/mk test
 
       - name: Run Android lint
-        run: ./gradlew :app:lintDebug --console=plain
+        run: ./tools/mk lint
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --console=plain
+        run: ./tools/mk build
 
       - name: Upload quality reports
         if: always()

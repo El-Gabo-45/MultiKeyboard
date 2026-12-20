@@ -81,6 +81,8 @@
     <string name="languages_layout_qwerty">QWERTY</string>
     <string name="languages_layout_azerty">AZERTY</string>
     <string name="languages_layout_qwertz">QWERTZ</string>
+    <string name="languages_layout_colemak">Colemak</string>
+    <string name="languages_layout_dvorak">Dvorak</string>
     <string name="languages_layout_pinyin">Pinyin</string>
     <string name="languages_layout_jyutping">Jyutping</string>
     <string name="languages_layout_cyrillic">Cyrillic</string>

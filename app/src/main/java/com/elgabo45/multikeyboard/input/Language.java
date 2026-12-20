@@ -36,6 +36,8 @@ public final class Language {
     public static final int LAYOUT_PINYIN = 7;
     public static final int LAYOUT_JYUTPING = 8;
     public static final int LAYOUT_BOPOMOFO = 9;
+    public static final int LAYOUT_COLEMAK = 10;
+    public static final int LAYOUT_DVORAK = 11;
 
     public final String code;
     public final String name;
@@ -157,9 +159,7 @@ public final class Language {
         if (language == null) {
             return false;
         }
-        return language.layout == LAYOUT_LATIN
-                || language.layout == LAYOUT_AZERTY
-                || language.layout == LAYOUT_QWERTZ;
+        return LatinLayoutProfile.supports(language.layout);
     }
 
     public static boolean isLayoutAllowed(Language language, int layout) {
@@ -167,7 +167,7 @@ public final class Language {
             return false;
         }
         if (supportsLayoutChoice(language)) {
-            return layout == LAYOUT_LATIN || layout == LAYOUT_AZERTY || layout == LAYOUT_QWERTZ;
+            return LatinLayoutProfile.supports(layout);
         }
         return layout == language.layout;
     }

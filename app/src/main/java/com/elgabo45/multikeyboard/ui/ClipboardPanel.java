@@ -17,6 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.elgabo45.multikeyboard.R;
 import com.elgabo45.multikeyboard.input.Key;
+import com.elgabo45.multikeyboard.input.ImageCommitSupport;
 import com.elgabo45.multikeyboard.util.ClipboardEntry;
 import com.elgabo45.multikeyboard.util.ClipboardImageStore;
 import com.elgabo45.multikeyboard.util.ClipboardReader;
@@ -50,6 +51,8 @@ public class ClipboardPanel extends LinearLayout {
     private final TextView empty;
     private final List<ClipboardEntry> items = new ArrayList<ClipboardEntry>();
     private ClipboardEntry primary;
+    private boolean imagesEnabled;
+    private String[] acceptedImageMimeTypes = new String[0];
 
     public ClipboardPanel(Context context) {
         super(context);
@@ -117,6 +120,20 @@ public class ClipboardPanel extends LinearLayout {
         this.listener = listener;
     }
 
+    public void setAcceptedImageMimeTypes(String[] acceptedTypes) {
+        String[] safeTypes = acceptedTypes == null ? new String[0] : acceptedTypes.clone();
+        boolean enabled = ImageCommitSupport.acceptsImageMimeTypes(safeTypes);
+        acceptedImageMimeTypes = safeTypes;
+        imagesEnabled = enabled;
+        refresh();
+    }
+
+    private boolean canPasteImage(ClipboardEntry entry) {
+        return imagesEnabled
+                && entry != null
+                && ImageCommitSupport.acceptsMimeType(acceptedImageMimeTypes, entry.mime);
+    }
+
     public void setTheme(Theme theme) {
         this.theme = theme;
         setBackgroundColor(theme.keyboardBg);
@@ -128,11 +145,14 @@ public class ClipboardPanel extends LinearLayout {
 
     public void refresh() {
         primary = ClipboardReader.readPrimary(context);
+        if (primary != null && primary.isImage() && !canPasteImage(primary)) {
+            primary = null;
+        }
         items.clear();
         boolean historyEnabled = Prefs.isClipboardHistoryEnabled(context);
         if (historyEnabled) {
             loadHistory();
-            if (primary != null && !items.contains(primary)) {
+            if (primary != null && (!primary.isImage() || canPasteImage(primary)) && !items.contains(primary)) {
                 boolean added = false;
                 if (primary.isText()) {
                     Prefs.addClipboardItem(context, primary.text, 0L);
@@ -147,7 +167,7 @@ public class ClipboardPanel extends LinearLayout {
                 }
             }
         }
-        if (primary != null && !items.contains(primary)) {
+        if (primary != null && (!primary.isImage() || canPasteImage(primary)) && !items.contains(primary)) {
             // Show the current primary clip even when history is off or it could not be saved.
             ClipboardEntry current =
                     primary.isImage()
@@ -167,19 +187,24 @@ public class ClipboardPanel extends LinearLayout {
                         return first.time > second.time ? -1 : 1;
                     }
                 });
-        Set<String> keepPaths = new HashSet<String>();
-        for (ClipboardEntry entry : items) {
-            if (entry.isImage() && entry.path != null) {
-                keepPaths.add(entry.path);
+        if (imagesEnabled) {
+            Set<String> keepPaths = new HashSet<String>();
+            for (ClipboardEntry entry : Prefs.getClipboardEntries(context)) {
+                if (entry != null && entry.isImage() && entry.path != null) {
+                    keepPaths.add(entry.path);
+                }
             }
+            ClipboardImageStore.pruneExcept(context, keepPaths);
         }
-        ClipboardImageStore.pruneExcept(context, keepPaths);
         rebuildList();
     }
 
     private void loadHistory() {
         for (ClipboardEntry saved : Prefs.getClipboardEntries(context)) {
             if (saved == null) {
+                continue;
+            }
+            if (saved.isImage() && !canPasteImage(saved)) {
                 continue;
             }
             if (saved.isImage()

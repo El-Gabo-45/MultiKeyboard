@@ -29,8 +29,6 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import com.elgabo45.multikeyboard.input.Key;
-import com.elgabo45.multikeyboard.input.KeyboardLayout;
 import com.elgabo45.multikeyboard.input.Language;
 import com.elgabo45.multikeyboard.input.UserDictionary;
 import com.elgabo45.multikeyboard.ui.FlowLayout;
@@ -653,6 +651,12 @@ public class SettingsActivity extends Activity {
         if (language.layout == Language.LAYOUT_QWERTZ) {
             return getString(R.string.languages_layout_qwertz);
         }
+        if (language.layout == Language.LAYOUT_COLEMAK) {
+            return getString(R.string.languages_layout_colemak);
+        }
+        if (language.layout == Language.LAYOUT_DVORAK) {
+            return getString(R.string.languages_layout_dvorak);
+        }
         if (language.layout == Language.LAYOUT_LATIN) {
             return getString(R.string.languages_layout_qwerty);
         }
@@ -875,16 +879,8 @@ public class SettingsActivity extends Activity {
         if (Language.supportsLayoutChoice(base)) {
             addParagraph(content, getString(R.string.languages_latin_hint));
             addGroupLabel(content, getString(R.string.languages_layout_label));
-            final int[] layouts =
-                    new int[] {
-                        Language.LAYOUT_LATIN, Language.LAYOUT_AZERTY, Language.LAYOUT_QWERTZ
-                    };
-            int[] labels =
-                    new int[] {
-                        R.string.languages_layout_qwerty,
-                        R.string.languages_layout_azerty,
-                        R.string.languages_layout_qwertz
-                    };
+            final int[] layouts = LanguageLayoutChoices.layouts();
+            int[] labels = LanguageLayoutChoices.labels();
             FlowLayout flow = new FlowLayout(this);
             flow.setSpacing(dp(8), dp(8));
             flow.setPadding(dp(24), 0, dp(24), dp(10));
@@ -919,152 +915,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void addLayoutPreview(LinearLayout content, Language base, int layout) {
-        TextView label = new TextView(this);
-        label.setText(R.string.languages_layout_preview);
-        label.setTextSize(13);
-        label.setTextColor(Util.withAlpha(theme.keyText, 160));
-        label.setPadding(dp(24), dp(6), dp(24), dp(8));
-        content.addView(label);
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(8), dp(8), dp(8), dp(8));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(theme.keyboardBg);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), theme.divider);
-        box.setBackgroundDrawable(bg);
-        LinearLayout.LayoutParams lp =
-                new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dp(24), 0, dp(24), dp(16));
-        content.addView(box, lp);
-
-        Language previewLang = base.withLayout(layout);
-        android.graphics.Typeface bpmf = null;
-        try {
-            bpmf =
-                    android.graphics.Typeface.createFromAsset(
-                            getAssets(), "fonts/NotoSansBopomofo-Regular.ttf");
-        } catch (Throwable ignored) {
-        }
-        final android.graphics.Typeface bpmfFont = bpmf;
-        KeyboardLayout.Options opts = new KeyboardLayout.Options();
-        opts.numberRow = false;
-        opts.japaneseQwerty = Prefs.JP_LAYOUT_QWERTY.equals(Prefs.getJapaneseLayout(this));
-        opts.japaneseNumber = false;
-        opts.japaneseAlphabet = false;
-        opts.japaneseAlphabetKeypad = false;
-        opts.spaceLabel =
-                previewLang.layout == Language.LAYOUT_JAPANESE ? "空白" : previewLang.nativeName;
-        opts.emojiKey = true;
-        opts.languageKey = true;
-        opts.commaKey = true;
-        opts.periodKey = true;
-        opts.longPressSymbols = true;
-        opts.emojiOnSymbols = false;
-        java.util.List<KeyboardLayout.Row> rows;
-        try {
-            rows = KeyboardLayout.build(previewLang, KeyboardLayout.MODE_LETTERS, false, opts);
-        } catch (Exception e) {
-            rows = new java.util.ArrayList<KeyboardLayout.Row>();
-        }
-
-        for (KeyboardLayout.Row row : rows) {
-            LinearLayout rowView = new LinearLayout(this);
-            rowView.setOrientation(LinearLayout.HORIZONTAL);
-            rowView.setGravity(android.view.Gravity.CENTER);
-            LinearLayout.LayoutParams rlp =
-                    new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT);
-            rlp.setMargins(0, dp(2), 0, dp(2));
-            box.addView(rowView, rlp);
-
-            if (row.leftPad > 0) {
-                rowView.addView(spacer(row.leftPad));
-            }
-            for (Key key : row.keys) {
-                TextView tv = new TextView(this);
-                tv.setText(previewKeyLabel(key, previewLang));
-                tv.setTextSize(key.type == Key.TYPE_CHAR ? 12 : 10);
-                tv.setGravity(android.view.Gravity.CENTER);
-                tv.setTextColor(isSpecialPreviewKey(key) ? theme.specialKeyText : theme.keyText);
-                tv.setPadding(dp(1), dp(7), dp(1), dp(7));
-                tv.setSingleLine(true);
-                if (bpmfFont != null) {
-                    String t = tv.getText().toString();
-                    for (int ci = 0; ci < t.length(); ci++) {
-                        char c = t.charAt(ci);
-                        if ((c >= 0x3100 && c <= 0x312F)
-                                || (c >= 0x02C7 && c <= 0x02CB)
-                                || c == 0x02CA
-                                || c == 0x02D9) {
-                            tv.setTypeface(bpmfFont);
-                            break;
-                        }
-                    }
-                }
-                GradientDrawable kbg = new GradientDrawable();
-                kbg.setColor(isSpecialPreviewKey(key) ? theme.specialKeyBg : theme.keyBg);
-                kbg.setCornerRadius(dp(6));
-                tv.setBackgroundDrawable(kbg);
-                LinearLayout.LayoutParams klp =
-                        new LinearLayout.LayoutParams(0, dp(34), key.weight <= 0 ? 1f : key.weight);
-                klp.setMargins(dp(2), 0, dp(2), 0);
-                rowView.addView(tv, klp);
-            }
-            if (row.rightPad > 0) {
-                rowView.addView(spacer(row.rightPad));
-            }
-        }
-    }
-
-    private View spacer(float weight) {
-        View v = new View(this);
-        v.setLayoutParams(new LinearLayout.LayoutParams(0, 1, weight));
-        return v;
-    }
-
-    private boolean isSpecialPreviewKey(Key key) {
-        return key.type != Key.TYPE_CHAR
-                && key.type != Key.TYPE_COMMA
-                && key.type != Key.TYPE_PERIOD
-                && key.type != Key.TYPE_SPACE
-                && key.type != Key.TYPE_JP_PUNCT;
-    }
-
-    private String previewKeyLabel(Key key, Language lang) {
-        switch (key.type) {
-            case Key.TYPE_SHIFT:
-                return "Shift";
-            case Key.TYPE_BACKSPACE:
-                return "Del";
-            case Key.TYPE_ENTER:
-                return "Enter";
-            case Key.TYPE_SPACE:
-                return lang != null && lang.layout == Language.LAYOUT_JAPANESE ? "空白" : "Space";
-            case Key.TYPE_SYMBOLS:
-                return "?123";
-            case Key.TYPE_ABC:
-                return "ABC";
-            case Key.TYPE_LANG:
-                return "Lang";
-            case Key.TYPE_EMOJI:
-                return ":)";
-            case Key.TYPE_LAYOUT_TOGGLE:
-                return "あa1";
-            case Key.TYPE_CURSOR_LEFT:
-                return "<";
-            case Key.TYPE_CURSOR_RIGHT:
-                return ">";
-            case Key.TYPE_UNDO:
-                return "Undo";
-            default:
-                String l = key.displayLabel();
-                if (l == null) return "";
-                return l.length() > 6 ? l.substring(0, 6) : l;
-        }
+        content.addView(new KeyboardLayoutPreview(this, theme).create(base, layout));
     }
 
     private void buildPreferencesPage(LinearLayout content) {

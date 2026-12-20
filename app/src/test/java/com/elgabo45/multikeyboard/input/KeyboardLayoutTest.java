@@ -170,4 +170,85 @@ public class KeyboardLayoutTest {
         }
         return count >= min;
     }
+    private static String characterBases(KeyboardLayout.Row row, int start, int end) {
+        StringBuilder result = new StringBuilder();
+        for (int i = start; i < end; i++) {
+            result.append(row.keys.get(i).base);
+        }
+        return result.toString();
+    }
+
+    @Test
+    public void latinLayoutProfilesProvideCorrectPhysicalRows() {
+        assertLayoutRows(
+                Language.LAYOUT_AZERTY, "azertyuiop", "qsdfghjklm", "wxcvbn");
+        assertLayoutRows(
+                Language.LAYOUT_QWERTZ, "qwertzuiopü", "asdfghjklöä", "yxcvbnmß");
+        assertLayoutRows(
+                Language.LAYOUT_COLEMAK, "qwfpgjluy", "arstdhneio", "zxcvbkm");
+        assertLayoutRows(
+                Language.LAYOUT_DVORAK, "',.pyfgcrl", "aoeuidhtns", ";qjkxbmwvz");
+    }
+
+    private static void assertLayoutRows(
+            int layout, String topExpected, String middleExpected, String bottomExpected) {
+        Language selected = Language.ENGLISH.withLayout(layout);
+        List<KeyboardLayout.Row> rows =
+                KeyboardLayout.build(selected, KeyboardLayout.MODE_LETTERS, false, new KeyboardLayout.Options());
+        assertEquals("three letter rows plus the action row", 4, rows.size());
+        assertEquals(topExpected, characterBases(rows.get(0), 0, rows.get(0).keys.size()));
+        assertEquals(middleExpected, characterBases(rows.get(1), 0, rows.get(1).keys.size()));
+        assertEquals(
+                bottomExpected,
+                characterBases(rows.get(2), 1, rows.get(2).keys.size() - 1));
+        float totalBottomWeight = 0f;
+        for (Key key : rows.get(2).keys) {
+            totalBottomWeight += key.weight;
+        }
+        assertTrue("bottom row must fit a standard 10u keyboard", totalBottomWeight <= 10.01f);
+    }
+
+    @Test
+    public void latinLanguagesCanChooseAllSupportedProfiles() {
+        assertTrue(Language.supportsLayoutChoice(Language.ENGLISH));
+        assertTrue(Language.isLayoutAllowed(Language.FRENCH, Language.LAYOUT_COLEMAK));
+        assertTrue(Language.isLayoutAllowed(Language.GERMAN, Language.LAYOUT_DVORAK));
+        assertFalse(Language.isLayoutAllowed(Language.JAPANESE, Language.LAYOUT_DVORAK));
+    }
+
+    @Test
+    public void cachedLayoutsAreIsolatedFromCallerMutation() {
+        KeyboardLayout.Options options = new KeyboardLayout.Options();
+        List<KeyboardLayout.Row> first =
+                KeyboardLayout.build(Language.ENGLISH, KeyboardLayout.MODE_LETTERS, false, options);
+        Key firstKey = first.get(0).keys.get(0);
+        firstKey.label = "corrupted";
+        firstKey.weight = 0.1f;
+        firstKey.longPress[0] = "mutated";
+
+        List<KeyboardLayout.Row> second =
+                KeyboardLayout.build(Language.ENGLISH, KeyboardLayout.MODE_LETTERS, false, options);
+        Key secondKey = second.get(0).keys.get(0);
+        assertEquals("q", secondKey.label);
+        assertEquals(1f, secondKey.weight, 0.001f);
+        assertFalse(java.util.Arrays.asList(secondKey.longPress).contains("mutated"));
+    }
+
+    @Test
+    public void everyBundledLanguageStillBuildsAUsableKeyboard() {
+        for (Language language : Language.ALL) {
+            List<KeyboardLayout.Row> rows =
+                    KeyboardLayout.build(
+                            language, KeyboardLayout.MODE_LETTERS, false, new KeyboardLayout.Options());
+            assertNotNull("missing layout for " + language.code, rows);
+            assertFalse("empty layout for " + language.code, rows.isEmpty());
+            for (KeyboardLayout.Row row : rows) {
+                assertFalse("empty row for " + language.code, row.keys.isEmpty());
+                for (Key key : row.keys) {
+                    assertNotNull("null key for " + language.code, key);
+                }
+            }
+        }
+    }
+
 }

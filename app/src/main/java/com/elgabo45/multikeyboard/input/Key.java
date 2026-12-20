@@ -106,4 +106,19 @@ public class Key {
     public String displayLabel() {
         return label == null ? "" : label;
     }
+    /** Returns an independent copy so callers cannot mutate a cached keyboard layout. */
+    public Key copy() {
+        Key copy = new Key(type, label, weight);
+        copy.subLabel = subLabel;
+        copy.hintLeft = hintLeft;
+        copy.hintRight = hintRight;
+        copy.hintBottom = hintBottom;
+        copy.output = output;
+        copy.base = base;
+        copy.longPress = longPress == null ? new String[0] : longPress.clone();
+        copy.shifted = shifted;
+        copy.flick = flick;
+        return copy;
+    }
+
 }

@@ -300,6 +300,16 @@ public final class KeyboardLayout {
             keys.add(key);
             return this;
         }
+
+        private Row copy() {
+            Row copy = new Row();
+            copy.leftPad = leftPad;
+            copy.rightPad = rightPad;
+            for (Key key : keys) {
+                copy.add(key.copy());
+            }
+            return copy;
+        }
     }
 
     private KeyboardLayout() {}
@@ -331,6 +341,8 @@ public final class KeyboardLayout {
 
     private static String cacheKey(Language language, int mode, boolean shift, Options options) {
         return (language == null ? "" : language.code)
+                + '|'
+                + (language == null ? -1 : language.layout)
                 + '|'
                 + mode
                 + '|'
@@ -369,7 +381,7 @@ public final class KeyboardLayout {
         synchronized (CACHE_LOCK) {
             List<Row> cached = CACHE.get(cacheKey);
             if (cached != null) {
-                return cached;
+                return copyRows(cached);
             }
         }
         String spaceLabel = options.spaceLabel;
@@ -394,20 +406,8 @@ public final class KeyboardLayout {
                 if (options.numberRow) {
                     rows.add(numberRow());
                 }
-                if (language.layout == Language.LAYOUT_HANGUL) {
-                    buildHangul(rows, language, shift);
-                } else if (language.layout == Language.LAYOUT_CYRILLIC) {
-                    buildCyrillic(rows, language, shift);
-                } else if (language.layout == Language.LAYOUT_GREEK) {
-                    buildGreek(rows, language, shift);
-                } else if (language.layout == Language.LAYOUT_BOPOMOFO) {
-                    buildBopomofo(rows, language, shift);
-                } else if (language.layout == Language.LAYOUT_AZERTY) {
-                    buildAzerty(rows, language, shift);
-                } else if (language.layout == Language.LAYOUT_QWERTZ) {
-                    buildQwertz(rows, language, shift);
-                } else {
-                    buildLatin(rows, language, shift);
+                if (!ScriptLayoutBuilder.build(rows, language, shift)) {
+                    buildLatinProfile(rows, language, shift);
                 }
                 rows.add(bottomRow(false, language, options));
             }
@@ -430,9 +430,17 @@ public final class KeyboardLayout {
             }
         }
         synchronized (CACHE_LOCK) {
-            CACHE.put(cacheKey, rows);
+            CACHE.put(cacheKey, copyRows(rows));
         }
         return rows;
+    }
+
+    private static List<Row> copyRows(List<Row> source) {
+        List<Row> copies = new ArrayList<Row>(source.size());
+        for (Row row : source) {
+            copies.add(row.copy());
+        }
+        return copies;
     }
 
     private static void applyLetterHintsAndSymbols(
@@ -458,6 +466,10 @@ public final class KeyboardLayout {
             extras = EXTRA_LONGPRESS_QWERTZ;
             leftHints = LEFT_QWERTZ;
             bottomHints = BOTTOM_QWERTZ;
+        } else if (language.layout == Language.LAYOUT_COLEMAK
+                || language.layout == Language.LAYOUT_DVORAK) {
+            hints = LatinLayoutProfile.get(language.layout).positionalHints();
+            extras = null;
         } else if (language.layout == Language.LAYOUT_GREEK) {
             hints = HINT_GREEK;
             extras = null;
@@ -572,215 +584,33 @@ public final class KeyboardLayout {
         return set.toArray(new String[set.size()]);
     }
 
-    private static Key letterKey(Language language, char base, boolean shift) {
-        String lower = String.valueOf(base);
-        char upperChar = shiftHangul(base, shift);
-        String output;
-        String label;
-        if (language.layout == Language.LAYOUT_HANGUL) {
-            output = String.valueOf(upperChar);
-            label = output;
-        } else {
-            String lowerBase = String.valueOf(base);
-            String value = shift ? upper(lowerBase) : lowerBase;
-            output = value;
-            label = value;
+    private static void buildLatinProfile(List<Row> rows, Language language, boolean shift) {
+        LatinLayoutProfile profile = LatinLayoutProfile.get(language.layout);
+        String middle = profile.middleRow;
+        if (Language.ES.equals(language.code) && middle.indexOf('ñ') < 0) {
+            middle += "ñ";
+        } else if (Language.PT.equals(language.code) && middle.indexOf('ç') < 0) {
+            middle += "ç";
         }
-        String[] alternatives =
-                language.alternativesFor(
-                        shift ? String.valueOf(base).toUpperCase() : String.valueOf(base), shift);
-        if (language.layout == Language.LAYOUT_HANGUL) {
-            // Shift already exposes the double consonants; still keep them on long press.
-            alternatives = language.alternativesFor(String.valueOf(base), false);
-        }
-        return Key.character(output, label, String.valueOf(base), alternatives, shift, 1f);
-    }
 
-    private static char shiftHangul(char c, boolean shift) {
-        if (!shift) {
-            return c;
-        }
-        switch (c) {
-            case 'ㅂ':
-                return 'ㅃ';
-            case 'ㅈ':
-                return 'ㅉ';
-            case 'ㄷ':
-                return 'ㄸ';
-            case 'ㄱ':
-                return 'ㄲ';
-            case 'ㅅ':
-                return 'ㅆ';
-            case 'ㅐ':
-                return 'ㅒ';
-            case 'ㅔ':
-                return 'ㅖ';
-            default:
-                return c;
-        }
-    }
-
-    private static String upper(String value) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < value.length(); i++) {
-            sb.append(Character.toUpperCase(value.charAt(i)));
-        }
-        return sb.toString();
-    }
-
-    private static void addStringRow(
-            List<Row> rows,
-            Language language,
-            String chars,
-            boolean shift,
-            float leftPad,
-            float rightPad) {
-        Row row = new Row();
-        row.leftPad = leftPad;
-        row.rightPad = rightPad;
-        for (int i = 0; i < chars.length(); i++) {
-            row.add(letterKey(language, chars.charAt(i), shift));
-        }
-        rows.add(row);
-    }
-
-    private static void buildLatin(List<Row> rows, Language language, boolean shift) {
-        addStringRow(rows, language, "qwertyuiop", shift, 0f, 0f);
-        if (Language.ES.equals(language.code)) {
-            addStringRow(rows, language, "asdfghjkl\u00f1", shift, 0f, 0f);
-        } else if (Language.PT.equals(language.code)) {
-            addStringRow(rows, language, "asdfghjkl\u00e7", shift, 0f, 0f);
-        } else {
-            addStringRow(rows, language, "asdfghjkl", shift, 0.5f, 0.5f);
-        }
-        Row third = new Row();
-        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
-        String bottom = "zxcvbnm";
-        for (int i = 0; i < bottom.length(); i++) {
-            third.add(letterKey(language, bottom.charAt(i), shift));
-        }
-        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
-        rows.add(third);
-    }
-
-    private static void buildCyrillic(List<Row> rows, Language language, boolean shift) {
-        String row1;
-        String row2;
-        String row3;
-        float pad = 0.5f;
-        if (Language.SR.equals(language.code)) {
-            row1 = "\u0459\u045a\u0435\u0440\u0442\u0437\u0443\u0438\u043e\u043f\u0448";
-            row2 = "\u0430\u0441\u0434\u0444\u0433\u0445\u0458\u043a\u043b\u0447\u045b";
-            row3 = "\u045f\u0446\u0432\u0431\u043d\u043c\u0452\u0436";
-            pad = 0f;
-        } else if (Language.UK.equals(language.code)) {
-            row1 = "\u0439\u0446\u0443\u043a\u0435\u043d\u0433\u0448\u0449\u0437\u0445\u0457";
-            row2 = "\u0444\u0456\u0432\u0430\u043f\u0440\u043e\u043b\u0434\u0436\u0454";
-            row3 = "\u044f\u0447\u0441\u043c\u0438\u0442\u044c\u0431\u044e";
-        } else {
-            row1 = "\u0439\u0446\u0443\u043a\u0435\u043d\u0433\u0448\u0449\u0437\u0445\u044a";
-            row2 = "\u0444\u044b\u0432\u0430\u043f\u0440\u043e\u043b\u0434\u0436\u044d";
-            row3 = "\u044f\u0447\u0441\u043c\u0438\u0442\u044c\u0431\u044e";
-        }
-        addStringRow(rows, language, row1, shift, 0f, 0f);
-        addStringRow(rows, language, row2, shift, pad, pad);
-        Row third = new Row();
-        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
-        for (int i = 0; i < row3.length(); i++) {
-            third.add(letterKey(language, row3.charAt(i), shift));
-        }
-        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
-        rows.add(third);
-    }
-
-    private static void buildBopomofo(List<Row> rows, Language language, boolean shift) {
-        addStringRow(rows, language, "ㄅㄉˇˋㄓˊ˙ㄚㄞㄢㄦ", false, 0f, 0f);
-        addStringRow(rows, language, "ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ", false, 0f, 0f);
-        addStringRow(rows, language, "ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ", false, 0f, 0f);
-        Row fourth = new Row();
-        fourth.add(Key.special(Key.TYPE_SHIFT, "", 1.2f));
-        String r4 = "ㄈㄌㄏㄒㄖㄙㄩㄝㄡㄥ";
-        for (int i = 0; i < r4.length(); i++) {
-            fourth.add(letterKey(language, r4.charAt(i), false));
-        }
-        fourth.add(Key.special(Key.TYPE_BACKSPACE, "", 1.2f));
-        rows.add(fourth);
-    }
-
-    private static void buildGreek(List<Row> rows, Language language, boolean shift) {
-        addStringRow(
+        KeyRowBuilder.addStringRow(rows, language, profile.topRow, shift, 0f, 0f);
+        KeyRowBuilder.addStringRow(
                 rows,
                 language,
-                "\u03c2\u03b5\u03c1\u03c4\u03c5\u03b8\u03b9\u03bf\u03c0",
+                middle,
                 shift,
-                0f,
-                0f);
-        addStringRow(
-                rows,
-                language,
-                "\u03b1\u03c3\u03b4\u03c6\u03b3\u03b7\u03be\u03ba\u03bb",
-                shift,
-                0.5f,
-                0.5f);
-        Row third = new Row();
-        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
-        String bottom = "\u03b6\u03c7\u03c8\u03c9\u03b2\u03bd\u03bc";
-        for (int i = 0; i < bottom.length(); i++) {
-            third.add(letterKey(language, bottom.charAt(i), shift));
-        }
-        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
-        rows.add(third);
-    }
+                profile.middleLeftPad,
+                profile.middleRightPad);
 
-    private static void buildAzerty(List<Row> rows, Language language, boolean shift) {
-        addStringRow(rows, language, "azertyuiop", shift, 0f, 0f);
-        addStringRow(rows, language, "qsdfghjklm", shift, 0f, 0f);
-        Row third = new Row();
-        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
-        String bottom = "wxcvbn";
-        for (int i = 0; i < bottom.length(); i++) {
-            third.add(letterKey(language, bottom.charAt(i), shift));
+        Row bottom = new Row();
+        bottom.add(Key.special(Key.TYPE_SHIFT, "", profile.modifierWidth));
+        for (int i = 0; i < profile.bottomRow.length(); i++) {
+            Key key = KeyRowBuilder.letterKey(language, profile.bottomRow.charAt(i), shift);
+            key.weight = profile.bottomLetterWidth;
+            bottom.add(key);
         }
-        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
-        rows.add(third);
-    }
-
-    private static void buildQwertz(List<Row> rows, Language language, boolean shift) {
-        addStringRow(rows, language, "qwertzuiop\u00fc", shift, 0f, 0f);
-        addStringRow(rows, language, "asdfghjkl\u00f6\u00e4", shift, 0f, 0f);
-        Row third = new Row();
-        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
-        String bottom = "yxcvbnm\u00df";
-        for (int i = 0; i < bottom.length(); i++) {
-            third.add(letterKey(language, bottom.charAt(i), shift));
-        }
-        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
-        rows.add(third);
-    }
-
-    private static void buildHangul(List<Row> rows, Language language, boolean shift) {
-        addStringRow(
-                rows,
-                language,
-                "\u3142\u3148\u3137\u3131\u3145\u315b\u3155\u3151\u3140\u3144",
-                shift,
-                0f,
-                0f);
-        addStringRow(
-                rows,
-                language,
-                "\u3141\u3134\u3137\u3139\u314e\u3157\u3153\u314f\u3163",
-                shift,
-                0.5f,
-                0.5f);
-        Row third = new Row();
-        third.add(Key.special(Key.TYPE_SHIFT, "", 1.5f));
-        String bottom = "\u314b\u314c\u314a\u314d\u3160\u315c\u3161";
-        for (int i = 0; i < bottom.length(); i++) {
-            third.add(letterKey(language, bottom.charAt(i), shift));
-        }
-        third.add(Key.special(Key.TYPE_BACKSPACE, "", 1.5f));
-        rows.add(third);
+        bottom.add(Key.special(Key.TYPE_BACKSPACE, "", profile.modifierWidth));
+        rows.add(bottom);
     }
 
     private static void buildJapanese12Key(List<Row> rows, Language language, String spaceLabel) {

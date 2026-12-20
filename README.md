@@ -131,3 +131,20 @@ Third-party components retain their own licenses:
 - Frequency word lists derived from **[FrequencyWords](https://github.com/hermitdave/FrequencyWords)** (MIT).
 - `libswipetype` (vendored) is licensed under Apache-2.0 (see [`third_party_libswipetype_LICENSE`](third_party_libswipetype_LICENSE)).
 - Full attribution is in [`NOTICE`](NOTICE) (also bundled in app assets).
+
+## Developer workflow
+
+Use the repository CLI instead of invoking individual scripts from memory:
+
+```sh
+./tools/mk doctor       # inspect Java, Android SDK, and Gradle prerequisites
+./tools/mk check        # offline architecture/privacy/layout regression guards
+./tools/mk smoke        # compile/run layout, MIME, editor-session and privacy checks offline
+./tools/mk hotspots     # find the largest Java files before adding code
+./tools/mk format       # apply the Java formatter
+./tools/mk verify       # formatting, unit tests, lint, and debug APK build
+```
+
+`verify` is the required pre-push gate. It intentionally fails at the first failed stage. Image paste
+is only exposed for editors that explicitly advertise a compatible image MIME type; keyboard layout
+choices are stored per language and use a shared Latin layout-profile registry.

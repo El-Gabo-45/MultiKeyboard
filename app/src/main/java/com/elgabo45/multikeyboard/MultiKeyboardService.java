@@ -22,6 +22,10 @@ import android.widget.Toast;
 import com.elgabo45.multikeyboard.input.AutoCorrectRejectionCache;
 import com.elgabo45.multikeyboard.input.EmojiData;
 import com.elgabo45.multikeyboard.input.HangulComposer;
+import com.elgabo45.multikeyboard.input.ImageCommitSupport;
+import com.elgabo45.multikeyboard.input.ClipboardSuggestionPolicy;
+import com.elgabo45.multikeyboard.input.EditorSession;
+import com.elgabo45.multikeyboard.input.ImageContentCommitter;
 import com.elgabo45.multikeyboard.input.JapaneseInput;
 import com.elgabo45.multikeyboard.input.JapaneseRomaji;
 import com.elgabo45.multikeyboard.input.KeyboardLayout;
@@ -46,7 +50,6 @@ import com.elgabo45.multikeyboard.util.ClipboardReader;
 import com.elgabo45.multikeyboard.util.Prefs;
 import com.elgabo45.multikeyboard.util.ScreenshotImporter;
 import com.elgabo45.multikeyboard.util.Util;
-import java.io.File;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -133,10 +136,8 @@ public class MultiKeyboardService extends InputMethodService
     private int mode = KeyboardLayout.MODE_LETTERS;
     private boolean shift;
     private boolean capsLock;
-    private EditorInfo editorInfo;
-    private boolean password;
-    private boolean noSuggestions;
-    private boolean noLearning;
+    private final EditorSession editorSession = new EditorSession();
+    private ImageContentCommitter imageContentCommitter;
     private String enterLabel = "";
 
     private String currentWord = "";
@@ -239,6 +240,7 @@ public class MultiKeyboardService extends InputMethodService
     public void onCreate() {
         super.onCreate();
         instance = this;
+        imageContentCommitter = new ImageContentCommitter(this, editorSession);
         startClipboardMonitor();
         startScreenshotMonitor();
         importScreenshotsAsync();
@@ -438,7 +440,7 @@ public class MultiKeyboardService extends InputMethodService
         super.onStartInput(attribute, restarting);
         invalidateSwipeRequests();
         cancelPendingSwipeDictionaryLoad();
-        editorInfo = attribute;
+        editorSession.start(attribute);
         currentWord = "";
         koreanWord = "";
         japaneseKana = "";
@@ -473,11 +475,6 @@ public class MultiKeyboardService extends InputMethodService
         int inputType = attribute == null ? InputType.TYPE_CLASS_TEXT : attribute.inputType;
         int variation = inputType & InputType.TYPE_MASK_VARIATION;
         int typeClass = inputType & InputType.TYPE_MASK_CLASS;
-        com.elgabo45.multikeyboard.input.InputSecurityPolicy sec =
-                new com.elgabo45.multikeyboard.input.InputSecurityPolicy(inputType);
-        password = sec.password;
-        noSuggestions = sec.noSuggestions;
-        noLearning = sec.noLearning;
         mode =
                 (typeClass == InputType.TYPE_CLASS_NUMBER
                                 || typeClass == InputType.TYPE_CLASS_PHONE
@@ -679,7 +676,7 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private boolean useNumberRow() {
-        return Prefs.getNumberRow(this) && (!password || Prefs.getNumberRowPasswords(this));
+        return Prefs.getNumberRow(this) && (!editorSession.isPassword() || Prefs.getNumberRowPasswords(this));
     }
 
     private void applyKeyboardState(boolean autoShift) {
@@ -722,13 +719,13 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private boolean shouldAutoShift() {
-        if (!Prefs.getAutoCaps(this) || editorInfo == null || password) {
+        if (!Prefs.getAutoCaps(this) || editorSession.editorInfo() == null || editorSession.isPassword()) {
             return false;
         }
         if (isJapanese() || isKorean() || isPhonetic()) {
             return false;
         }
-        int type = editorInfo.inputType;
+        int type = editorSession.editorInfo().inputType;
         int variation = type & InputType.TYPE_MASK_VARIATION;
         if (variation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
                 || variation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS
@@ -801,7 +798,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         String surface = phoneticBuffer;
-        if (Prefs.getSuggestions(this) && !noSuggestions && phoneticBuffer.length() > 0) {
+        if (Prefs.getSuggestions(this) && !editorSession.hidesSuggestions() && phoneticBuffer.length() > 0) {
             List<String> candidates = engine.getPhoneticSuggestions(language, phoneticBuffer, 1);
             if (!candidates.isEmpty()) {
                 surface = candidates.get(0);
@@ -1103,7 +1100,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         String surface = raw;
-        if (Prefs.getSuggestions(this) && !noSuggestions) {
+        if (Prefs.getSuggestions(this) && !editorSession.hidesSuggestions()) {
             String reading = japaneseReadingForSuggestions();
             if (reading.length() > 0) {
                 List<String> candidates = engine.getJapaneseSuggestions(language, reading, 4);
@@ -1361,7 +1358,7 @@ public class MultiKeyboardService extends InputMethodService
 
     private void onSwipeCandidates(
             java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
-        if (candidates == null || candidates.isEmpty() || noSuggestions || password) return;
+        if (candidates == null || candidates.isEmpty() || editorSession.hidesSuggestions() || editorSession.isPassword()) return;
         dev.dettmer.swipetype.android.SwipeTypeCandidate best = candidates.get(0);
         if (best == null || best.word == null || best.word.trim().length() == 0) return;
         String word = best.word.trim();
@@ -1371,7 +1368,7 @@ public class MultiKeyboardService extends InputMethodService
         try {
             commitCurrentWord(false);
             ic.commitText(word + " ", 1);
-            if (!noLearning) {
+            if (!editorSession.disablesLearning()) {
                 engine.learn(language, word);
             }
             recordCommittedWord(word);
@@ -1392,7 +1389,7 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public void onSwipe(java.util.List<float[]> path) {
         if (path == null || path.size() < 3 || keyboardView == null || language == null) return;
-        if (noSuggestions || password || swipeServiceDestroyed) return;
+        if (editorSession.hidesSuggestions() || editorSession.isPassword() || swipeServiceDestroyed) return;
         if (Language.JA.equals(language.code) || Language.isPhonetic(language.code)) return;
         invalidateSwipeRequests();
         final long requestId = swipeRequestGeneration;
@@ -1438,8 +1435,8 @@ public class MultiKeyboardService extends InputMethodService
                                                                 != swipeRequestGeneration
                                                         || language == null
                                                         || !requestLanguage.equals(language.code)
-                                                        || noSuggestions
-                                                        || password) return;
+                                                        || editorSession.hidesSuggestions()
+                                                        || editorSession.isPassword()) return;
                                                 if (candidates == null || candidates.isEmpty()) {
                                                     onSwipeFallback(fallbackPath);
                                                 } else {
@@ -1487,7 +1484,7 @@ public class MultiKeyboardService extends InputMethodService
             try {
                 commitCurrentWord(false);
                 ic.commitText(word + " ", 1);
-                if (!noLearning) {
+                if (!editorSession.disablesLearning()) {
                     engine.learn(language, word);
                 }
                 recordCommittedWord(word);
@@ -1943,7 +1940,7 @@ public class MultiKeyboardService extends InputMethodService
         if (input == null) {
             return;
         }
-        EditorInfo info = editorInfo;
+        EditorInfo info = editorSession.editorInfo();
         int action =
                 info == null
                         ? EditorInfo.IME_ACTION_NONE
@@ -2397,7 +2394,7 @@ public class MultiKeyboardService extends InputMethodService
         if (isEmojiSuggestion(suggestion)) {
             resetComposing();
         } else {
-            if (!noLearning) {
+            if (!editorSession.disablesLearning()) {
                 engine.learn(language, suggestion);
                 recordCommittedWord(suggestion);
             } else {
@@ -2993,55 +2990,13 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     public boolean commitImageUri(Uri uri, String mime) {
-        return commitImageUri(uri, mime, true);
+        return commitImageContent(uri, mime);
     }
 
     private boolean commitImageContent(Uri uri, String mime) {
-        return commitImageUri(uri, mime, false);
-    }
-
-    private boolean commitImageUri(Uri uri, String mime, boolean fallbackText) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null || uri == null) return false;
-        try {
-            if (Build.VERSION.SDK_INT >= 25) {
-                android.view.inputmethod.EditorInfo ei = getCurrentInputEditorInfo();
-                String authority = (ei != null && ei.packageName != null) ? ei.packageName : null;
-                android.content.ClipDescription desc =
-                        new android.content.ClipDescription(
-                                "image", new String[] {mime != null ? mime : "image/*"});
-                android.view.inputmethod.InputContentInfo info =
-                        new android.view.inputmethod.InputContentInfo(uri, desc);
-                int flags = 0;
-                if (authority != null) {
-                    try {
-                        grantUriPermission(authority, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        flags = 1; // InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION
-                    } catch (Exception ignored) {
-                    }
-                }
-                android.os.Bundle opts = new android.os.Bundle();
-                return (boolean)
-                        ic.getClass()
-                                .getMethod(
-                                        "commitContent",
-                                        android.view.inputmethod.InputContentInfo.class,
-                                        int.class,
-                                        android.os.Bundle.class)
-                                .invoke(ic, info, Integer.valueOf(flags), opts);
-            }
-        } catch (Throwable ignored) {
-        }
-        if (!fallbackText) {
-            return false;
-        }
-        // Fallback: insert URI as text
-        try {
-            ic.commitText(uri.toString(), 1);
-            return true;
-        } catch (Throwable ignored) {
-        }
-        return false;
+        return imageContentCommitter != null
+                && imageContentCommitter.commit(
+                        getCurrentInputConnection(), getCurrentInputEditorInfo(), uri, mime);
     }
 
     // ---------------------------------------------------------------------
@@ -3124,7 +3079,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         // Per-editor privacy is stricter than the global learning preference.
         // Never persist a transition when the active field opted out of learning.
-        if (!noLearning && !isJapanese() && previousWord.length() > 0) {
+        if (!editorSession.disablesLearning() && !isJapanese() && previousWord.length() > 0) {
             engine.learnTransition(language, previousWord, clean);
         }
         previousPreviousWord = previousWord;
@@ -3170,7 +3125,7 @@ public class MultiKeyboardService extends InputMethodService
         if (ic != null) {
             if (word.length() > 0) {
                 ic.commitText(trailingSpace ? word + " " : word, 1);
-                if (!noLearning && !isAutoCorrectRejected(language, word)) {
+                if (!editorSession.disablesLearning() && !isAutoCorrectRejected(language, word)) {
                     engine.learn(language, word);
                 }
                 recordCommittedWord(word);
@@ -3204,7 +3159,10 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         clearClipboardSuggestion();
-        if (!Prefs.getSuggestions(this) || noSuggestions || mode != KeyboardLayout.MODE_LETTERS) {
+        if (!editorSession.isActive()
+                || !Prefs.getSuggestions(this)
+                || editorSession.hidesSuggestions()
+                || mode != KeyboardLayout.MODE_LETTERS) {
             suggestionsAreNextWord = false;
             suggestionBar.setExpandable(false);
             suggestionBar.setSuggestions(null);
@@ -3352,30 +3310,6 @@ public class MultiKeyboardService extends InputMethodService
         return keywords;
     }
 
-    private boolean looksLikeContact(String text) {
-        if (text == null) {
-            return false;
-        }
-        String trimmed = text.trim();
-        int digits = 0;
-        for (int i = 0; i < trimmed.length(); i++) {
-            char c = trimmed.charAt(i);
-            if (Character.isDigit(c)) {
-                digits++;
-            }
-        }
-        if (digits >= 6 && digits >= trimmed.length() * 2 / 3) {
-            return true;
-        }
-        String lower = trimmed.toLowerCase(Locale.ROOT);
-        for (String keyword : getAddressKeywords()) {
-            if (lower.contains(keyword)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private void clearClipboardSuggestion() {
         clipboardSuggestionActive = false;
         clipboardSuggestionEntry = null;
@@ -3386,33 +3320,12 @@ public class MultiKeyboardService extends InputMethodService
         if (suggestions == null || !Prefs.isClipboardSuggestionsEnabled(this)) {
             return;
         }
-        ClipboardEntry clip = null;
-        for (ClipboardEntry entry : Prefs.getClipboardEntries(this)) {
-            if (entry == null) {
-                continue;
-            }
-            if (entry.isImage()) {
-                if (entry.path == null || entry.path.length() == 0) {
-                    continue;
-                }
-                if (!ClipboardImageStore.isCompleteImageFile(new File(entry.path), entry.mime)) {
-                    continue;
-                }
-                clip = entry;
-                break;
-            }
-            if (entry.isText() && entry.text != null) {
-                String trimmed = entry.text.trim();
-                if (trimmed.length() == 0) {
-                    continue;
-                }
-                if (!Prefs.isClipboardAddressesEnabled(this) && looksLikeContact(trimmed)) {
-                    continue;
-                }
-                clip = entry;
-                break;
-            }
-        }
+        ClipboardEntry clip =
+                ClipboardSuggestionPolicy.choose(
+                        Prefs.getClipboardEntries(this),
+                        editorSession.acceptedImageMimeTypes(),
+                        Prefs.isClipboardAddressesEnabled(this),
+                        getAddressKeywords());
         if (clip == null) {
             return;
         }
@@ -3617,6 +3530,7 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         hideAuxPanels();
+        clipboardPanel.setAcceptedImageMimeTypes(editorSession.acceptedImageMimeTypes());
         requestScreenshotPermissionIfNeeded();
         captureClipboardAsync(false);
         clipboardPanel.refresh();
@@ -3658,8 +3572,8 @@ public class MultiKeyboardService extends InputMethodService
         return viewsReady
                 && !adoptingCursorWord
                 && !undoApplying
-                && !password
-                && !noSuggestions
+                && !editorSession.isPassword()
+                && !editorSession.hidesSuggestions()
                 && Prefs.getSuggestions(this)
                 && mode == KeyboardLayout.MODE_LETTERS
                 && !isJapanese()
@@ -3853,7 +3767,7 @@ public class MultiKeyboardService extends InputMethodService
             return false;
         }
         resetComposing();
-        if (!isEmojiSuggestion(suggestion) && !noLearning) {
+        if (!isEmojiSuggestion(suggestion) && !editorSession.disablesLearning()) {
             engine.learn(language, suggestion);
         }
         refreshContextFromCursor();
@@ -3965,6 +3879,7 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onFinishInput() {
+        editorSession.finish();
         invalidateSwipeRequests();
         commitCurrentWord(false);
         resetComposing();
