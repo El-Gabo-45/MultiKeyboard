@@ -16,12 +16,17 @@ import java.util.Map;
 public final class GlyphCheck {
 
     private static final int SIZE = 48;
+    private static final int COMPARE_SIZE = 96;
     private static final String MISSING = "\uDBFF\uDFFD"; // private use: no font has it
 
     private static Bitmap bitmap;
     private static Canvas canvas;
     private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final int[] PIXELS = new int[SIZE * SIZE];
+    private static Bitmap compareBitmap;
+    private static Canvas compareCanvas;
+    private static int[] compareFirst;
+    private static int[] compareSecond;
     private static final Map<Typeface, int[]> MISSING_PIXELS = new HashMap<Typeface, int[]>();
 
     private GlyphCheck() {}
@@ -66,6 +71,43 @@ public final class GlyphCheck {
         } catch (Throwable t) {
             return true; // cannot tell: do not hide anything
         }
+    }
+
+    /** True if both strings draw the exact same pixels with {@code face}. */
+    public static synchronized boolean rendersSame(Typeface face, String first, String second) {
+        if (first == null || second == null) {
+            return false;
+        }
+        try {
+            ensure();
+            if (compareBitmap == null) {
+                compareBitmap =
+                        Bitmap.createBitmap(COMPARE_SIZE, COMPARE_SIZE, Bitmap.Config.ARGB_8888);
+                compareCanvas = new Canvas(compareBitmap);
+                compareFirst = new int[COMPARE_SIZE * COMPARE_SIZE];
+                compareSecond = new int[COMPARE_SIZE * COMPARE_SIZE];
+            }
+            PAINT.setTypeface(face);
+            PAINT.setTextSize(32f);
+            PAINT.setColor(0xFF000000);
+            return renderOn(compareCanvas, compareBitmap, first, compareFirst)
+                    && renderOn(compareCanvas, compareBitmap, second, compareSecond)
+                    && Arrays.equals(compareFirst, compareSecond);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static boolean renderOn(Canvas target, Bitmap surface, String text, int[] out) {
+        surface.eraseColor(0);
+        target.drawText(text, 4f, 36f, PAINT);
+        surface.getPixels(out, 0, COMPARE_SIZE, 0, 0, COMPARE_SIZE, COMPARE_SIZE);
+        for (int i = 0; i < out.length; i++) {
+            if ((out[i] >>> 24) != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void ensure() {

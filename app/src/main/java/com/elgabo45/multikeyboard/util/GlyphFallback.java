@@ -2,6 +2,13 @@ package com.elgabo45.multikeyboard.util;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.SubscriptSpan;
+import android.text.style.SuperscriptSpan;
+import android.text.style.TypefaceSpan;
+import java.text.Normalizer;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -99,6 +106,128 @@ public final class GlyphFallback {
             }
         }
         return null;
+    }
+
+    /**
+     * Some old system fonts silently substitute a full-size ASCII digit when asked for a
+     * superscript (for example Android 4.4 draws U+2075 as "5"), or split a fraction into separate
+     * ASCII digits ("1/5"). Style those characters when committing so they still appear small in
+     * the target editor; superscript code points are kept in the text.
+     */
+    public static CharSequence styleForCommit(CharSequence text) {
+        if (text == null || text.length() == 0) {
+            return text;
+        }
+        SpannableStringBuilder out = null;
+        int copied = 0;
+        for (int i = 0; i < text.length(); ) {
+            int cp = Character.codePointAt(text, i);
+            int count = Character.charCount(cp);
+            String glyph = new String(Character.toChars(cp));
+            int digit = superscriptDigit(cp);
+            boolean missingSuperscript =
+                    digit >= 0
+                            && GlyphCheck.rendersSame(
+                                    Typeface.DEFAULT, glyph, String.valueOf((char) ('0' + digit)));
+            String decomposition = fractionDecomposition(cp, glyph);
+            boolean missingFraction =
+                    decomposition != null
+                            && (GlyphCheck.rendersSame(Typeface.DEFAULT, glyph, decomposition)
+                                    || GlyphCheck.rendersSame(
+                                            Typeface.DEFAULT,
+                                            glyph,
+                                            decomposition.replace('\u2044', '/')));
+            if (missingSuperscript || missingFraction) {
+                if (out == null) {
+                    out = new SpannableStringBuilder();
+                }
+                if (i > copied) {
+                    out.append(text.subSequence(copied, i));
+                }
+                int flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE;
+                if (missingFraction) {
+                    int start = out.length();
+                    out.append(decomposition);
+                    int numeratorEnd = start + 1;
+                    out.setSpan(new RelativeSizeSpan(0.68f), start, numeratorEnd, flags);
+                    out.setSpan(new SuperscriptSpan(), start, numeratorEnd, flags);
+                    int slashEnd = start + 2;
+                    out.setSpan(new RelativeSizeSpan(0.80f), numeratorEnd, slashEnd, flags);
+                    int denominatorEnd = start + decomposition.length();
+                    out.setSpan(new RelativeSizeSpan(0.68f), slashEnd, denominatorEnd, flags);
+                    out.setSpan(new SubscriptSpan(), slashEnd, denominatorEnd, flags);
+                } else {
+                    int start = out.length();
+                    out.append(text, i, i + count);
+                    int end = out.length();
+                    Typeface serif = serifTypeface();
+                    if (serif != null
+                            && GlyphCheck.canDraw(serif, glyph)
+                            && !GlyphCheck.rendersSame(
+                                    serif, glyph, String.valueOf((char) ('0' + digit)))) {
+                        out.setSpan(new TypefaceSpan("serif"), start, end, flags);
+                    } else {
+                        out.setSpan(new RelativeSizeSpan(0.68f), start, end, flags);
+                        out.setSpan(new SuperscriptSpan(), start, end, flags);
+                    }
+                }
+                copied = i + count;
+            }
+            i += count;
+        }
+        if (out == null) {
+            return text;
+        }
+        if (copied < text.length()) {
+            out.append(text.subSequence(copied, text.length()));
+        }
+        return out;
+    }
+
+    private static String fractionDecomposition(int cp, String glyph) {
+        if (cp < 0x00BC || (cp > 0x00BE && cp < 0x2150) || cp > 0x215E) {
+            return null;
+        }
+        String decomposition = Normalizer.normalize(glyph, Normalizer.Form.NFKD);
+        if (decomposition.equals(glyph) || decomposition.length() < 3) {
+            return null;
+        }
+        return decomposition;
+    }
+
+    private static Typeface serifTypeface() {
+        try {
+            return Typeface.create("serif", Typeface.NORMAL);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static int superscriptDigit(int cp) {
+        switch (cp) {
+            case 0x2070:
+                return 0;
+            case 0x00B9:
+                return 1;
+            case 0x00B2:
+                return 2;
+            case 0x00B3:
+                return 3;
+            case 0x2074:
+                return 4;
+            case 0x2075:
+                return 5;
+            case 0x2076:
+                return 6;
+            case 0x2077:
+                return 7;
+            case 0x2078:
+                return 8;
+            case 0x2079:
+                return 9;
+            default:
+                return -1;
+        }
     }
 
     private static boolean prefersBundled(String text) {

@@ -1486,7 +1486,8 @@ public class MultiKeyboardService extends InputMethodService
             commitJapaneseRaw();
             InputConnection alphaIc = getCurrentInputConnection();
             if (alphaIc != null) {
-                alphaIc.commitText(text, 1);
+                alphaIc.commitText(
+                        com.elgabo45.multikeyboard.util.GlyphFallback.styleForCommit(text), 1);
             }
             updateSuggestions();
             return;
@@ -1513,7 +1514,8 @@ public class MultiKeyboardService extends InputMethodService
             commitJapaneseRaw();
             InputConnection jpIc = getCurrentInputConnection();
             if (jpIc != null) {
-                jpIc.commitText(text, 1);
+                jpIc.commitText(
+                        com.elgabo45.multikeyboard.util.GlyphFallback.styleForCommit(text), 1);
             }
             updateSuggestions();
             afterPunctuationOrSymbol(text);
@@ -1539,7 +1541,8 @@ public class MultiKeyboardService extends InputMethodService
                 commitPhonetic(false);
                 InputConnection pIc = getCurrentInputConnection();
                 if (pIc != null) {
-                    pIc.commitText(text, 1);
+                    pIc.commitText(
+                            com.elgabo45.multikeyboard.util.GlyphFallback.styleForCommit(text), 1);
                 }
                 updateSuggestions();
                 afterPunctuationOrSymbol(text);
@@ -1561,7 +1564,7 @@ public class MultiKeyboardService extends InputMethodService
         }
         if (isKorean()) {
             commitCurrentWord(false);
-            ic.commitText(text, 1);
+            ic.commitText(com.elgabo45.multikeyboard.util.GlyphFallback.styleForCommit(text), 1);
             if (isSentenceEnd(text)) {
                 previousWord = "";
                 previousPreviousWord = "";
@@ -1583,7 +1586,7 @@ public class MultiKeyboardService extends InputMethodService
             }
         } else {
             commitCurrentWord(false);
-            ic.commitText(text, 1);
+            ic.commitText(com.elgabo45.multikeyboard.util.GlyphFallback.styleForCommit(text), 1);
             if (Prefs.isAutoSpaceAfterPunctuation(this) && isAutoSpacePunctuation(text)) {
                 ic.commitText(" ", 1);
             }
