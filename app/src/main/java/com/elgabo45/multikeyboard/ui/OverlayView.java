@@ -149,6 +149,18 @@ public class OverlayView extends View {
         return Math.max(minTop, keyTop - totalHeight - gap);
     }
 
+    /**
+     * Extra space above the suggestion bar needed so a two-row popup anchored over a top-row key
+     * still fits above that key instead of being clamped down over it.
+     */
+    public static float requiredTopHeadroom(float barHeight, float density) {
+        float maxPopupHeight = (2f * 44f + 2f * 5f) * density;
+        float gap = 7f * density;
+        float minTop = 4f * density;
+        float keyTopInset = 5f * density;
+        return Math.max(0f, maxPopupHeight + gap + minTop - keyTopInset - barHeight);
+    }
+
     static String[] orderWithPrimaryAt(String[] values, int anchor) {
         if (values == null || values.length == 0) {
             return new String[0];

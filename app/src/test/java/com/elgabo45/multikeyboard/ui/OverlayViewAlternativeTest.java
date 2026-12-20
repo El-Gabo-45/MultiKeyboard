@@ -80,6 +80,28 @@ public class OverlayViewAlternativeTest {
     }
 
     @Test
+    public void topHeadroomFitsMultiRowPopupAboveTopRowKey() {
+        float density = 2f;
+        float barHeight = 42f * density;
+        float headroom = OverlayView.requiredTopHeadroom(barHeight, density);
+        float keyTop = headroom + barHeight + 5f * density;
+        float popupHeight = 98f * density;
+        float top = OverlayView.alternativesTop(keyTop, popupHeight, 7f * density, 4f * density);
+        assertEquals(4f * density, top, 0.001f);
+        assertTrue("popup must stay above key", top + popupHeight <= keyTop);
+
+        float hiddenBarHeadroom = OverlayView.requiredTopHeadroom(0f, density);
+        float hiddenBarKeyTop = hiddenBarHeadroom + 5f * density;
+        float hiddenTop =
+                OverlayView.alternativesTop(
+                        hiddenBarKeyTop, popupHeight, 7f * density, 4f * density);
+        assertEquals(4f * density, hiddenTop, 0.001f);
+        assertTrue(
+                "popup must stay above key without suggestion bar",
+                hiddenTop + popupHeight <= hiddenBarKeyTop);
+    }
+
+    @Test
     public void directionalDragOutsidePopupSelectsRelativeCell() {
         // 5 columns x 2 rows, count 9, default bottom row center (index 7).
         assertEquals(7, OverlayView.directionalAlternativeIndex(0, 0, 50, 44, 5, 2, 9, 7));

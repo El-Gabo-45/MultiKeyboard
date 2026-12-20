@@ -124,6 +124,7 @@ public class MultiKeyboardService extends InputMethodService
     private ResizePanel resizePanel;
     private LanguagePanel languagePanel;
     private OverlayView overlay;
+    private int popupHeadroomPx;
 
     private Language language = Language.ENGLISH;
     private int mode = KeyboardLayout.MODE_LETTERS;
@@ -271,10 +272,11 @@ public class MultiKeyboardService extends InputMethodService
     public View onCreateInputView() {
         theme = Theme.fromPrefs(this);
         root = new FrameLayout(this);
-        root.setBackgroundColor(theme.keyboardBg);
+        root.setBackgroundColor(0x00000000);
 
         column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
+        column.setBackgroundColor(theme.keyboardBg);
 
         suggestionBar = new SuggestionBar(this);
         suggestionBar.setTheme(theme);
@@ -572,7 +574,8 @@ public class MultiKeyboardService extends InputMethodService
         if (!viewsReady) {
             return;
         }
-        root.setBackgroundColor(theme.keyboardBg);
+        root.setBackgroundColor(0x00000000);
+        column.setBackgroundColor(theme.keyboardBg);
         suggestionBar.setTheme(theme);
         keyboardView.setTheme(theme);
         overlay.setTheme(theme);
@@ -601,13 +604,20 @@ public class MultiKeyboardService extends InputMethodService
         boolean barVisible = Prefs.isSuggestionBarVisible(this);
         suggestionBar.setVisibility(barVisible ? View.VISIBLE : View.GONE);
         int barHeight = barVisible ? Util.dpi(this, 42) : 0;
+        popupHeadroomPx =
+                Math.round(
+                        OverlayView.requiredTopHeadroom(
+                                barHeight, getResources().getDisplayMetrics().density));
         int totalHeight = kbPx + barHeight;
         ViewGroup.LayoutParams columnParams = column.getLayoutParams();
         columnParams.height = totalHeight;
+        if (columnParams instanceof FrameLayout.LayoutParams) {
+            ((FrameLayout.LayoutParams) columnParams).topMargin = popupHeadroomPx;
+        }
         column.setLayoutParams(columnParams);
 
         ViewGroup.LayoutParams overlayParams = overlay.getLayoutParams();
-        overlayParams.height = totalHeight;
+        overlayParams.height = popupHeadroomPx + totalHeight;
         overlay.setLayoutParams(overlayParams);
         applyOneHanded();
     }
@@ -3909,6 +3919,17 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public boolean onEvaluateFullscreenMode() {
         return false;
+    }
+
+    @Override
+    public void onComputeInsets(InputMethodService.Insets outInsets) {
+        super.onComputeInsets(outInsets);
+        if (popupHeadroomPx > 0) {
+            // The transparent headroom above the keyboard is only a drawing canvas for popups:
+            // keep the app's layout and touchable keyboard area where they were before.
+            outInsets.contentTopInsets += popupHeadroomPx;
+            outInsets.visibleTopInsets += popupHeadroomPx;
+        }
     }
 
     @Override

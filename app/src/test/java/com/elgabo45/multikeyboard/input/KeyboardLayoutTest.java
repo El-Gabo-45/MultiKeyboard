@@ -95,4 +95,48 @@ public class KeyboardLayoutTest {
         assertEquals("1", q.hintRight);
         assertEquals("1", q.longPress[0]);
     }
+
+    @Test
+    public void digitLongPressPopupsIncludeSuperscriptAndFractions() {
+        KeyboardLayout.Options options = new KeyboardLayout.Options();
+        options.numberRow = true;
+        List<KeyboardLayout.Row> rows =
+                KeyboardLayout.build(Language.ENGLISH, KeyboardLayout.MODE_LETTERS, false, options);
+        KeyboardLayout.Row digitsRow = rows.get(0);
+        String[] digits = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"};
+        String[] superscripts = {"¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹", "⁰"};
+        String[] fractions = {"½", "⅓", "⅔", "¼", "¾", "⅕", "⅖", "⅗", "⅙", "⅛", "⅜", "⅝"};
+        assertEquals(digits.length, digitsRow.keys.size());
+        for (int i = 0; i < digits.length; i++) {
+            Key key = digitsRow.keys.get(i);
+            assertEquals(digits[i], key.base);
+            Set<String> alternatives = new HashSet<String>();
+            for (String value : key.longPress) {
+                assertTrue(
+                        "duplicate alternative on " + digits[i] + ": " + value,
+                        alternatives.add(value));
+            }
+            assertTrue(
+                    "digit " + digits[i] + " missing superscript " + superscripts[i],
+                    alternatives.contains(superscripts[i]));
+            int fractionCount = 0;
+            for (String fraction : fractions) {
+                if (alternatives.contains(fraction)) fractionCount++;
+            }
+            assertTrue("digit " + digits[i] + " needs fraction alternatives", fractionCount >= 2);
+        }
+        Key four = digitsRow.keys.get(3);
+        assertTrue("4 popup must remain multi-row", four.longPress.length > 8);
+        assertTrue(java.util.Arrays.asList(four.longPress).contains("⁴"));
+        assertTrue(fractionCountAtLeast(four.longPress, fractions, 3));
+    }
+
+    private static boolean fractionCountAtLeast(String[] values, String[] fractions, int min) {
+        Set<String> set = new HashSet<String>(java.util.Arrays.asList(values));
+        int count = 0;
+        for (String fraction : fractions) {
+            if (set.contains(fraction)) count++;
+        }
+        return count >= min;
+    }
 }
