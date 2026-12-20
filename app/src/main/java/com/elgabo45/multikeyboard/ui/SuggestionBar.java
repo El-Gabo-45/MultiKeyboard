@@ -68,25 +68,23 @@ public class SuggestionBar extends View {
 
     private final Context context;
     private int toolbarCount;
+    private final String[] toolbarIds = new String[Prefs.TOOLBAR_ALL.length];
     private final int[] toolbarIcons = new int[Prefs.TOOLBAR_ALL.length];
     private final int[] toolbarTargets = new int[Prefs.TOOLBAR_ALL.length];
+    private final float[] dropCenters = new float[Prefs.TOOLBAR_ALL.length];
+    private final float[] dropLefts = new float[Prefs.TOOLBAR_ALL.length];
+    private final float[] dropRights = new float[Prefs.TOOLBAR_ALL.length];
 
     private boolean editMode;
-    private int editCount;
-    private final String[] editIds = new String[Prefs.TOOLBAR_ALL.length];
-    private final int[] editIcons = new int[Prefs.TOOLBAR_ALL.length];
-    private final int[] editTargets = new int[Prefs.TOOLBAR_ALL.length];
-    private final RectF[] editRects = new RectF[Prefs.TOOLBAR_ALL.length];
-    private final RectF editCheckRect = new RectF();
     private OverlayView overlay;
     private final Handler handler = new Handler();
     private int editPressIndex = -1;
-    private boolean editCheckPressed;
     private boolean toolbarDragging;
     private String toolbarDragId;
     private int toolbarDragIcon;
     private int toolbarDropIndex = -1;
     private boolean toolbarDropOver;
+    private float toolbarMarkerX;
     private float toolbarDownRawX;
     private float toolbarDownRawY;
     private float toolbarRawX;
@@ -95,20 +93,10 @@ public class SuggestionBar extends View {
             new Runnable() {
                 @Override
                 public void run() {
-                    if (!editMode || editPressIndex < 0 || editPressIndex >= editCount) {
+                    if (!editMode || editPressIndex < 0 || editPressIndex >= toolbarCount) {
                         return;
                     }
-                    toolbarDragging = true;
-                    toolbarDragId = editIds[editPressIndex];
-                    toolbarDragIcon = editIcons[editPressIndex];
-                    editPressIndex = -1;
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    if (overlay != null) {
-                        overlay.showToolbarDragGhost(
-                                toolbarRawX, toolbarRawY, toolbarDragIcon, null);
-                    }
-                    updateToolbarDrop(toolbarRawX, toolbarRawY);
-                    invalidate();
+                    startToolbarDrag(editPressIndex, toolbarRawX, toolbarRawY);
                 }
             };
 
@@ -150,7 +138,6 @@ public class SuggestionBar extends View {
         scroller = new Scroller(context);
         for (int i = 0; i < toolbarRects.length; i++) {
             toolbarRects[i] = new RectF();
-            editRects[i] = new RectF();
         }
         setWillNotDraw(false);
         reloadToolbar();
@@ -167,8 +154,8 @@ public class SuggestionBar extends View {
         }
         editMode = enabled;
         editPressIndex = -1;
-        editCheckPressed = false;
         toolbarDragging = false;
+        toolbarDragId = null;
         toolbarDropIndex = -1;
         toolbarDropOver = false;
         handler.removeCallbacks(toolbarLongPress);
@@ -239,21 +226,22 @@ public class SuggestionBar extends View {
     /** Reloads the user-configured top toolbar order and visibility. */
     public void reloadToolbar() {
         toolbarCount = 0;
-        editCount = 0;
         java.util.List<String> items = Prefs.getToolbarItems(context);
-        for (int i = 0; i < items.size() && toolbarCount < toolbarIcons.length; i++) {
+        for (int i = 0; i < items.size() && toolbarCount < toolbarIds.length; i++) {
             String id = items.get(i);
+            // Recent emoji is a separate bar above the toolbar.
+            if (Prefs.TOOLBAR_RECENT.equals(id)) {
+                continue;
+            }
+            toolbarIds[toolbarCount] = id;
             toolbarIcons[toolbarCount] = iconFor(id);
             toolbarTargets[toolbarCount] = targetFor(id);
             toolbarCount++;
-            // The tools button is replaced by a fixed check button while
-            // customizing, exactly like Gboard's edit mode.
-            if (!Prefs.TOOLBAR_MENU.equals(id) && editCount < editIds.length) {
-                editIds[editCount] = id;
-                editIcons[editCount] = iconFor(id);
-                editTargets[editCount] = targetFor(id);
-                editCount++;
-            }
+        }
+        for (int i = toolbarCount; i < toolbarIds.length; i++) {
+            toolbarIds[i] = null;
+            toolbarIcons[i] = 0;
+            toolbarTargets[i] = 0;
         }
         if (getWidth() > 0 && getHeight() > 0) {
             layoutRects(getWidth(), getHeight());
@@ -367,22 +355,7 @@ public class SuggestionBar extends View {
         suggestionRects.clear();
         suggestionLabels.clear();
         maxScrollX = 0;
-        if (editMode) {
-            suggestionViewport.setEmpty();
-            editCheckRect.set(0, 0, dp(42), h);
-            float startX = editCheckRect.right;
-            if (editCount > 0) {
-                float cell = (w - startX) / editCount;
-                for (int i = 0; i < editCount; i++) {
-                    editRects[i].set(startX + i * cell, 0, startX + (i + 1) * cell, h);
-                }
-            }
-            for (int i = editCount; i < editRects.length; i++) {
-                editRects[i].setEmpty();
-            }
-            return;
-        }
-        if (suggestions.isEmpty()) {
+        if (editMode || suggestions.isEmpty()) {
             suggestionViewport.setEmpty();
             if (toolbarCount <= 0) {
                 return;
@@ -504,8 +477,7 @@ public class SuggestionBar extends View {
         float iconSize = dp(21);
         if (suggestions.isEmpty()) {
             for (int i = 0; i < toolbarCount; i++) {
-                int target = toolbarTargets[i];
-                drawIcon(canvas, toolbarIcons[i], toolbarRects[i], iconSize, target);
+                drawIcon(canvas, toolbarIcons[i], toolbarRects[i], iconSize, toolbarTargets[i]);
             }
             return;
         }
@@ -584,48 +556,14 @@ public class SuggestionBar extends View {
     private void drawEditToolbar(Canvas canvas) {
         float w = getWidth();
         float h = getHeight();
-        // Gboard-style outlined customization band.
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(Util.withAlpha(theme.accent, toolbarDropOver ? 34 : 14));
-        canvas.drawRect(0, 0, w, h, paint);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setColor(Util.withAlpha(theme.accent, 190));
-        paint.setStrokeWidth(dp(1.5f));
-        canvas.drawRect(dp(1), dp(1), w - dp(1), h - dp(1), paint);
-        paint.setStyle(Paint.Style.FILL);
-
-        // Done button replaces the tools button while editing.
-        if (editCheckPressed) {
-            paint.setColor(Util.withAlpha(theme.accent, 45));
-            canvas.drawRoundRect(
-                    new RectF(
-                            editCheckRect.left + dp(4),
-                            dp(4),
-                            editCheckRect.right - dp(4),
-                            h - dp(4)),
-                    dp(12),
-                    dp(12),
-                    paint);
-        }
-        int iconColor = theme.dark ? 0xFFAEB1B4 : theme.barText;
-        IconDrawer.draw(
-                canvas,
-                Key.TYPE_CHECK,
-                editCheckRect.centerX(),
-                editCheckRect.centerY(),
-                dp(21),
-                paint,
-                editCheckPressed ? theme.accent : iconColor,
-                false);
-
         float iconSize = dp(21);
-        for (int i = 0; i < editCount; i++) {
-            RectF rect = editRects[i];
+        for (int i = 0; i < toolbarCount; i++) {
+            RectF rect = toolbarRects[i];
             if (rect.isEmpty()) {
                 continue;
             }
-            boolean isDragSource = toolbarDragging && editIds[i].equals(toolbarDragId);
-            if (isDragSource || (toolbarDropOver && toolbarDropIndex == i && toolbarDragging)) {
+            if (toolbarDragging && toolbarDragId != null && toolbarDragId.equals(toolbarIds[i])) {
+                paint.setStyle(Paint.Style.FILL);
                 paint.setColor(Util.withAlpha(theme.accent, 40));
                 canvas.drawRoundRect(
                         new RectF(rect.left + dp(4), dp(4), rect.right - dp(4), h - dp(4)),
@@ -633,27 +571,12 @@ public class SuggestionBar extends View {
                         dp(12),
                         paint);
             }
-            int color = isDragSource || toolbarDropOver ? theme.accent : iconColor;
-            boolean oneHandedActive =
-                    editIcons[i] == Key.TYPE_ONE_HANDED
-                            && !Prefs.ONE_HANDED_OFF.equals(Prefs.getOneHanded(context));
-            IconDrawer.draw(
-                    canvas,
-                    editIcons[i],
-                    rect.centerX(),
-                    rect.centerY(),
-                    iconSize,
-                    paint,
-                    color,
-                    oneHandedActive);
+            drawIcon(canvas, toolbarIcons[i], rect, iconSize, toolbarTargets[i]);
         }
 
-        // Insertion marker while dragging a tool or reordering the toolbar.
-        if (toolbarDropOver && toolbarDropIndex >= 0) {
-            float startX = editCheckRect.right;
-            float cell = editCount > 0 ? (w - startX) / editCount : 0;
-            float markerX = startX + toolbarDropIndex * cell;
-            markerX = Util.clamp(markerX, startX + dp(2), w - dp(2));
+        if (toolbarDropOver && toolbarDragId != null) {
+            float markerX = Util.clamp(toolbarMarkerX, dp(2), w - dp(2));
+            paint.setStyle(Paint.Style.FILL);
             paint.setColor(theme.accent);
             canvas.drawRoundRect(
                     new RectF(markerX - dp(2), dp(3), markerX + dp(2), h - dp(3)),
@@ -662,7 +585,7 @@ public class SuggestionBar extends View {
                     paint);
         }
 
-        if (editCount == 0) {
+        if (toolbarCount == 0) {
             textPaint.setTextSize(dp(13));
             textPaint.setColor(theme.dark ? 0xFFAEB1B4 : theme.barText);
             textPaint.setTextAlign(Paint.Align.CENTER);
@@ -670,10 +593,32 @@ public class SuggestionBar extends View {
             Paint.FontMetrics fm = textPaint.getFontMetrics();
             canvas.drawText(
                     context.getString(R.string.toolbar_empty_hint),
-                    editCheckRect.right + (w - editCheckRect.right) / 2f,
+                    w / 2f,
                     h / 2f - (fm.ascent + fm.descent) / 2f,
                     textPaint);
         }
+    }
+
+    private void startToolbarDrag(int index, float rawX, float rawY) {
+        if (index < 0 || index >= toolbarCount) {
+            return;
+        }
+        String id = toolbarIds[index];
+        if (id == null) {
+            return;
+        }
+        toolbarDragging = true;
+        toolbarDragId = id;
+        toolbarDragIcon = toolbarIcons[index];
+        editPressIndex = -1;
+        toolbarRawX = rawX;
+        toolbarRawY = rawY;
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        if (overlay != null) {
+            overlay.showToolbarDragGhost(rawX, rawY, toolbarDragIcon, null);
+        }
+        updateToolbarDrop(rawX, rawY);
+        invalidate();
     }
 
     /** Starts a drag originating from the tools menu grid. */
@@ -692,7 +637,7 @@ public class SuggestionBar extends View {
     /** Finishes an external drag and returns the target index, or -1. */
     public int endExternalDrag(float rawX, float rawY) {
         updateToolbarDrop(rawX, rawY);
-        int result = toolbarDropOver ? adjustedDropIndex(toolbarDragId, toolbarDropIndex) : -1;
+        int result = toolbarDropOver ? toolbarDropIndex : -1;
         toolbarDragId = null;
         toolbarDropIndex = -1;
         toolbarDropOver = false;
@@ -701,21 +646,6 @@ public class SuggestionBar extends View {
         }
         invalidate();
         return result;
-    }
-
-    private int adjustedDropIndex(String id, int dropIndex) {
-        if (id == null) {
-            return dropIndex;
-        }
-        for (int i = 0; i < editCount; i++) {
-            if (id.equals(editIds[i])) {
-                if (i < dropIndex) {
-                    return dropIndex - 1;
-                }
-                return dropIndex;
-            }
-        }
-        return dropIndex;
     }
 
     public void cancelExternalDrag() {
@@ -748,16 +678,35 @@ public class SuggestionBar extends View {
     }
 
     private int computeToolbarDropIndex(float lx) {
-        float startX = editCheckRect.right;
-        if (editCount <= 0) {
-            return 0;
+        int count = 0;
+        for (int i = 0; i < toolbarCount && count < dropCenters.length; i++) {
+            String id = toolbarIds[i];
+            if (toolbarDragId != null && toolbarDragId.equals(id)) {
+                continue;
+            }
+            RectF rect = toolbarRects[i];
+            if (rect.isEmpty()) {
+                continue;
+            }
+            dropCenters[count] = rect.centerX();
+            dropLefts[count] = rect.left;
+            dropRights[count] = rect.right;
+            count++;
         }
-        float cell = (getWidth() - startX) / editCount;
-        if (cell <= 0) {
-            return 0;
+        int index = 0;
+        while (index < count && dropCenters[index] < lx) {
+            index++;
         }
-        int index = Math.round((lx - startX) / cell);
-        return Util.clamp(index, 0, editCount);
+        if (count == 0) {
+            toolbarMarkerX = getWidth() / 2f;
+        } else if (index == 0) {
+            toolbarMarkerX = dropLefts[0];
+        } else if (index >= count) {
+            toolbarMarkerX = dropRights[count - 1];
+        } else {
+            toolbarMarkerX = (dropRights[index - 1] + dropLefts[index]) / 2f;
+        }
+        return Util.clamp(index, 0, count);
     }
 
     private void drawIcon(Canvas canvas, int type, RectF rect, float size, int target) {
@@ -899,17 +848,15 @@ public class SuggestionBar extends View {
                 toolbarDownRawY = rawY;
                 toolbarRawX = rawX;
                 toolbarRawY = rawY;
-                editCheckPressed = editCheckRect.contains(x, y);
                 editPressIndex = -1;
                 toolbarDragging = false;
+                toolbarDragId = null;
                 toolbarDropOver = false;
                 toolbarDropIndex = -1;
-                if (!editCheckPressed) {
-                    for (int i = 0; i < editCount; i++) {
-                        if (editRects[i].contains(x, y)) {
-                            editPressIndex = i;
-                            break;
-                        }
+                for (int i = 0; i < toolbarCount; i++) {
+                    if (toolbarRects[i].contains(x, y)) {
+                        editPressIndex = i;
+                        break;
                     }
                 }
                 handler.removeCallbacks(toolbarLongPress);
@@ -917,7 +864,7 @@ public class SuggestionBar extends View {
                     handler.postDelayed(toolbarLongPress, ViewConfiguration.getLongPressTimeout());
                 }
                 invalidate();
-                return editCheckPressed || editPressIndex >= 0;
+                return editPressIndex >= 0;
             case MotionEvent.ACTION_MOVE:
                 toolbarRawX = rawX;
                 toolbarRawY = rawY;
@@ -930,15 +877,11 @@ public class SuggestionBar extends View {
                 }
                 float dx = rawX - toolbarDownRawX;
                 float dy = rawY - toolbarDownRawY;
-                if (editCheckPressed) {
-                    if (!editCheckRect.contains(x, y)) {
-                        editCheckPressed = false;
-                        invalidate();
-                    }
-                } else if (editPressIndex >= 0 && dx * dx + dy * dy > touchSlop * touchSlop) {
+                if (editPressIndex >= 0 && dx * dx + dy * dy > touchSlop * touchSlop) {
                     handler.removeCallbacks(toolbarLongPress);
-                    editPressIndex = -1;
-                    invalidate();
+                    int index = editPressIndex;
+                    // Start dragging directly in edit mode so icons can be moved on the bar itself.
+                    startToolbarDrag(index, rawX, rawY);
                 }
                 return true;
             case MotionEvent.ACTION_UP:
@@ -946,7 +889,7 @@ public class SuggestionBar extends View {
                 if (toolbarDragging) {
                     updateToolbarDrop(rawX, rawY);
                     boolean dropped = toolbarDropOver;
-                    int dropIndex = adjustedDropIndex(toolbarDragId, toolbarDropIndex);
+                    int dropIndex = toolbarDropIndex;
                     String item = toolbarDragId;
                     toolbarDragging = false;
                     toolbarDragId = null;
@@ -961,17 +904,19 @@ public class SuggestionBar extends View {
                     }
                     return true;
                 }
-                boolean wasCheck = editCheckPressed && editCheckRect.contains(x, y);
-                editCheckPressed = false;
+                int tappedIndex = editPressIndex;
+                boolean tapInside =
+                        tappedIndex >= 0
+                                && tappedIndex < toolbarCount
+                                && toolbarRects[tappedIndex].contains(x, y);
                 editPressIndex = -1;
                 invalidate();
-                if (wasCheck && listener != null) {
-                    listener.onMenu();
+                if (tapInside) {
+                    dispatch(toolbarTargets[tappedIndex]);
                 }
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 handler.removeCallbacks(toolbarLongPress);
-                editCheckPressed = false;
                 editPressIndex = -1;
                 toolbarDragging = false;
                 toolbarDragId = null;

@@ -34,6 +34,7 @@ import com.elgabo45.multikeyboard.ui.GifPanel;
 import com.elgabo45.multikeyboard.ui.KeyboardView;
 import com.elgabo45.multikeyboard.ui.LanguagePanel;
 import com.elgabo45.multikeyboard.ui.OverlayView;
+import com.elgabo45.multikeyboard.ui.RecentEmojiBar;
 import com.elgabo45.multikeyboard.ui.ResizePanel;
 import com.elgabo45.multikeyboard.ui.SuggestionBar;
 import com.elgabo45.multikeyboard.ui.Theme;
@@ -112,6 +113,7 @@ public class MultiKeyboardService extends InputMethodService
     private Theme theme;
     private FrameLayout root;
     private LinearLayout column;
+    private RecentEmojiBar recentEmojiBar;
     private SuggestionBar suggestionBar;
     private FrameLayout keyboardContainer;
     private KeyboardView keyboardView;
@@ -277,6 +279,20 @@ public class MultiKeyboardService extends InputMethodService
         column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setBackgroundColor(theme.keyboardBg);
+
+        recentEmojiBar = new RecentEmojiBar(this);
+        recentEmojiBar.setTheme(theme);
+        recentEmojiBar.setListener(
+                new RecentEmojiBar.Listener() {
+                    @Override
+                    public void onEmoji(String emoji) {
+                        MultiKeyboardService.this.onEmoji(emoji);
+                    }
+                });
+        column.addView(
+                recentEmojiBar,
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Util.dpi(this, 34)));
 
         suggestionBar = new SuggestionBar(this);
         suggestionBar.setTheme(theme);
@@ -486,6 +502,9 @@ public class MultiKeyboardService extends InputMethodService
         applyTheme();
         refreshCurrentLanguageLayout();
         if (viewsReady) {
+            if (recentEmojiBar != null) {
+                recentEmojiBar.reload();
+            }
             suggestionBar.reloadToolbar();
             if (toolbarMenuPanel != null) {
                 toolbarMenuPanel.refresh();
@@ -576,6 +595,9 @@ public class MultiKeyboardService extends InputMethodService
         }
         root.setBackgroundColor(0x00000000);
         column.setBackgroundColor(theme.keyboardBg);
+        if (recentEmojiBar != null) {
+            recentEmojiBar.setTheme(theme);
+        }
         suggestionBar.setTheme(theme);
         keyboardView.setTheme(theme);
         overlay.setTheme(theme);
@@ -603,7 +625,16 @@ public class MultiKeyboardService extends InputMethodService
 
         boolean barVisible = Prefs.isSuggestionBarVisible(this);
         suggestionBar.setVisibility(barVisible ? View.VISIBLE : View.GONE);
-        int barHeight = barVisible ? Util.dpi(this, 42) : 0;
+        boolean recentVisible =
+                barVisible
+                        && Prefs.getToolbarEnabled(this).contains(Prefs.TOOLBAR_RECENT)
+                        && recentEmojiBar != null
+                        && recentEmojiBar.hasItems();
+        if (recentEmojiBar != null) {
+            recentEmojiBar.setVisibility(recentVisible ? View.VISIBLE : View.GONE);
+        }
+        int recentHeight = recentVisible ? Util.dpi(this, 34) : 0;
+        int barHeight = (barVisible ? Util.dpi(this, 42) : 0) + recentHeight;
         popupHeadroomPx =
                 Math.round(
                         OverlayView.requiredTopHeadroom(
@@ -2245,12 +2276,16 @@ public class MultiKeyboardService extends InputMethodService
             enabled.add(item);
         }
         Prefs.setToolbarEnabled(this, enabled);
+        if (recentEmojiBar != null) {
+            recentEmojiBar.reload();
+        }
         if (suggestionBar != null) {
             suggestionBar.reloadToolbar();
         }
         if (toolbarMenuPanel != null) {
             toolbarMenuPanel.refresh();
         }
+        updateHeight();
         Toast.makeText(
                         this,
                         wasEnabled ? R.string.toolbar_removed : R.string.toolbar_added,
@@ -2260,17 +2295,29 @@ public class MultiKeyboardService extends InputMethodService
 
     @Override
     public void onToolbarDrop(String item, int index) {
-        if (!Prefs.isToolbarItemKnown(item) || Prefs.TOOLBAR_MENU.equals(item)) {
+        if (!Prefs.isToolbarItemKnown(item)) {
             return;
         }
         boolean wasEnabled = Prefs.getToolbarEnabled(this).contains(item);
-        Prefs.reorderToolbarItem(this, item, index);
+        if (Prefs.TOOLBAR_RECENT.equals(item)) {
+            if (!wasEnabled) {
+                List<String> enabled = Prefs.getToolbarEnabled(this);
+                enabled.add(item);
+                Prefs.setToolbarEnabled(this, enabled);
+            }
+        } else {
+            Prefs.reorderToolbarItem(this, item, index);
+        }
+        if (recentEmojiBar != null) {
+            recentEmojiBar.reload();
+        }
         if (suggestionBar != null) {
             suggestionBar.reloadToolbar();
         }
         if (toolbarMenuPanel != null) {
             toolbarMenuPanel.refresh();
         }
+        updateHeight();
         Toast.makeText(
                         this,
                         wasEnabled ? R.string.toolbar_moved : R.string.toolbar_added,
@@ -2810,6 +2857,11 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null || emoji == null) {
             return;
         }
+        Prefs.addEmojiRecent(this, emoji);
+        if (recentEmojiBar != null) {
+            recentEmojiBar.reload();
+        }
+        updateHeight();
         pushUndoSnapshot();
         if (isJapaneseComposing()
                 || (isKorean()
@@ -3884,6 +3936,9 @@ public class MultiKeyboardService extends InputMethodService
             engine.setAutoCorrectEnabled(Prefs.isAutoCorrectEnabled(this));
             applyTheme();
             refreshCurrentLanguageLayout();
+            if (recentEmojiBar != null) {
+                recentEmojiBar.reload();
+            }
             suggestionBar.reloadToolbar();
             if (toolbarMenuPanel != null) {
                 toolbarMenuPanel.refresh();

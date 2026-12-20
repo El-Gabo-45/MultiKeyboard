@@ -52,6 +52,7 @@ public final class Prefs {
     public static final String KEY_SCREENSHOT_PERMISSION_ASKED = "screenshot_permission_asked";
     public static final String KEY_TOOLBAR_ORDER = "toolbar_order";
     public static final String KEY_TOOLBAR_ENABLED = "toolbar_enabled";
+    private static final String KEY_TOOLBAR_RECENT_MIGRATED = "toolbar_recent_migrated";
     public static final String KEY_EMOJI_SIZE = "emoji_size";
     public static final String KEY_ONE_HANDED = "one_handed";
     public static final String KEY_NUMBER_ROW_PASSWORDS = "number_row_passwords";
@@ -74,6 +75,7 @@ public final class Prefs {
     public static final String ONE_HANDED_RIGHT = "right";
 
     public static final String TOOLBAR_MENU = "menu";
+    public static final String TOOLBAR_RECENT = "recent";
     public static final String TOOLBAR_EMOJI = "emoji";
     public static final String TOOLBAR_CLIPBOARD = "clipboard";
     public static final String TOOLBAR_EDIT = "edit";
@@ -85,6 +87,7 @@ public final class Prefs {
     public static final String TOOLBAR_ONE_HANDED = "one_handed";
     public static final String[] TOOLBAR_ALL = {
         TOOLBAR_MENU,
+        TOOLBAR_RECENT,
         TOOLBAR_EMOJI,
         TOOLBAR_CLIPBOARD,
         TOOLBAR_EDIT,
@@ -95,7 +98,8 @@ public final class Prefs {
         TOOLBAR_UNDO,
         TOOLBAR_ONE_HANDED
     };
-    private static final String TOOLBAR_DEFAULT = "menu,emoji,clipboard,edit,resize,settings,hide";
+    private static final String TOOLBAR_DEFAULT =
+            "menu,recent,emoji,clipboard,edit,resize,settings,hide";
 
     private static final int CLIPBOARD_LIMIT = 24;
     private static final int CLIPBOARD_TEXT_LIMIT = 4000;
@@ -523,7 +527,46 @@ public final class Prefs {
         sp(context).edit().putString(key, sb.toString()).apply();
     }
 
+    private static List<String> parseStoredToolbar(String raw) {
+        List<String> result = new ArrayList<String>();
+        if (raw != null && raw.length() > 0) {
+            for (String part : raw.split(",")) {
+                String id = part.trim();
+                if (isToolbarItemKnown(id) && !result.contains(id)) {
+                    result.add(id);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static void insertToolbarRecent(List<String> items) {
+        if (items.contains(TOOLBAR_RECENT)) {
+            return;
+        }
+        int menuIndex = items.indexOf(TOOLBAR_MENU);
+        items.add(menuIndex >= 0 ? menuIndex + 1 : 0, TOOLBAR_RECENT);
+    }
+
+    /** Adds the recent-emoji bar to existing installations once. */
+    private static void migrateToolbarRecent(Context context) {
+        SharedPreferences prefs = sp(context);
+        if (prefs.getBoolean(KEY_TOOLBAR_RECENT_MIGRATED, false)) {
+            return;
+        }
+        List<String> order =
+                parseStoredToolbar(prefs.getString(KEY_TOOLBAR_ORDER, TOOLBAR_DEFAULT));
+        List<String> enabled =
+                parseStoredToolbar(prefs.getString(KEY_TOOLBAR_ENABLED, TOOLBAR_DEFAULT));
+        insertToolbarRecent(order);
+        insertToolbarRecent(enabled);
+        saveToolbar(context, KEY_TOOLBAR_ORDER, order, false);
+        saveToolbar(context, KEY_TOOLBAR_ENABLED, enabled, true);
+        prefs.edit().putBoolean(KEY_TOOLBAR_RECENT_MIGRATED, true).apply();
+    }
+
     public static List<String> getToolbarOrder(Context context) {
+        migrateToolbarRecent(context);
         String raw = sp(context).getString(KEY_TOOLBAR_ORDER, TOOLBAR_DEFAULT);
         return parseToolbar(raw, false);
     }
@@ -547,48 +590,53 @@ public final class Prefs {
     }
 
     public static List<String> getToolbarEnabled(Context context) {
+        migrateToolbarRecent(context);
         String raw = sp(context).getString(KEY_TOOLBAR_ENABLED, TOOLBAR_DEFAULT);
         return parseToolbar(raw, true);
     }
 
     /**
-     * Pins a toolbar item and moves it to the given index among the enabled shortcuts (excluding
-     * the fixed tools-menu button). Used by long-press drag-and-drop from the tools panel onto the
-     * main toolbar.
+     * Pins a toolbar item and moves it to the given index among visible toolbar items (excluding
+     * the dragged item itself). "Recent" is a separate bar and is not part of the toolbar row.
      */
-    public static void reorderToolbarItem(Context context, String item, int shortcutIndex) {
+    public static void reorderToolbarItem(Context context, String item, int visibleIndex) {
         if (!isToolbarItemKnown(item)) {
             return;
         }
         List<String> order = getToolbarOrder(context);
         List<String> enabled = getToolbarEnabled(context);
         order.remove(item);
-        List<String> shortcuts = new ArrayList<String>();
+        enabled.remove(item);
+        List<String> visible = new ArrayList<String>();
         for (String id : order) {
-            if (!TOOLBAR_MENU.equals(id) && enabled.contains(id) && !id.equals(item)) {
-                shortcuts.add(id);
+            if (TOOLBAR_RECENT.equals(id)) {
+                continue;
+            }
+            if (enabled.contains(id) && !id.equals(item)) {
+                visible.add(id);
             }
         }
-        int index = Util.clamp(shortcutIndex, 0, shortcuts.size());
-        String anchor = index < shortcuts.size() ? shortcuts.get(index) : null;
+        int index = Util.clamp(visibleIndex, 0, visible.size());
+        String anchor = index < visible.size() ? visible.get(index) : null;
         int insertAt;
         if (anchor != null) {
             insertAt = order.indexOf(anchor);
-        } else if (!shortcuts.isEmpty()) {
-            insertAt = order.indexOf(shortcuts.get(shortcuts.size() - 1)) + 1;
+        } else if (!visible.isEmpty()) {
+            insertAt = order.indexOf(visible.get(visible.size() - 1)) + 1;
         } else {
-            int menuIndex = order.indexOf(TOOLBAR_MENU);
-            insertAt = menuIndex >= 0 ? menuIndex + 1 : order.size();
+            insertAt = order.size();
         }
         if (insertAt < 0 || insertAt > order.size()) {
             insertAt = order.size();
         }
         order.add(insertAt, item);
-        setToolbarOrder(context, order);
-        if (!enabled.contains(item)) {
-            enabled.add(item);
-            setToolbarEnabled(context, enabled);
+        if (!TOOLBAR_RECENT.equals(item)) {
+            // Keep the item enabled when dropped onto the toolbar.
+            // (Recent is controlled separately as its own bar.)
         }
+        enabled.add(item);
+        setToolbarOrder(context, order);
+        setToolbarEnabled(context, enabled);
     }
 
     public static void setToolbarEnabled(Context context, List<String> enabled) {
