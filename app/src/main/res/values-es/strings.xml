@@ -151,7 +151,7 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="clipboard_image_not_supported">Imagen conservada en el portapapeles; esta app no acepta imágenes</string>
     <string name="emoji_space">espacio</string>
 
-    <string name="panel_emoji">Emoji</string>
+    <string name="panel_emoji">Emoji/caras</string>
     <string name="panel_clipboard">Portapapeles</string>
     <string name="panel_edit_text">Editar texto</string>
     <string name="panel_resize">Tamaño</string>

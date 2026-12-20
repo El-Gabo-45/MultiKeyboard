@@ -26,8 +26,9 @@ public final class InputSecurityPolicy {
                         || typeClass == InputType.TYPE_CLASS_NUMBER
                         || typeClass == InputType.TYPE_CLASS_PHONE
                         || typeClass == InputType.TYPE_CLASS_DATETIME;
-        noSuggestions =
-                password || noSuggestFlag || (typeClass != InputType.TYPE_CLASS_TEXT && sensitive);
+        // Treat this flag as a no-learning request, but keep this keyboard's own on-device
+        // candidates visible in ordinary text fields.
+        noSuggestions = password || (typeClass != InputType.TYPE_CLASS_TEXT && sensitive);
         noLearning = password || noSuggestFlag || sensitive;
     }
 }

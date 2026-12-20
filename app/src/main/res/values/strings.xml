@@ -151,7 +151,7 @@ The bundled Japanese dictionary (assets/dict/ja.txt) is derived from JMdict, © 
     <string name="clipboard_image_not_supported">Image kept on clipboard; this app does not accept images</string>
     <string name="emoji_space">space</string>
 
-    <string name="panel_emoji">Emoji</string>
+    <string name="panel_emoji">Emoji/faces</string>
     <string name="panel_clipboard">Clipboard</string>
     <string name="panel_edit_text">Edit text</string>
     <string name="panel_resize">Size</string>

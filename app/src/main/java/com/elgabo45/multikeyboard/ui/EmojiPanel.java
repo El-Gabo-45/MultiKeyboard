@@ -3,6 +3,7 @@ package com.elgabo45.multikeyboard.ui;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -50,6 +51,7 @@ public class EmojiPanel extends LinearLayout {
     private final LinearLayout recentRow;
     private final TextView abc;
     private final TextView gif;
+    private final TextView kaomoji;
     private final TextView space;
     private final IconButton backspace;
     private int category = EmojiData.CATEGORY_SMILEYS;
@@ -72,9 +74,13 @@ public class EmojiPanel extends LinearLayout {
         for (int i = 0; i < tabs.length; i++) {
             final int index = i;
             TextView tab = new TextView(context);
-            tab.setTypeface(EmojiData.typeface(context));
+            tab.setTypeface(
+                    i == EmojiData.CATEGORY_KAOMOJI
+                            ? Typeface.DEFAULT
+                            : EmojiData.typeface(context));
+            tab.setContentDescription(EmojiData.CATEGORY_NAMES[i]);
             tab.setText(EmojiData.TAB_LABELS[i]);
-            tab.setTextSize(18);
+            tab.setTextSize(i == EmojiData.CATEGORY_KAOMOJI ? 14 : 18);
             tab.setGravity(Gravity.CENTER);
             tab.setLayoutParams(new LinearLayout.LayoutParams(dp(42), dp(34)));
             tab.setOnClickListener(
@@ -121,8 +127,10 @@ public class EmojiPanel extends LinearLayout {
                             return;
                         }
                         String emoji = current.get(position);
-                        Prefs.addEmojiRecent(context, emoji);
-                        rebuildRecentStrip();
+                        if (category != EmojiData.CATEGORY_KAOMOJI) {
+                            Prefs.addEmojiRecent(context, emoji);
+                            rebuildRecentStrip();
+                        }
                         if (listener != null) {
                             listener.onEmoji(emoji);
                         }
@@ -164,6 +172,21 @@ public class EmojiPanel extends LinearLayout {
                 });
         bottom.addView(gif, new LinearLayout.LayoutParams(0, dp(40), 1.0f));
 
+        kaomoji = new TextView(context);
+        kaomoji.setText(":-)");
+        kaomoji.setTextSize(13);
+        kaomoji.setGravity(Gravity.CENTER);
+        kaomoji.setTypeface(Typeface.DEFAULT);
+        kaomoji.setContentDescription(EmojiData.CATEGORY_NAMES[EmojiData.CATEGORY_KAOMOJI]);
+        kaomoji.setOnClickListener(
+                new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        showCategory(EmojiData.CATEGORY_KAOMOJI);
+                    }
+                });
+        bottom.addView(kaomoji, new LinearLayout.LayoutParams(0, dp(40), 1.1f));
+
         space = new TextView(context);
         space.setText(R.string.emoji_space);
         space.setTextSize(12);
@@ -177,7 +200,7 @@ public class EmojiPanel extends LinearLayout {
                         }
                     }
                 });
-        bottom.addView(space, new LinearLayout.LayoutParams(0, dp(40), 4.2f));
+        bottom.addView(space, new LinearLayout.LayoutParams(0, dp(40), 3.1f));
 
         backspace = new IconButton(context, Key.TYPE_BACKSPACE);
         backspace.setOnClickListener(
@@ -209,9 +232,11 @@ public class EmojiPanel extends LinearLayout {
         applyTabStyles();
         abc.setTextColor(theme.specialKeyText);
         gif.setTextColor(theme.specialKeyText);
+        kaomoji.setTextColor(theme.specialKeyText);
         space.setTextColor(theme.specialKeyText);
         StyleDrawable.apply(abc, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
         StyleDrawable.apply(gif, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
+        StyleDrawable.apply(kaomoji, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
         StyleDrawable.apply(space, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
         StyleDrawable.apply(backspace, theme.specialKeyBg, theme.specialKeyPressedBg, dp(9));
         backspace.setColor(theme.specialKeyText);
@@ -276,6 +301,7 @@ public class EmojiPanel extends LinearLayout {
         } else {
             current.addAll(Arrays.asList(EmojiData.forCategory(context, index)));
         }
+        grid.setNumColumns(index == EmojiData.CATEGORY_KAOMOJI ? 2 : 8);
         adapter.notifyDataSetChanged();
         grid.setSelection(0);
         applyTabStyles();
@@ -326,9 +352,11 @@ public class EmojiPanel extends LinearLayout {
                             : new TextView(context);
             view.setLayoutParams(
                     new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
-            view.setTypeface(EmojiData.typeface(context));
+            boolean textEmoticon = category == EmojiData.CATEGORY_KAOMOJI;
+            view.setTypeface(textEmoticon ? Typeface.DEFAULT : EmojiData.typeface(context));
             view.setText(current.get(position));
-            view.setTextSize(emojiSizeSp);
+            view.setTextSize(textEmoticon ? 15 : emojiSizeSp);
+            view.setSingleLine(textEmoticon);
             view.setGravity(Gravity.CENTER);
             view.setTextColor(theme == null ? 0xFF202124 : theme.keyText);
             view.setIncludeFontPadding(false);

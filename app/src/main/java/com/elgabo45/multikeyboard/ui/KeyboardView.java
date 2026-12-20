@@ -742,6 +742,10 @@ public class KeyboardView extends View {
             drawJapaneseLayoutToggleContent(canvas, rect, textColor);
             return;
         }
+        if (isJapaneseNumberHintKey(key)) {
+            drawJapaneseNumberKeyContent(canvas, key, rect, textColor);
+            return;
+        }
         if (key.type == Key.TYPE_CHAR
                 && key.flick
                 && key.longPress != null
@@ -1083,6 +1087,41 @@ public class KeyboardView extends View {
             x += widths[i] + gap;
         }
         textPaint.setTypeface(defaultTypeface);
+    }
+
+    private boolean isJapaneseNumberHintKey(Key key) {
+        return key != null
+                && key.type == Key.TYPE_CHAR
+                && key.flick
+                && language != null
+                && language.layout == Language.LAYOUT_JAPANESE
+                && key.label != null
+                && key.label.length() == 1
+                && Character.isDigit(key.label.charAt(0))
+                && key.subLabel != null
+                && key.subLabel.length() > 0;
+    }
+
+    /** Draws the Japanese number pad's kana-style digit + visible symbol hints. */
+    private void drawJapaneseNumberKeyContent(
+            Canvas canvas, Key key, RectF rect, int textColor) {
+        float cx = rect.centerX();
+        float digitSize = Math.max(dp(16), rect.height() * 0.40f);
+        drawCenteredText(
+                canvas,
+                key.displayLabel(),
+                cx,
+                rect.top + rect.height() * 0.38f,
+                digitSize,
+                textColor);
+        float hintSize = Math.max(dp(7), rect.height() * 0.165f);
+        drawCenteredText(
+                canvas,
+                key.subLabel,
+                cx,
+                rect.top + rect.height() * 0.73f,
+                hintSize,
+                Util.withAlpha(textColor, 155));
     }
 
     private void drawFlickKanaContent(Canvas canvas, Key key, RectF rect, int textColor) {

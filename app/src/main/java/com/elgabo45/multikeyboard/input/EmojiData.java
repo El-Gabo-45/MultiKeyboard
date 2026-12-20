@@ -10,7 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Unicode emoji catalog, loaded from assets/emoji/emoji.tsv (data from unicode-emoji-json, MIT).
+ * Unicode emoji catalog plus a text-emoticon category. Unicode emoji data is loaded from
+ * assets/emoji/emoji.tsv (data from unicode-emoji-json, MIT).
  * Emoji are inserted as standard Unicode code points. Emoji that this device cannot draw (its emoji
  * font is older than the emoji) are hidden instead of showing blank spaces.
  */
@@ -26,17 +27,25 @@ public final class EmojiData {
     public static final int CATEGORY_OBJECTS = 7;
     public static final int CATEGORY_SYMBOLS = 8;
     public static final int CATEGORY_FLAGS = 9;
+    public static final int CATEGORY_KAOMOJI = 10;
 
     public static final String[] TAB_LABELS = {
-        "🕘", "😀", "👋", "🐶", "🍔", "⚽", "🚗", "💡", "❤️", "🏁"
+        "🕘", "😀", "👋", "🐶", "🍔", "⚽", "🚗", "💡", "❤️", "🏁", ":-)"
     };
 
     public static final String[] CATEGORY_NAMES = {
         "Recientes", "Caritas", "Personas", "Animales", "Comida",
-        "Actividades", "Viajes", "Objetos", "Símbolos", "Banderas"
+        "Actividades", "Viajes", "Objetos", "Símbolos", "Banderas", "Caritas de texto"
     };
 
-    private static final int CATEGORY_COUNT = 10;
+    private static final String[] KAOMOJI = {
+        ":)", ":-)", ":D", ";)", ";-)", ":(", ":-(", ":'(", ":P", ";P", ":O", "<3", "</3",
+        "^_^", "^-^", "-_-", "O_O", "T_T", "xD", "¯\\_(ツ)_/¯",
+        "(^_^)", "(＾▽＾)", "(≧▽≦)", "(╥﹏╥)", "(¬_¬)", "(ಠ_ಠ)",
+        "(づ｡◕‿‿◕｡)づ", "(ง'̀-'́)ง", "٩(◕‿◕｡)۶", "ヽ(・∀・)ﾉ", "Σ(°△°|||)︴"
+    };
+
+    private static final int CATEGORY_COUNT = 11;
     private static String[][] raw;
     private static final String[][] shown = new String[CATEGORY_COUNT][];
     private static Boolean filtering;
@@ -61,9 +70,25 @@ public final class EmojiData {
 
     private EmojiData() {}
 
+    public static boolean isTextEmoticon(String value) {
+        if (value == null) {
+            return false;
+        }
+        for (String emoticon : KAOMOJI) {
+            if (emoticon.equals(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static synchronized String[] forCategory(Context context, int category) {
         if (category < 0 || category >= CATEGORY_COUNT) {
             return new String[0];
+        }
+        // Text emoticons use the system text font, not the bundled color-emoji font.
+        if (category == CATEGORY_KAOMOJI) {
+            return KAOMOJI.clone();
         }
         if (raw == null) {
             raw = load(context.getApplicationContext());

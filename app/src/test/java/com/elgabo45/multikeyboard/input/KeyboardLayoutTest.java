@@ -140,6 +140,28 @@ public class KeyboardLayoutTest {
         assertTrue(fractionCountAtLeast(four.longPress, fractions, 3));
     }
 
+    @Test
+    public void japaneseNumberPadRetainsVisibleJapaneseSymbolHints() {
+        KeyboardLayout.Options options = new KeyboardLayout.Options();
+        options.japaneseNumber = true;
+        List<KeyboardLayout.Row> rows =
+                KeyboardLayout.build(
+                        Language.JAPANESE, KeyboardLayout.MODE_LETTERS, false, options);
+
+        for (char digit = '0'; digit <= '9'; digit++) {
+            Key key = findKeyByBase(rows, digit);
+            assertNotNull("missing Japanese number key " + digit, key);
+            assertTrue("number key " + digit + " must keep its symbol hints",
+                    key.subLabel != null && !key.subLabel.isEmpty());
+            assertTrue("number key " + digit + " must keep long-press alternatives",
+                    key.longPress != null && key.longPress.length >= 5);
+        }
+
+        assertEquals("☆ →", findKeyByBase(rows, '1').subLabel);
+        assertEquals("¥ $ €", findKeyByBase(rows, '2').subLabel);
+        assertEquals("「 」 :", findKeyByBase(rows, '7').subLabel);
+    }
+
     private static boolean fractionCountAtLeast(String[] values, String[] fractions, int min) {
         Set<String> set = new HashSet<String>(java.util.Arrays.asList(values));
         int count = 0;

@@ -20,6 +20,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 import com.elgabo45.multikeyboard.input.AutoCorrectRejectionCache;
+import com.elgabo45.multikeyboard.input.EmojiData;
 import com.elgabo45.multikeyboard.input.HangulComposer;
 import com.elgabo45.multikeyboard.input.JapaneseInput;
 import com.elgabo45.multikeyboard.input.JapaneseRomaji;
@@ -2868,7 +2869,9 @@ public class MultiKeyboardService extends InputMethodService
         if (ic == null || emoji == null) {
             return;
         }
-        Prefs.addEmojiRecent(this, emoji);
+        if (!EmojiData.isTextEmoticon(emoji)) {
+            Prefs.addEmojiRecent(this, emoji);
+        }
         if (recentEmojiBar != null) {
             recentEmojiBar.reload();
         }
