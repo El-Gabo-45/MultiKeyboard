@@ -125,6 +125,15 @@ public class KeyboardLayoutTest {
             }
             assertTrue("digit " + digits[i] + " needs fraction alternatives", fractionCount >= 2);
         }
+        Key zero = digitsRow.keys.get(9);
+        assertTrue(java.util.Arrays.asList(zero.longPress).contains("⁰"));
+        assertTrue(
+                "0 popup missing Gboard superscript n",
+                java.util.Arrays.asList(zero.longPress).contains("ⁿ"));
+        assertTrue(
+                "0 popup missing Gboard empty set",
+                java.util.Arrays.asList(zero.longPress).contains("∅"));
+
         Key four = digitsRow.keys.get(3);
         assertTrue("4 popup must remain multi-row", four.longPress.length > 8);
         assertTrue(java.util.Arrays.asList(four.longPress).contains("⁴"));

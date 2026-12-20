@@ -72,7 +72,12 @@ public final class GlyphFallback {
     }
 
     private static Typeface resolve(Context context, Typeface base, String text) {
-        if (covers(base, text)) {
+        // Older Android releases silently substitute ASCII characters when a superscript or
+        // fraction is missing (for example U+2075 is drawn as a full-size "5"), which defeats the
+        // pixel check below. Always source these glyphs from the bundled font so the small forms
+        // and true fractions render consistently on every API level.
+        boolean preferBundled = prefersBundled(text);
+        if (!preferBundled && covers(base, text)) {
             return null;
         }
         if (fonts == null) {
@@ -94,5 +99,21 @@ public final class GlyphFallback {
             }
         }
         return null;
+    }
+
+    private static boolean prefersBundled(String text) {
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            i += Character.charCount(cp);
+            if ((cp >= 0x00B2 && cp <= 0x00B3)
+                    || cp == 0x00B9
+                    || (cp >= 0x00BC && cp <= 0x00BE)
+                    || (cp >= 0x2070 && cp <= 0x209F)
+                    || (cp >= 0x2100 && cp <= 0x214F)
+                    || (cp >= 0x2150 && cp <= 0x215F)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
