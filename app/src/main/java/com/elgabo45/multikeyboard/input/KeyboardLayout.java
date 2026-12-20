@@ -862,10 +862,12 @@ public final class KeyboardLayout {
         third.add(alphabetGroupKey("wxyz", "WXYZ"));
         third.add(
                 Key.special(Key.TYPE_COMMA, ",", 1f)
-                        .withLongPress(";", ":", "!", "?", "…", "«", "»", "—"));
+                        .withLongPress(";", ":", "!", "?", "…", "«", "»", "—", "<3", ":-)", ":-("));
         third.add(
                 Key.special(Key.TYPE_PERIOD, ".", 1f)
-                        .withLongPress("!", "?", "…", ";", ":", "—", "–", "'", "\""));
+                        .withLongPress(
+                                "!", "?", "…", ";", ":", "—", "–", "'", "\"", "<3", ":-)", ":D",
+                                "^_^"));
         rows.add(third);
 
         Row fourth = new Row();
@@ -1040,11 +1042,15 @@ public final class KeyboardLayout {
                         .withLongPress("？", "！", "・", "…", "「", "」", "（", "）"));
         fourth.add(
                 Key.special(Key.TYPE_COMMA, ",", 0.8f)
-                        .withLongPress("、", "。", ";", ":", "!", "?", "…", "«", "»", "—"));
+                        .withLongPress(
+                                "、", "。", ";", ":", "!", "?", "…", "«", "»", "—", "<3", ":-)",
+                                ":-("));
         fourth.add(spaceKey(language, spaceLabel, 2.0f));
         fourth.add(
                 Key.special(Key.TYPE_PERIOD, ".", 0.8f)
-                        .withLongPress("。", "、", "!", "?", "…", "・", "—", "–", "•", "'"));
+                        .withLongPress(
+                                "。", "、", "!", "?", "…", "・", "—", "–", "•", "'", "<3", ":-)", ":D",
+                                "^_^"));
         fourth.add(Key.special(Key.TYPE_CURSOR_LEFT, "", 0.95f));
         fourth.add(Key.special(Key.TYPE_CURSOR_RIGHT, "", 0.95f));
         fourth.add(Key.special(Key.TYPE_ENTER, "", 1.4f));
@@ -1187,7 +1193,9 @@ public final class KeyboardLayout {
             } else {
                 row.add(
                         Key.special(Key.TYPE_COMMA, ",", 1.0f)
-                                .withLongPress("!", "…", "¿", "¡", ";", ":", "'", "\"", "?")
+                                .withLongPress(
+                                        "!", "…", "¿", "¡", ";", ":", "'", "\"", "?", "<3", ":-)",
+                                        ":-(")
                                 .withHints(null, "!", null));
             }
         }
@@ -1201,7 +1209,9 @@ public final class KeyboardLayout {
             } else {
                 row.add(
                         Key.special(Key.TYPE_PERIOD, ".", 1.0f)
-                                .withLongPress("?", "\"", "¿", "¡", ",", ";", ":", "'", "!", "…")
+                                .withLongPress(
+                                        "?", "\"", "¿", "¡", ",", ";", ":", "'", "!", "…", ":-)",
+                                        ":-(", ":D", ";)", "<3", ":P", "^_^")
                                 .withHints(null, "?", null));
             }
         }

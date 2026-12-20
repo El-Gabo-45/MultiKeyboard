@@ -1670,6 +1670,15 @@ public class SettingsActivity extends Activity {
         if (Prefs.TOOLBAR_ONE_HANDED.equals(id)) {
             return getString(R.string.toolbar_one_handed);
         }
+        if (Prefs.TOOLBAR_THEME.equals(id)) {
+            return getString(R.string.toolbar_theme);
+        }
+        if (Prefs.TOOLBAR_GIF.equals(id)) {
+            return getString(R.string.toolbar_gif);
+        }
+        if (Prefs.TOOLBAR_STICKER.equals(id)) {
+            return getString(R.string.toolbar_sticker);
+        }
         return getString(R.string.toolbar_hide);
     }
 

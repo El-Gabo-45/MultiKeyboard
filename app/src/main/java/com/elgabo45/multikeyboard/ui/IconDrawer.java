@@ -82,6 +82,15 @@ public final class IconDrawer {
             case Key.TYPE_CHECK:
                 drawCheck(canvas, cx, cy, s, paint);
                 break;
+            case Key.TYPE_THEME:
+                drawTheme(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_GIF:
+                drawGif(canvas, cx, cy, s, paint);
+                break;
+            case Key.TYPE_STICKER:
+                drawSticker(canvas, cx, cy, s, paint);
+                break;
             default:
                 break;
         }
@@ -155,16 +164,67 @@ public final class IconDrawer {
     }
 
     private static void drawGear(Canvas c, float cx, float cy, float s, Paint p) {
+        // Sliders icon (settings).
         p.setStyle(Paint.Style.STROKE);
-        c.drawCircle(cx, cy, s * 0.40f, p);
-        for (int i = 0; i < 8; i++) {
-            double angle = Math.PI * 2 * i / 8;
-            float x1 = cx + (float) Math.cos(angle) * s * 0.55f;
-            float y1 = cy + (float) Math.sin(angle) * s * 0.55f;
-            float x2 = cx + (float) Math.cos(angle) * s * 0.76f;
-            float y2 = cy + (float) Math.sin(angle) * s * 0.76f;
-            c.drawLine(x1, y1, x2, y2, p);
+        float left = cx - s * 0.72f;
+        float right = cx + s * 0.72f;
+        float[] ys = {cy - s * 0.42f, cy, cy + s * 0.42f};
+        float[] knobs = {cx + s * 0.18f, cx - s * 0.22f, cx + s * 0.32f};
+        for (int i = 0; i < ys.length; i++) {
+            float y = ys[i];
+            c.drawLine(left, y, right, y, p);
+            p.setStyle(Paint.Style.FILL);
+            c.drawCircle(knobs[i], y, s * 0.12f, p);
+            p.setStyle(Paint.Style.STROKE);
         }
+    }
+
+    private static void drawTheme(Canvas c, float cx, float cy, float s, Paint p) {
+        // Palette icon.
+        p.setStyle(Paint.Style.STROKE);
+        RectF oval = new RectF(cx - s * 0.72f, cy - s * 0.58f, cx + s * 0.72f, cy + s * 0.62f);
+        c.drawOval(oval, p);
+        p.setStyle(Paint.Style.FILL);
+        c.drawCircle(cx - s * 0.34f, cy - s * 0.12f, s * 0.10f, p);
+        c.drawCircle(cx - s * 0.02f, cy - s * 0.28f, s * 0.10f, p);
+        c.drawCircle(cx + s * 0.32f, cy - s * 0.12f, s * 0.10f, p);
+        p.setStyle(Paint.Style.STROKE);
+        c.drawCircle(cx + s * 0.20f, cy + s * 0.22f, s * 0.12f, p);
+    }
+
+    private static void drawGif(Canvas c, float cx, float cy, float s, Paint p) {
+        // Simple GIF badge.
+        p.setStyle(Paint.Style.STROKE);
+        RectF box = new RectF(cx - s * 0.78f, cy - s * 0.52f, cx + s * 0.78f, cy + s * 0.52f);
+        c.drawRoundRect(box, s * 0.18f, s * 0.18f, p);
+        // small "GIF" as strokes: G, I, F
+        c.drawLine(cx - s * 0.40f, cy - s * 0.20f, cx - s * 0.16f, cy - s * 0.20f, p);
+        c.drawLine(cx - s * 0.40f, cy - s * 0.20f, cx - s * 0.40f, cy + s * 0.20f, p);
+        c.drawLine(cx - s * 0.40f, cy + s * 0.20f, cx - s * 0.16f, cy + s * 0.20f, p);
+        c.drawLine(cx - s * 0.16f, cy + s * 0.20f, cx - s * 0.16f, cy + s * 0.02f, p);
+        c.drawLine(cx - s * 0.16f, cy + s * 0.02f, cx - s * 0.26f, cy + s * 0.02f, p);
+        c.drawLine(cx, cy - s * 0.20f, cx, cy + s * 0.20f, p);
+        c.drawLine(cx + s * 0.18f, cy - s * 0.20f, cx + s * 0.18f, cy + s * 0.20f, p);
+        c.drawLine(cx + s * 0.18f, cy - s * 0.20f, cx + s * 0.44f, cy - s * 0.20f, p);
+        c.drawLine(cx + s * 0.18f, cy, cx + s * 0.36f, cy, p);
+    }
+
+    private static void drawSticker(Canvas c, float cx, float cy, float s, Paint p) {
+        // Peeled sticker.
+        p.setStyle(Paint.Style.STROKE);
+        Path path = new Path();
+        path.moveTo(cx - s * 0.62f, cy - s * 0.62f);
+        path.lineTo(cx + s * 0.28f, cy - s * 0.62f);
+        path.lineTo(cx + s * 0.62f, cy - s * 0.28f);
+        path.lineTo(cx + s * 0.62f, cy + s * 0.62f);
+        path.lineTo(cx - s * 0.62f, cy + s * 0.62f);
+        path.close();
+        c.drawPath(path, p);
+        Path fold = new Path();
+        fold.moveTo(cx + s * 0.28f, cy - s * 0.62f);
+        fold.lineTo(cx + s * 0.28f, cy - s * 0.28f);
+        fold.lineTo(cx + s * 0.62f, cy - s * 0.28f);
+        c.drawPath(fold, p);
     }
 
     private static void drawHide(Canvas c, float cx, float cy, float s, Paint p) {

@@ -34,6 +34,9 @@ public class Key {
     public static final int TYPE_PIN = 28;
     public static final int TYPE_ONE_HANDED = 29;
     public static final int TYPE_CHECK = 30;
+    public static final int TYPE_THEME = 31;
+    public static final int TYPE_GIF = 32;
+    public static final int TYPE_STICKER = 33;
 
     public final int type;
     public String label;

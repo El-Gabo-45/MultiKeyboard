@@ -2171,6 +2171,17 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     @Override
+    public void onTheme() {
+        openSettings();
+    }
+
+    @Override
+    public void onSticker() {
+        // No dedicated sticker panel yet; open GIF/emoji picker.
+        onGif();
+    }
+
+    @Override
     public void onHide() {
         requestHideSelf(0);
     }

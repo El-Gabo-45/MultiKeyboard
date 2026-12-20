@@ -85,6 +85,9 @@ public final class Prefs {
     public static final String TOOLBAR_LANGUAGES = "languages";
     public static final String TOOLBAR_UNDO = "undo";
     public static final String TOOLBAR_ONE_HANDED = "one_handed";
+    public static final String TOOLBAR_THEME = "theme";
+    public static final String TOOLBAR_GIF = "gif";
+    public static final String TOOLBAR_STICKER = "sticker";
     public static final String[] TOOLBAR_ALL = {
         TOOLBAR_MENU,
         TOOLBAR_RECENT,
@@ -96,7 +99,10 @@ public final class Prefs {
         TOOLBAR_HIDE,
         TOOLBAR_LANGUAGES,
         TOOLBAR_UNDO,
-        TOOLBAR_ONE_HANDED
+        TOOLBAR_ONE_HANDED,
+        TOOLBAR_THEME,
+        TOOLBAR_GIF,
+        TOOLBAR_STICKER
     };
     private static final String TOOLBAR_DEFAULT =
             "menu,recent,emoji,clipboard,edit,resize,settings,hide";

@@ -42,6 +42,12 @@ public class SuggestionBar extends View {
 
         void onOneHanded();
 
+        void onTheme();
+
+        void onGif();
+
+        void onSticker();
+
         void onSettings();
 
         void onHide();
@@ -65,6 +71,9 @@ public class SuggestionBar extends View {
     private static final int TARGET_LANGUAGES = 108;
     private static final int TARGET_UNDO = 109;
     private static final int TARGET_ONE_HANDED = 110;
+    private static final int TARGET_THEME = 111;
+    private static final int TARGET_GIF = 112;
+    private static final int TARGET_STICKER = 113;
 
     private final Context context;
     private int toolbarCount;
@@ -194,6 +203,12 @@ public class SuggestionBar extends View {
             return Key.TYPE_UNDO;
         } else if (Prefs.TOOLBAR_ONE_HANDED.equals(id)) {
             return Key.TYPE_ONE_HANDED;
+        } else if (Prefs.TOOLBAR_THEME.equals(id)) {
+            return Key.TYPE_THEME;
+        } else if (Prefs.TOOLBAR_GIF.equals(id)) {
+            return Key.TYPE_GIF;
+        } else if (Prefs.TOOLBAR_STICKER.equals(id)) {
+            return Key.TYPE_STICKER;
         }
         return Key.TYPE_MENU;
     }
@@ -219,6 +234,12 @@ public class SuggestionBar extends View {
             return TARGET_UNDO;
         } else if (Prefs.TOOLBAR_ONE_HANDED.equals(id)) {
             return TARGET_ONE_HANDED;
+        } else if (Prefs.TOOLBAR_THEME.equals(id)) {
+            return TARGET_THEME;
+        } else if (Prefs.TOOLBAR_GIF.equals(id)) {
+            return TARGET_GIF;
+        } else if (Prefs.TOOLBAR_STICKER.equals(id)) {
+            return TARGET_STICKER;
         }
         return TARGET_MENU;
     }
@@ -958,6 +979,12 @@ public class SuggestionBar extends View {
             listener.onUndo();
         } else if (target == TARGET_ONE_HANDED) {
             listener.onOneHanded();
+        } else if (target == TARGET_THEME) {
+            listener.onTheme();
+        } else if (target == TARGET_GIF) {
+            listener.onGif();
+        } else if (target == TARGET_STICKER) {
+            listener.onSticker();
         } else if (target == TARGET_EXPAND) {
             listener.onExpandCandidates();
         }

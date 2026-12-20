@@ -158,6 +158,9 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="panel_languages">Idiomas</string>
     <string name="panel_undo">Deshacer</string>
     <string name="panel_settings">Ajustes</string>
+    <string name="panel_theme">Tema</string>
+    <string name="panel_gif">GIF</string>
+    <string name="panel_sticker">Sticker</string>
     <string name="panel_hide">Ocultar</string>
     <string name="panel_one_handed_off">Una mano</string>
     <string name="panel_one_handed_left">Mano izquierda</string>
@@ -212,6 +215,9 @@ El diccionario japonés incluido (assets/dict/ja.txt) deriva de JMdict, © Elect
     <string name="toolbar_edit">Editar texto</string>
     <string name="toolbar_resize">Tamaño</string>
     <string name="toolbar_settings">Ajustes</string>
+    <string name="toolbar_theme">Tema</string>
+    <string name="toolbar_gif">GIF</string>
+    <string name="toolbar_sticker">Sticker</string>
     <string name="toolbar_hide">Ocultar teclado</string>
     <string name="toolbar_languages">Idiomas</string>
     <string name="toolbar_undo">Deshacer</string>

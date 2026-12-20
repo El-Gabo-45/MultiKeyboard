@@ -35,6 +35,12 @@ public class ToolbarMenuPanel extends LinearLayout {
 
         void onOneHanded();
 
+        void onTheme();
+
+        void onGif();
+
+        void onSticker();
+
         void onToggleToolbarItem(String item);
 
         /** Long-press drag dropped an item on the main toolbar at this index. */
@@ -49,7 +55,8 @@ public class ToolbarMenuPanel extends LinearLayout {
     private final float density;
     private Theme theme;
     private Listener listener;
-    private final MenuItemView[] items = new MenuItemView[9];
+    private final MenuItemView[] items = new MenuItemView[13];
+    private MenuItemView oneHandedItem;
     private SuggestionBar suggestionBar;
     private OverlayView overlay;
     private final Handler dragHandler = new Handler();
@@ -164,6 +171,46 @@ public class ToolbarMenuPanel extends LinearLayout {
         items[index++] =
                 addItem(
                         row3,
+                        Key.TYPE_THEME,
+                        Prefs.TOOLBAR_THEME,
+                        R.string.panel_theme,
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                if (listener != null) listener.onTheme();
+                            }
+                        });
+        items[index++] =
+                addItem(
+                        row3,
+                        Key.TYPE_GIF,
+                        Prefs.TOOLBAR_GIF,
+                        R.string.panel_gif,
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                if (listener != null) listener.onGif();
+                            }
+                        });
+
+        LinearLayout row4 = new LinearLayout(context);
+        row4.setOrientation(HORIZONTAL);
+        addView(row4, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+        items[index++] =
+                addItem(
+                        row4,
+                        Key.TYPE_STICKER,
+                        Prefs.TOOLBAR_STICKER,
+                        R.string.panel_sticker,
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                if (listener != null) listener.onSticker();
+                            }
+                        });
+        items[index++] =
+                addItem(
+                        row4,
                         Key.TYPE_HIDE,
                         Prefs.TOOLBAR_HIDE,
                         R.string.panel_hide,
@@ -175,7 +222,7 @@ public class ToolbarMenuPanel extends LinearLayout {
                         });
         items[index] =
                 addItem(
-                        row3,
+                        row4,
                         Key.TYPE_ONE_HANDED,
                         Prefs.TOOLBAR_ONE_HANDED,
                         oneHandedLabel(),
@@ -185,6 +232,7 @@ public class ToolbarMenuPanel extends LinearLayout {
                                 if (listener != null) listener.onOneHanded();
                             }
                         });
+        oneHandedItem = items[index];
         syncOneHandedItem();
     }
 
@@ -200,8 +248,8 @@ public class ToolbarMenuPanel extends LinearLayout {
     }
 
     private void syncOneHandedItem() {
-        if (items != null && items.length > 8 && items[8] != null) {
-            items[8].setLabel(oneHandedLabel());
+        if (oneHandedItem != null) {
+            oneHandedItem.setLabel(oneHandedLabel());
         }
     }
 
