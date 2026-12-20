@@ -18,7 +18,7 @@ public final class ImageCommitSupport {
     }
 
     public static String[] acceptedImageMimeTypes(EditorInfo editorInfo) {
-        if (Build.VERSION.SDK_INT < 25
+        if ((Build.VERSION.SDK_INT > 0 && Build.VERSION.SDK_INT < 25)
                 || editorInfo == null
                 || editorInfo.contentMimeTypes == null) {
             return new String[0];
