@@ -102,17 +102,28 @@ public class OverlayViewAlternativeTest {
     }
 
     @Test
-    public void directionalDragOutsidePopupSelectsRelativeCell() {
+    public void directionalDragMovesRowsAndColumnsFromDefaultCell() {
         // 5 columns x 2 rows, count 9, default bottom row center (index 7).
         assertEquals(7, OverlayView.directionalAlternativeIndex(0, 0, 50, 44, 5, 2, 9, 7));
         assertEquals(6, OverlayView.directionalAlternativeIndex(-50, 0, 50, 44, 5, 2, 9, 7));
         assertEquals(8, OverlayView.directionalAlternativeIndex(50, 0, 50, 44, 5, 2, 9, 7));
+        // Moving up selects the row above; moving back down returns to the bottom row.
         assertEquals(2, OverlayView.directionalAlternativeIndex(0, -44, 50, 44, 5, 2, 9, 7));
         assertEquals(1, OverlayView.directionalAlternativeIndex(-50, -44, 50, 44, 5, 2, 9, 7));
+        assertEquals(7, OverlayView.directionalAlternativeIndex(0, 0, 50, 44, 5, 2, 9, 7));
         assertEquals(7, OverlayView.directionalAlternativeIndex(0, 44, 50, 44, 5, 2, 9, 7));
         // Clamped to the valid cells in each row.
         assertEquals(5, OverlayView.directionalAlternativeIndex(-500, 0, 50, 44, 5, 2, 9, 7));
         assertEquals(8, OverlayView.directionalAlternativeIndex(500, 0, 50, 44, 5, 2, 9, 7));
         assertEquals(0, OverlayView.directionalAlternativeIndex(-500, -500, 50, 44, 5, 2, 9, 7));
+    }
+
+    @Test
+    public void upwardMovementStaysOnUpperRowWhileHolding() {
+        // Slight jitter while still clearly above the threshold keeps the upper row.
+        assertEquals(2, OverlayView.directionalAlternativeIndex(0, -40, 50, 44, 5, 2, 9, 7));
+        assertEquals(2, OverlayView.directionalAlternativeIndex(0, -23, 50, 44, 5, 2, 9, 7));
+        // It only returns down when the finger itself moves back down.
+        assertEquals(7, OverlayView.directionalAlternativeIndex(0, 0, 50, 44, 5, 2, 9, 7));
     }
 }

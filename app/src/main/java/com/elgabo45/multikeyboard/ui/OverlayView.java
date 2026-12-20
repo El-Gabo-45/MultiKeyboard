@@ -271,17 +271,13 @@ public class OverlayView extends View {
     }
 
     /**
-     * Resolves the selection while dragging during a long press. Touches inside the popup map
-     * directly to the displayed cell; drags outside it move directionally from the default cell, so
-     * holding a key and sliding left/right/up works without landing on the popup first.
+     * Resolves the selection while dragging during a long press using the finger movement from the
+     * press point. Horizontal movement selects side cells and upward movement selects rows above
+     * the default bottom-row cell; it only returns to a lower row when the finger moves down again.
      */
     public int alternativeIndexForDrag(float x, float y, float dx, float dy) {
         if (!alternativesVisible) {
             return -1;
-        }
-        int direct = alternativeIndexAt(x, y);
-        if (direct >= 0) {
-            return direct;
         }
         return directionalAlternativeIndex(
                 dx,
