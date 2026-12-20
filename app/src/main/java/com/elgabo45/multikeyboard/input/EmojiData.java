@@ -11,9 +11,9 @@ import java.util.List;
 
 /**
  * Unicode emoji catalog plus a text-emoticon category. Unicode emoji data is loaded from
- * assets/emoji/emoji.tsv (data from unicode-emoji-json, MIT).
- * Emoji are inserted as standard Unicode code points. Emoji that this device cannot draw (its emoji
- * font is older than the emoji) are hidden instead of showing blank spaces.
+ * assets/emoji/emoji.tsv (data from unicode-emoji-json, MIT). Emoji are inserted as standard
+ * Unicode code points. Emoji that this device cannot draw (its emoji font is older than the emoji)
+ * are hidden instead of showing blank spaces.
  */
 public final class EmojiData {
 
@@ -34,15 +34,51 @@ public final class EmojiData {
     };
 
     public static final String[] CATEGORY_NAMES = {
-        "Recientes", "Caritas", "Personas", "Animales", "Comida",
-        "Actividades", "Viajes", "Objetos", "Símbolos", "Banderas", "Caritas de texto"
+        "Recientes",
+        "Caritas",
+        "Personas",
+        "Animales",
+        "Comida",
+        "Actividades",
+        "Viajes",
+        "Objetos",
+        "Símbolos",
+        "Banderas",
+        "Caritas de texto"
     };
 
     private static final String[] KAOMOJI = {
-        ":)", ":-)", ":D", ";)", ";-)", ":(", ":-(", ":'(", ":P", ";P", ":O", "<3", "</3",
-        "^_^", "^-^", "-_-", "O_O", "T_T", "xD", "¯\\_(ツ)_/¯",
-        "(^_^)", "(＾▽＾)", "(≧▽≦)", "(╥﹏╥)", "(¬_¬)", "(ಠ_ಠ)",
-        "(づ｡◕‿‿◕｡)づ", "(ง'̀-'́)ง", "٩(◕‿◕｡)۶", "ヽ(・∀・)ﾉ", "Σ(°△°|||)︴"
+        ":)",
+        ":-)",
+        ":D",
+        ";)",
+        ";-)",
+        ":(",
+        ":-(",
+        ":'(",
+        ":P",
+        ";P",
+        ":O",
+        "<3",
+        "</3",
+        "^_^",
+        "^-^",
+        "-_-",
+        "O_O",
+        "T_T",
+        "xD",
+        "¯\\_(ツ)_/¯",
+        "(^_^)",
+        "(＾▽＾)",
+        "(≧▽≦)",
+        "(╥﹏╥)",
+        "(¬_¬)",
+        "(ಠ_ಠ)",
+        "(づ｡◕‿‿◕｡)づ",
+        "(ง'̀-'́)ง",
+        "٩(◕‿◕｡)۶",
+        "ヽ(・∀・)ﾉ",
+        "Σ(°△°|||)︴"
     };
 
     private static final int CATEGORY_COUNT = 11;

@@ -27,7 +27,8 @@ public final class ClipboardSuggestionPolicy {
                 if (!ImageCommitSupport.acceptsMimeType(acceptedImageMimeTypes, entry.mime)
                         || entry.path == null
                         || entry.path.length() == 0
-                        || !ClipboardImageStore.isCompleteImageFile(new File(entry.path), entry.mime)) {
+                        || !ClipboardImageStore.isCompleteImageFile(
+                                new File(entry.path), entry.mime)) {
                     continue;
                 }
                 return entry;

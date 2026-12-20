@@ -20,11 +20,10 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 import com.elgabo45.multikeyboard.input.AutoCorrectRejectionCache;
-import com.elgabo45.multikeyboard.input.EmojiData;
-import com.elgabo45.multikeyboard.input.HangulComposer;
-import com.elgabo45.multikeyboard.input.ImageCommitSupport;
 import com.elgabo45.multikeyboard.input.ClipboardSuggestionPolicy;
 import com.elgabo45.multikeyboard.input.EditorSession;
+import com.elgabo45.multikeyboard.input.EmojiData;
+import com.elgabo45.multikeyboard.input.HangulComposer;
 import com.elgabo45.multikeyboard.input.ImageContentCommitter;
 import com.elgabo45.multikeyboard.input.JapaneseInput;
 import com.elgabo45.multikeyboard.input.JapaneseRomaji;
@@ -676,7 +675,8 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private boolean useNumberRow() {
-        return Prefs.getNumberRow(this) && (!editorSession.isPassword() || Prefs.getNumberRowPasswords(this));
+        return Prefs.getNumberRow(this)
+                && (!editorSession.isPassword() || Prefs.getNumberRowPasswords(this));
     }
 
     private void applyKeyboardState(boolean autoShift) {
@@ -719,7 +719,9 @@ public class MultiKeyboardService extends InputMethodService
     }
 
     private boolean shouldAutoShift() {
-        if (!Prefs.getAutoCaps(this) || editorSession.editorInfo() == null || editorSession.isPassword()) {
+        if (!Prefs.getAutoCaps(this)
+                || editorSession.editorInfo() == null
+                || editorSession.isPassword()) {
             return false;
         }
         if (isJapanese() || isKorean() || isPhonetic()) {
@@ -798,7 +800,9 @@ public class MultiKeyboardService extends InputMethodService
             return;
         }
         String surface = phoneticBuffer;
-        if (Prefs.getSuggestions(this) && !editorSession.hidesSuggestions() && phoneticBuffer.length() > 0) {
+        if (Prefs.getSuggestions(this)
+                && !editorSession.hidesSuggestions()
+                && phoneticBuffer.length() > 0) {
             List<String> candidates = engine.getPhoneticSuggestions(language, phoneticBuffer, 1);
             if (!candidates.isEmpty()) {
                 surface = candidates.get(0);
@@ -1358,7 +1362,10 @@ public class MultiKeyboardService extends InputMethodService
 
     private void onSwipeCandidates(
             java.util.List<dev.dettmer.swipetype.android.SwipeTypeCandidate> candidates) {
-        if (candidates == null || candidates.isEmpty() || editorSession.hidesSuggestions() || editorSession.isPassword()) return;
+        if (candidates == null
+                || candidates.isEmpty()
+                || editorSession.hidesSuggestions()
+                || editorSession.isPassword()) return;
         dev.dettmer.swipetype.android.SwipeTypeCandidate best = candidates.get(0);
         if (best == null || best.word == null || best.word.trim().length() == 0) return;
         String word = best.word.trim();
@@ -1389,7 +1396,8 @@ public class MultiKeyboardService extends InputMethodService
     @Override
     public void onSwipe(java.util.List<float[]> path) {
         if (path == null || path.size() < 3 || keyboardView == null || language == null) return;
-        if (editorSession.hidesSuggestions() || editorSession.isPassword() || swipeServiceDestroyed) return;
+        if (editorSession.hidesSuggestions() || editorSession.isPassword() || swipeServiceDestroyed)
+            return;
         if (Language.JA.equals(language.code) || Language.isPhonetic(language.code)) return;
         invalidateSwipeRequests();
         final long requestId = swipeRequestGeneration;

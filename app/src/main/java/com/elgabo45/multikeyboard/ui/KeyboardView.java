@@ -1103,8 +1103,7 @@ public class KeyboardView extends View {
     }
 
     /** Draws the Japanese number pad's kana-style digit + visible symbol hints. */
-    private void drawJapaneseNumberKeyContent(
-            Canvas canvas, Key key, RectF rect, int textColor) {
+    private void drawJapaneseNumberKeyContent(Canvas canvas, Key key, RectF rect, int textColor) {
         float cx = rect.centerX();
         float digitSize = Math.max(dp(16), rect.height() * 0.40f);
         drawCenteredText(

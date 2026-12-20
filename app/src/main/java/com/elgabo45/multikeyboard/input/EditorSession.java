@@ -3,7 +3,9 @@ package com.elgabo45.multikeyboard.input;
 import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 
-/** Per-editor capabilities and privacy rules, reset atomically whenever the focused field changes. */
+/**
+ * Per-editor capabilities and privacy rules, reset atomically whenever the focused field changes.
+ */
 public final class EditorSession {
 
     private EditorInfo editorInfo;

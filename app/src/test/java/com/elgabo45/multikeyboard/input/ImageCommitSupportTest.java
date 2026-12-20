@@ -19,7 +19,9 @@ public class ImageCommitSupportTest {
     public void wildcardOrExplicitImageMimeEnablesImagePaste() {
         assertTrue(ImageCommitSupport.acceptsImageMimeTypes(new String[] {"image/*"}));
         assertTrue(ImageCommitSupport.acceptsImageMimeTypes(new String[] {"image/png"}));
-        assertTrue(ImageCommitSupport.acceptsImageMimeTypes(new String[] {"text/plain", "image/jpeg"}));
+        assertTrue(
+                ImageCommitSupport.acceptsImageMimeTypes(
+                        new String[] {"text/plain", "image/jpeg"}));
     }
 
     @Test

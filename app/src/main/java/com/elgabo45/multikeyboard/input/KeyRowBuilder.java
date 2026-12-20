@@ -22,7 +22,9 @@ final class KeyRowBuilder {
         }
         String[] alternatives =
                 language.alternativesFor(
-                        shift ? String.valueOf(base).toUpperCase(java.util.Locale.ROOT) : String.valueOf(base),
+                        shift
+                                ? String.valueOf(base).toUpperCase(java.util.Locale.ROOT)
+                                : String.valueOf(base),
                         shift);
         if (language.layout == Language.LAYOUT_HANGUL) {
             // Shift already exposes the double consonants; keep them on long press as well.
@@ -36,14 +38,22 @@ final class KeyRowBuilder {
             return value;
         }
         switch (value) {
-            case 'ㅂ': return 'ㅃ';
-            case 'ㅈ': return 'ㅉ';
-            case 'ㄷ': return 'ㄸ';
-            case 'ㄱ': return 'ㄲ';
-            case 'ㅅ': return 'ㅆ';
-            case 'ㅐ': return 'ㅒ';
-            case 'ㅔ': return 'ㅖ';
-            default: return value;
+            case 'ㅂ':
+                return 'ㅃ';
+            case 'ㅈ':
+                return 'ㅉ';
+            case 'ㄷ':
+                return 'ㄸ';
+            case 'ㄱ':
+                return 'ㄲ';
+            case 'ㅅ':
+                return 'ㅆ';
+            case 'ㅐ':
+                return 'ㅒ';
+            case 'ㅔ':
+                return 'ㅖ';
+            default:
+                return value;
         }
     }
 

@@ -16,8 +16,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.elgabo45.multikeyboard.R;
-import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.input.ImageCommitSupport;
+import com.elgabo45.multikeyboard.input.Key;
 import com.elgabo45.multikeyboard.util.ClipboardEntry;
 import com.elgabo45.multikeyboard.util.ClipboardImageStore;
 import com.elgabo45.multikeyboard.util.ClipboardReader;
@@ -152,7 +152,9 @@ public class ClipboardPanel extends LinearLayout {
         boolean historyEnabled = Prefs.isClipboardHistoryEnabled(context);
         if (historyEnabled) {
             loadHistory();
-            if (primary != null && (!primary.isImage() || canPasteImage(primary)) && !items.contains(primary)) {
+            if (primary != null
+                    && (!primary.isImage() || canPasteImage(primary))
+                    && !items.contains(primary)) {
                 boolean added = false;
                 if (primary.isText()) {
                     Prefs.addClipboardItem(context, primary.text, 0L);
@@ -167,7 +169,9 @@ public class ClipboardPanel extends LinearLayout {
                 }
             }
         }
-        if (primary != null && (!primary.isImage() || canPasteImage(primary)) && !items.contains(primary)) {
+        if (primary != null
+                && (!primary.isImage() || canPasteImage(primary))
+                && !items.contains(primary)) {
             // Show the current primary clip even when history is off or it could not be saved.
             ClipboardEntry current =
                     primary.isImage()

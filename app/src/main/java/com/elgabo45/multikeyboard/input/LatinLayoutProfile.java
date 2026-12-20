@@ -7,9 +7,9 @@ import java.util.Map;
 /**
  * Physical geometry for Latin-family keyboard layouts.
  *
- * <p>Keep key order and geometry here instead of growing one branch per layout in
- * {@link KeyboardLayout}. Character alternatives still come from {@link Language}, so a physical
- * layout can be reused by any Latin-script language.
+ * <p>Keep key order and geometry here instead of growing one branch per layout in {@link
+ * KeyboardLayout}. Character alternatives still come from {@link Language}, so a physical layout
+ * can be reused by any Latin-script language.
  */
 public final class LatinLayoutProfile {
 
@@ -19,12 +19,58 @@ public final class LatinLayoutProfile {
     private static final Map<Integer, LatinLayoutProfile> PROFILES;
 
     static {
-        Map<Integer, LatinLayoutProfile> profiles = new LinkedHashMap<Integer, LatinLayoutProfile>();
-        add(profiles, Language.LAYOUT_LATIN, "QWERTY", "qwertyuiop", "asdfghjkl", "zxcvbnm", 0.5f, 0.5f, 1.5f);
-        add(profiles, Language.LAYOUT_AZERTY, "AZERTY", "azertyuiop", "qsdfghjklm", "wxcvbn", 0f, 0f, 1.5f);
-        add(profiles, Language.LAYOUT_QWERTZ, "QWERTZ", "qwertzuiopü", "asdfghjklöä", "yxcvbnmß", 0f, 0f, 1.35f);
-        add(profiles, Language.LAYOUT_COLEMAK, "Colemak", "qwfpgjluy", "arstdhneio", "zxcvbkm", 0.5f, 0.5f, 1.5f);
-        add(profiles, Language.LAYOUT_DVORAK, "Dvorak", "',.pyfgcrl", "aoeuidhtns", ";qjkxbmwvz", 0f, 0f, 1.25f);
+        Map<Integer, LatinLayoutProfile> profiles =
+                new LinkedHashMap<Integer, LatinLayoutProfile>();
+        add(
+                profiles,
+                Language.LAYOUT_LATIN,
+                "QWERTY",
+                "qwertyuiop",
+                "asdfghjkl",
+                "zxcvbnm",
+                0.5f,
+                0.5f,
+                1.5f);
+        add(
+                profiles,
+                Language.LAYOUT_AZERTY,
+                "AZERTY",
+                "azertyuiop",
+                "qsdfghjklm",
+                "wxcvbn",
+                0f,
+                0f,
+                1.5f);
+        add(
+                profiles,
+                Language.LAYOUT_QWERTZ,
+                "QWERTZ",
+                "qwertzuiopü",
+                "asdfghjklöä",
+                "yxcvbnmß",
+                0f,
+                0f,
+                1.35f);
+        add(
+                profiles,
+                Language.LAYOUT_COLEMAK,
+                "Colemak",
+                "qwfpgjluy",
+                "arstdhneio",
+                "zxcvbkm",
+                0.5f,
+                0.5f,
+                1.5f);
+        add(
+                profiles,
+                Language.LAYOUT_DVORAK,
+                "Dvorak",
+                "',.pyfgcrl",
+                "aoeuidhtns",
+                ";qjkxbmwvz",
+                0f,
+                0f,
+                1.25f);
         PROFILES = Collections.unmodifiableMap(profiles);
     }
 
@@ -74,7 +120,14 @@ public final class LatinLayoutProfile {
         profiles.put(
                 id,
                 new LatinLayoutProfile(
-                        id, name, top, middle, bottom, middleLeftPad, middleRightPad, modifierWidth));
+                        id,
+                        name,
+                        top,
+                        middle,
+                        bottom,
+                        middleLeftPad,
+                        middleRightPad,
+                        modifierWidth));
     }
 
     public static LatinLayoutProfile get(int id) {
@@ -105,7 +158,9 @@ public final class LatinLayoutProfile {
 
     private static void putHints(Map<Character, String> target, String keys, String hints) {
         for (int i = 0; i < keys.length() && i < hints.length(); i++) {
-            target.put(Character.valueOf(Character.toLowerCase(keys.charAt(i))), String.valueOf(hints.charAt(i)));
+            target.put(
+                    Character.valueOf(Character.toLowerCase(keys.charAt(i))),
+                    String.valueOf(hints.charAt(i)));
         }
     }
 }

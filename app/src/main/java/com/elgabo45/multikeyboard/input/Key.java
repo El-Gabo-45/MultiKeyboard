@@ -106,6 +106,7 @@ public class Key {
     public String displayLabel() {
         return label == null ? "" : label;
     }
+
     /** Returns an independent copy so callers cannot mutate a cached keyboard layout. */
     public Key copy() {
         Key copy = new Key(type, label, weight);
@@ -120,5 +121,4 @@ public class Key {
         copy.flick = flick;
         return copy;
     }
-
 }

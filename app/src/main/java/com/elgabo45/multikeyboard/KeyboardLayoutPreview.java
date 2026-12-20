@@ -59,7 +59,9 @@ public final class KeyboardLayoutPreview {
         KeyboardLayout.Options options = previewOptions(previewLanguage);
         List<KeyboardLayout.Row> rows;
         try {
-            rows = KeyboardLayout.build(previewLanguage, KeyboardLayout.MODE_LETTERS, false, options);
+            rows =
+                    KeyboardLayout.build(
+                            previewLanguage, KeyboardLayout.MODE_LETTERS, false, options);
         } catch (RuntimeException error) {
             rows = new ArrayList<KeyboardLayout.Row>();
         }
@@ -72,8 +74,7 @@ public final class KeyboardLayoutPreview {
 
     private KeyboardLayout.Options previewOptions(Language language) {
         KeyboardLayout.Options options = new KeyboardLayout.Options();
-        options.japaneseQwerty =
-                Prefs.JP_LAYOUT_QWERTY.equals(Prefs.getJapaneseLayout(context));
+        options.japaneseQwerty = Prefs.JP_LAYOUT_QWERTY.equals(Prefs.getJapaneseLayout(context));
         options.spaceLabel =
                 language.layout == Language.LAYOUT_JAPANESE ? "空白" : language.nativeName;
         options.emojiKey = true;
@@ -85,10 +86,7 @@ public final class KeyboardLayoutPreview {
     }
 
     private void addRow(
-            LinearLayout parent,
-            KeyboardLayout.Row row,
-            Language language,
-            Typeface bopomofoFont) {
+            LinearLayout parent, KeyboardLayout.Row row, Language language, Typeface bopomofoFont) {
         LinearLayout rowView = new LinearLayout(context);
         rowView.setOrientation(LinearLayout.HORIZONTAL);
         rowView.setGravity(Gravity.CENTER);
@@ -126,8 +124,7 @@ public final class KeyboardLayoutPreview {
         background.setCornerRadius(dp(6));
         view.setBackgroundDrawable(background);
         LinearLayout.LayoutParams params =
-                new LinearLayout.LayoutParams(
-                        0, dp(34), key.weight <= 0 ? 1f : key.weight);
+                new LinearLayout.LayoutParams(0, dp(34), key.weight <= 0 ? 1f : key.weight);
         params.setMargins(dp(2), 0, dp(2), 0);
         view.setLayoutParams(params);
         return view;
@@ -179,20 +176,32 @@ public final class KeyboardLayoutPreview {
 
     private static String previewLabel(Key key, Language language) {
         switch (key.type) {
-            case Key.TYPE_SHIFT: return "Shift";
-            case Key.TYPE_BACKSPACE: return "Del";
-            case Key.TYPE_ENTER: return "Enter";
+            case Key.TYPE_SHIFT:
+                return "Shift";
+            case Key.TYPE_BACKSPACE:
+                return "Del";
+            case Key.TYPE_ENTER:
+                return "Enter";
             case Key.TYPE_SPACE:
                 return language != null && language.layout == Language.LAYOUT_JAPANESE
-                        ? "空白" : "Space";
-            case Key.TYPE_SYMBOLS: return "?123";
-            case Key.TYPE_ABC: return "ABC";
-            case Key.TYPE_LANG: return "Lang";
-            case Key.TYPE_EMOJI: return ":)";
-            case Key.TYPE_LAYOUT_TOGGLE: return "あa1";
-            case Key.TYPE_CURSOR_LEFT: return "<";
-            case Key.TYPE_CURSOR_RIGHT: return ">";
-            case Key.TYPE_UNDO: return "Undo";
+                        ? "空白"
+                        : "Space";
+            case Key.TYPE_SYMBOLS:
+                return "?123";
+            case Key.TYPE_ABC:
+                return "ABC";
+            case Key.TYPE_LANG:
+                return "Lang";
+            case Key.TYPE_EMOJI:
+                return ":)";
+            case Key.TYPE_LAYOUT_TOGGLE:
+                return "あa1";
+            case Key.TYPE_CURSOR_LEFT:
+                return "<";
+            case Key.TYPE_CURSOR_RIGHT:
+                return ">";
+            case Key.TYPE_UNDO:
+                return "Undo";
             default:
                 String label = key.displayLabel();
                 if (label == null) return "";

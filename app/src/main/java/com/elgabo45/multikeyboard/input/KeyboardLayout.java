@@ -595,12 +595,7 @@ public final class KeyboardLayout {
 
         KeyRowBuilder.addStringRow(rows, language, profile.topRow, shift, 0f, 0f);
         KeyRowBuilder.addStringRow(
-                rows,
-                language,
-                middle,
-                shift,
-                profile.middleLeftPad,
-                profile.middleRightPad);
+                rows, language, middle, shift, profile.middleLeftPad, profile.middleRightPad);
 
         Row bottom = new Row();
         bottom.add(Key.special(Key.TYPE_SHIFT, "", profile.modifierWidth));
@@ -695,8 +690,7 @@ public final class KeyboardLayout {
                         .withLongPress(";", ":", "!", "?", "…", "«", "»", "—"));
         third.add(
                 Key.special(Key.TYPE_PERIOD, ".", 1f)
-                        .withLongPress(
-                                "!", "?", "…", ";", ":", "—", "–", "'", "\""));
+                        .withLongPress("!", "?", "…", ";", ":", "—", "–", "'", "\""));
         rows.add(third);
 
         Row fourth = new Row();
@@ -871,13 +865,11 @@ public final class KeyboardLayout {
                         .withLongPress("？", "！", "・", "…", "「", "」", "（", "）"));
         fourth.add(
                 Key.special(Key.TYPE_COMMA, ",", 0.8f)
-                        .withLongPress(
-                                "、", "。", ";", ":", "!", "?", "…", "«", "»", "—"));
+                        .withLongPress("、", "。", ";", ":", "!", "?", "…", "«", "»", "—"));
         fourth.add(spaceKey(language, spaceLabel, 2.0f));
         fourth.add(
                 Key.special(Key.TYPE_PERIOD, ".", 0.8f)
-                        .withLongPress(
-                                "。", "、", "!", "?", "…", "・", "—", "–", "•", "'"));
+                        .withLongPress("。", "、", "!", "?", "…", "・", "—", "–", "•", "'"));
         fourth.add(Key.special(Key.TYPE_CURSOR_LEFT, "", 0.95f));
         fourth.add(Key.special(Key.TYPE_CURSOR_RIGHT, "", 0.95f));
         fourth.add(Key.special(Key.TYPE_ENTER, "", 1.4f));
@@ -1020,8 +1012,7 @@ public final class KeyboardLayout {
             } else {
                 row.add(
                         Key.special(Key.TYPE_COMMA, ",", 1.0f)
-                                .withLongPress(
-                                        "!", "…", "¿", "¡", ";", ":", "'", "\"", "?")
+                                .withLongPress("!", "…", "¿", "¡", ";", ":", "'", "\"", "?")
                                 .withHints(null, "!", null));
             }
         }
@@ -1035,8 +1026,7 @@ public final class KeyboardLayout {
             } else {
                 row.add(
                         Key.special(Key.TYPE_PERIOD, ".", 1.0f)
-                                .withLongPress(
-                                        "?", "\"", "¿", "¡", ",", ";", ":", "'", "!", "…")
+                                .withLongPress("?", "\"", "¿", "¡", ",", ";", ":", "'", "!", "…")
                                 .withHints(null, "?", null));
             }
         }

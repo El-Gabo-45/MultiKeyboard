@@ -151,9 +151,11 @@ public class KeyboardLayoutTest {
         for (char digit = '0'; digit <= '9'; digit++) {
             Key key = findKeyByBase(rows, digit);
             assertNotNull("missing Japanese number key " + digit, key);
-            assertTrue("number key " + digit + " must keep its symbol hints",
+            assertTrue(
+                    "number key " + digit + " must keep its symbol hints",
                     key.subLabel != null && !key.subLabel.isEmpty());
-            assertTrue("number key " + digit + " must keep long-press alternatives",
+            assertTrue(
+                    "number key " + digit + " must keep long-press alternatives",
                     key.longPress != null && key.longPress.length >= 5);
         }
 
@@ -170,6 +172,7 @@ public class KeyboardLayoutTest {
         }
         return count >= min;
     }
+
     private static String characterBases(KeyboardLayout.Row row, int start, int end) {
         StringBuilder result = new StringBuilder();
         for (int i = start; i < end; i++) {
@@ -180,27 +183,22 @@ public class KeyboardLayoutTest {
 
     @Test
     public void latinLayoutProfilesProvideCorrectPhysicalRows() {
-        assertLayoutRows(
-                Language.LAYOUT_AZERTY, "azertyuiop", "qsdfghjklm", "wxcvbn");
-        assertLayoutRows(
-                Language.LAYOUT_QWERTZ, "qwertzuiopü", "asdfghjklöä", "yxcvbnmß");
-        assertLayoutRows(
-                Language.LAYOUT_COLEMAK, "qwfpgjluy", "arstdhneio", "zxcvbkm");
-        assertLayoutRows(
-                Language.LAYOUT_DVORAK, "',.pyfgcrl", "aoeuidhtns", ";qjkxbmwvz");
+        assertLayoutRows(Language.LAYOUT_AZERTY, "azertyuiop", "qsdfghjklm", "wxcvbn");
+        assertLayoutRows(Language.LAYOUT_QWERTZ, "qwertzuiopü", "asdfghjklöä", "yxcvbnmß");
+        assertLayoutRows(Language.LAYOUT_COLEMAK, "qwfpgjluy", "arstdhneio", "zxcvbkm");
+        assertLayoutRows(Language.LAYOUT_DVORAK, "',.pyfgcrl", "aoeuidhtns", ";qjkxbmwvz");
     }
 
     private static void assertLayoutRows(
             int layout, String topExpected, String middleExpected, String bottomExpected) {
         Language selected = Language.ENGLISH.withLayout(layout);
         List<KeyboardLayout.Row> rows =
-                KeyboardLayout.build(selected, KeyboardLayout.MODE_LETTERS, false, new KeyboardLayout.Options());
+                KeyboardLayout.build(
+                        selected, KeyboardLayout.MODE_LETTERS, false, new KeyboardLayout.Options());
         assertEquals("three letter rows plus the action row", 4, rows.size());
         assertEquals(topExpected, characterBases(rows.get(0), 0, rows.get(0).keys.size()));
         assertEquals(middleExpected, characterBases(rows.get(1), 0, rows.get(1).keys.size()));
-        assertEquals(
-                bottomExpected,
-                characterBases(rows.get(2), 1, rows.get(2).keys.size() - 1));
+        assertEquals(bottomExpected, characterBases(rows.get(2), 1, rows.get(2).keys.size() - 1));
         float totalBottomWeight = 0f;
         for (Key key : rows.get(2).keys) {
             totalBottomWeight += key.weight;
@@ -239,7 +237,10 @@ public class KeyboardLayoutTest {
         for (Language language : Language.ALL) {
             List<KeyboardLayout.Row> rows =
                     KeyboardLayout.build(
-                            language, KeyboardLayout.MODE_LETTERS, false, new KeyboardLayout.Options());
+                            language,
+                            KeyboardLayout.MODE_LETTERS,
+                            false,
+                            new KeyboardLayout.Options());
             assertNotNull("missing layout for " + language.code, rows);
             assertFalse("empty layout for " + language.code, rows.isEmpty());
             for (KeyboardLayout.Row row : rows) {
@@ -250,5 +251,4 @@ public class KeyboardLayoutTest {
             }
         }
     }
-
 }
