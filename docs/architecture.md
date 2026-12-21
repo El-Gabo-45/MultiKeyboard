@@ -30,6 +30,24 @@ Do not add another layout-specific branch to `KeyboardLayout` or `SettingsActivi
 remain sourced from `Language`, independently from physical key order. Settings previews are
 rendered by `KeyboardLayoutPreview`, not by the settings navigation activity.
 
+## Swipe input
+
+`MultiKeyboardService` builds a `KeyboardLayoutDescriptor` from the visible letter keys and loads
+the active language's `.glide` dictionary off the IME thread. Native gesture callbacks are matched
+against a request generation and the current language/editor state so stale decodes cannot commit
+after a layout, language or field change. If the native engine or dictionary is unavailable, the
+in-process `SwipeTyper` fallback matches the path against dictionary candidates. Decoded words pass
+through `EditorSession` privacy and learning rules before committing and refreshing suggestions;
+swipe is skipped for Japanese/phonetic input and password/NO_SUGGESTIONS fields.
+
+## Toolbar and emoji
+
+`Prefs` owns toolbar order and enabled state. `RecentEmojiBar` is a separate strip above the
+suggestion bar and is shown only when the recent item is enabled and recents exist. `SuggestionBar`
+renders suggestions or the toolbar and switches to edit mode while `ToolbarMenuPanel` is open so
+shortcuts can be dragged directly on the bar. Emoji recents, categories and the kaomoji list live in
+`EmojiData` and `EmojiPanel`; text emoticons stay out of comma/period long-press lists.
+
 ## Source organization
 
 The service is an orchestrator, not a place for new policies. Put editor capability decisions,

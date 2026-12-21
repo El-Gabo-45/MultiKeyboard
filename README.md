@@ -11,6 +11,8 @@ A fast, customizable, multilingual keyboard for **Android 4.4+ (API 19)** with a
 ## Features
 
 - **Languages**: English, Spanish, Portuguese, Russian (Cyrillic), Korean (Hangul 2-beolsik), Japanese, Chinese (Pinyin/Jyutping/Bopomofo), and other bundled layouts/languages.
+  - Per-language Latin layout choice: QWERTY, AZERTY, QWERTZ, Colemak and Dvorak.
+  - Script-specific layouts for Cyrillic, Greek, Hangul, Japanese and phonetic Chinese input.
 - **Japanese (Gboard-style, built on OpenWnn kana tables)**:
   - 12-key flick keyboard and QWERTY romaji mode.
   - Tri-state `あa1` toggle (12-key / Japanese QWERTY / number pad).
@@ -18,29 +20,30 @@ A fast, customizable, multilingual keyboard for **Android 4.4+ (API 19)** with a
   - Flick hints shown around the key (left/up/right/down) for better readability.
 - **Swipe typing (integrated)**:
   - `libswipetype` modules vendored in `swipetype-core/` and `swipetype-android/` (Apache-2.0).
-  - Native engine used when a `.glide` dictionary is available.
-  - Java fallback (`swipe/SwipeTyper.java`) when native dict/engine is unavailable.
-  - Swipe trail drawn on the keyboard while gesturing.
+  - Native engine used with bundled `.glide` dictionaries; Java fallback (`swipe/SwipeTyper.java`) when native dictionary/engine is unavailable.
+  - Swipe trail drawn on the keyboard while gesturing; the recognized word is committed on release and feeds suggestions/learning when the editor allows it.
+  - Disabled for password/NO_SUGGESTIONS fields and for Japanese/phonetic input modes.
 - **Suggestions & autocorrect**:
-  - Frequency-ranked bundled dictionaries plus personal learned words.
+  - Current-word suggestions and frequency-ranked next-word predictions from bundled dictionaries.
   - SymSpell-lite correction index (prebuilt in background) for fast typo correction.
-  - Auto-correct on space (optional, off by default).
-  - Optional “Backspace undoes auto-correct” (off by default).
+  - Personal learned words plus optional custom word-list import.
+  - Auto-correct on space (optional, off by default) and optional “Backspace undoes auto-correct”.
   - No learning from password/sensitive/NO_SUGGESTIONS fields.
 - **Emoji / GIFs / clipboard**:
-  - Categorized emoji grid with recents.
+  - Optional recent-emoji strip above the toolbar.
+  - Categorized emoji grid with recents, bundled NotoColorEmoji rendering, and a text-emoticons (kaomoji) tab.
   - In-keyboard GIF/sticker panel (Giphy browse/search) with image commit support where available.
-  - Clipboard panel and useful toolbar actions.
+  - Clipboard panel with history suggestions, image paste for supporting editors, and screenshot import on supported Android versions.
 - **Gboard-style interaction**:
-  - Long-press accent/symbol picker with slide-to-select.
+  - Long-press accent/symbol picker with slide-to-select; comma/period long-press stays punctuation-only, while text emoticons live in the emoji panel.
   - Key preview popups, Shift double-tap for Caps Lock.
   - Cursor control by swiping space bar.
-  - Number row and symbols pages (`?123` → `=\<`).
-  - Toolbar edit/organization (pin/reorder tools like Gboard-style toolbar menu).
+  - Number row, symbols pages (`?123` → `=\<`), and an optional emoji key.
+  - Customizable toolbar: reorder and show/hide shortcuts from Settings, or drag tools from the toolbar menu directly onto the bar while the 4-dot menu is open.
 - **Personalization**:
-  - Multiple themes and accent colors.
-  - Adjustable keyboard height, key radius and key text size.
-  - Toggles for sounds, vibration, previews, number row, key borders, suggestions, auto-caps, double-space period, space cursor, learning and more.
+  - Multiple themes and accent colors, including AMOLED, Ocean, Rose, Mint, Lavender, Sunset and custom colors.
+  - Adjustable keyboard height, key radius, key text size, and emoji size.
+  - Toggles for sounds, vibration, previews, number row, key borders, suggestions, recent emoji, auto-caps, double-space period, space cursor, learning and more.
 
 ## Project layout
 
@@ -62,6 +65,7 @@ tools/PackDictionaries.java     Packs text sources into compact .bin assets
 swipetype-core/           Vendored libswipetype C++ core (native swipe engine)
 swipetype-android/        Vendored libswipetype Android/JNI wrapper
 legacy/openwnn/           Preserved upstream OpenWnn source tree (Apache 2.0, not compiled)
+docs/architecture.md       Architecture and change-safety rules
 docs/screenshots/         Screenshots
 ```
 
@@ -118,8 +122,8 @@ adb shell ime set com.elgabo45.multikeyboard/.MultiKeyboardService
 
 - The app avoids AndroidX/Material and keeps compatibility with API 19.
 - The tablet target is low-memory (API 19 / ~128MB Dalvik class); heavy work is moved off the UI thread where possible.
-- Emoji rendering depends on device fonts; missing glyphs on old Android are a font limitation.
-- Swipe uses libswipetype native engine when available; Java fallback remains for unsupported/missing `.glide` cases.
+- Emoji are drawn with the bundled NotoColorEmoji font; glyphs that cannot be rendered are hidden instead of shown blank.
+- Swipe uses the libswipetype native engine when available; the Java fallback remains for unsupported/missing `.glide` cases, and the committed word updates suggestions and learning when allowed.
 
 ## License and attribution
 
